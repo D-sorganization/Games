@@ -42,3 +42,17 @@ Try F9 if the frame rate dips. Movement, reloads and combat run on a fixed
 60 Hz simulation with bounded catch-up. Save Level remembers the sector number.
 Press L in setup to select it again from the same working directory. A new run
 generates a fresh map and loadout.
+
+## Build a standalone copy
+
+Use a clean virtual environment with the game dependencies above. Build on
+the OS where you want to play. From the repository root, run
+
+```sh
+python -m pip install pyinstaller
+python -m PyInstaller "src/games/Force_Field/Force Field.spec"
+```
+
+Open **Force Field** in `dist` (**Force Field.exe** on Windows). The game
+includes its own interpreter, artwork, sounds, intro, and campaign data.
+Keep it in a writable folder so you can save your progress.
