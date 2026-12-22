@@ -11,7 +11,7 @@ from games.shared.ui import Button
 from games.shared.ui_renderer_base import UIRendererBase
 
 from . import constants as C  # noqa: N812
-from . import ui_hud_views, ui_menu_views, ui_overlay_views, ui_progress_views
+from . import mission, ui_hud_views, ui_menu_views, ui_overlay_views, ui_progress_views
 
 if TYPE_CHECKING:
     from .game import Game
@@ -96,6 +96,9 @@ class UIRenderer(UIRendererBase):
 
     def render_map_select(self, game: Game) -> None:
         """Render map select screen"""
+        if game.enhanced is True:
+            mission.setup(game)
+            return
         ui_menu_views.render_map_select(self, game)
 
     def render_hud(self, game: Game) -> None:
@@ -108,10 +111,16 @@ class UIRenderer(UIRendererBase):
 
     def render_level_complete(self, game: Game) -> None:
         """Render the level complete screen."""
+        if game.enhanced is True:
+            mission.results(game, True)
+            return
         ui_progress_views.render_level_complete(self, game)
 
     def render_game_over(self, game: Game) -> None:
         """Render the game over screen."""
+        if game.enhanced is True:
+            mission.results(game, False)
+            return
         ui_progress_views.render_game_over(self, game)
 
     def _render_stats_lines(
@@ -119,6 +128,15 @@ class UIRenderer(UIRendererBase):
     ) -> None:
         """Render a list of stat lines."""
         ui_progress_views.render_stats_lines(self, stats, start_y)
+
+    def render_intro(self, intro_phase: int, intro_step: int, elapsed: int) -> None:
+        mission.briefing(self, intro_phase, intro_step, elapsed)
+
+    def show_intro_media(self) -> None:
+        self._render_intro_phase1_media()
+
+    def story_cards(self) -> list[dict[str, Any]]:
+        return self._get_intro_slides()
 
     def _get_intro_slides(self) -> list[dict[str, Any]]:
         """Return Force Field-specific intro slide data."""

@@ -155,6 +155,10 @@ Force Field uses mouse look, wheel weapon selection, Shift dash, Tab sprint,
 Space shield and focus-loss pause. Rebindings persist locally. Save Level
 records a starting sector, restored with L during mission setup.
 
+The Force Field intro keeps the production credits, clip and original story.
+Use arrows or a controller hat to navigate setup. While paused, Left and
+Right adjust mouse sensitivity. The launcher works from a source checkout.
+
 ### API / Interface Contract
 
 **Game Launcher (Main Entry Point):**

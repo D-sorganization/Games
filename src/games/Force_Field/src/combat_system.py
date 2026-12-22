@@ -252,7 +252,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         wall_dist_sq = wall_dist * wall_dist
 
         for bot in self.game.bots:
-            if not bot.alive:
+            if not bot.alive or getattr(bot, "is_item", False) is True:
                 continue
             dx = bot.x - self.player.x
             dy = bot.y - self.player.y

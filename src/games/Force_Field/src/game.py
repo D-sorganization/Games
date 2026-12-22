@@ -58,6 +58,9 @@ class Game(FPSGameBase):
 
         # Slider interaction state
         self.dragging_speed_slider = False
+        self.setup_row = 0
+        self.pause_row = 0
+        self.checkpoint_status = ""
 
         self.screen_shake = 0.0
         self.spawn_manager = FFSpawnManager(self.entity_manager)

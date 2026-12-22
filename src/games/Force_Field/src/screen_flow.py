@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
 import pygame
 
-from games.shared.constants import GameState
+from games.shared.constants import DIFFICULTIES, MAP_SIZES, GameState
 
 from . import breach_ui
 from . import constants as C  # noqa: N812
@@ -30,14 +31,34 @@ INTRO_PHASE_DURATION_MS = 3000
 INTRO_SLIDE_DURATIONS_MS = (8000, 10000, 4000, 4000)
 
 
+def menu_events() -> Iterator[pygame.event.Event]:
+    """Translate the pad hat and face buttons into normal menu actions."""
+    for event in pygame.event.get():
+        key = None
+        if event.type == pygame.JOYBUTTONDOWN:
+            key = {0: pygame.K_RETURN, 1: pygame.K_ESCAPE}.get(event.button)
+        elif event.type == getattr(pygame, "JOYHATMOTION", None):
+            key = {
+                (0, 1): pygame.K_UP,
+                (0, -1): pygame.K_DOWN,
+                (-1, 0): pygame.K_LEFT,
+                (1, 0): pygame.K_RIGHT,
+            }.get(event.value)
+        if key is not None:
+            yield pygame.event.Event(pygame.KEYDOWN, key=key, unicode="")
+        else:
+            yield event
+
+
 def handle_intro_events(game: Game) -> None:
     """Handle intro-state input and exit conditions."""
-    for event in pygame.event.get():
+    for event in menu_events():
         if event.type == pygame.QUIT:
             game.ui_renderer.release_intro_video()
             game.running = False
         elif event.type == pygame.KEYDOWN and event.key in (
             pygame.K_SPACE,
+            pygame.K_RETURN,
             pygame.K_ESCAPE,
         ):
             game.ui_renderer.release_intro_video()
@@ -49,7 +70,7 @@ def handle_intro_events(game: Game) -> None:
 
 def handle_menu_events(game: Game) -> None:
     """Handle input on the main menu screen."""
-    for event in pygame.event.get():
+    for event in menu_events():
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
@@ -71,33 +92,45 @@ def handle_menu_events(game: Game) -> None:
 def handle_map_select_events(game: Game) -> None:
     """Handle selection changes and launch actions on the setup screen."""
     game.ui_renderer.update_start_button(pygame.mouse.get_pos())
-    for event in pygame.event.get():
+    for event in menu_events():
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
             elif event.key == pygame.K_l:
-                game.load_checkpoint()
+                loaded = game.load_checkpoint()
+                game.checkpoint_status = "Loaded" if loaded else "No save"
+            elif event.key in (pygame.K_UP, pygame.K_DOWN):
+                step = 1 if event.key == pygame.K_DOWN else -1
+                game.setup_row = (game.setup_row + step) % MAP_SELECT_ROWS
+            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                step = 1 if event.key == pygame.K_RIGHT else -1
+                _adjust_option(game, game.setup_row, step)
             elif event.key == pygame.K_RETURN:
                 _start_selected_game(game)
+                return
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if game.ui_renderer.is_start_button_clicked(event.pos):
                 _start_selected_game(game)
                 return
-            _cycle_map_select_option(game, event.pos[1])
+            row = _map_select_row(event.pos[1])
+            if row is not None and abs(event.pos[0] - C.SCREEN_WIDTH // 2) < 250:
+                game.setup_row = row
+                _adjust_option(game, row, -1 if event.button == 3 else 1)
 
 
 def handle_level_complete_events(game: Game) -> None:
     """Handle input on the level-complete screen."""
-    for event in pygame.event.get():
+    for event in menu_events():
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE:
+            if event.key in (pygame.K_SPACE, pygame.K_RETURN):
                 game.level += 1
                 game.start_level()
                 game.state = GameState.PLAYING
+                return
             elif event.key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
 
@@ -107,20 +140,21 @@ def handle_game_over_events(game: Game) -> None:
     game.game_over_timer += 1
     if game.game_over_timer == 120:
         game.sound_manager.play_sound("game_over2")
-    for event in pygame.event.get():
+    for event in menu_events():
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE:
+            if event.key in (pygame.K_SPACE, pygame.K_RETURN):
                 game.start_game()
                 game.state = GameState.PLAYING
+                return
             elif event.key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
 
 
 def handle_key_config_events(game: Game) -> None:
     """Handle key-binding selection and reassignment input."""
-    for event in pygame.event.get():
+    for event in menu_events():
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
@@ -165,19 +199,22 @@ def _start_selected_game(game: Game) -> None:
     pygame.event.set_grab(True)
 
 
-def _cycle_map_select_option(game: Game, mouse_y: int) -> None:
-    """Cycle the selected map option based on the clicked row."""
-    row = _map_select_row(mouse_y)
-    if row is None:
-        return
-    if row == 0:
-        _cycle_map_size(game)
-    elif row == 1:
-        _cycle_difficulty(game)
-    elif row == 2:
-        game.selected_start_level = (game.selected_start_level % 5) + 1
-    elif row == 3:
-        game.selected_lives = (game.selected_lives % 5) + 1
+def _adjust_option(game: Game, row: int, step: int) -> None:
+    """Only selectable rows may change. Wrap both ways."""
+    if row not in range(MAP_SELECT_ROWS) or abs(step) != 1:
+        raise ValueError("Invalid setup change")
+    fields = (
+        "selected_map_size",
+        "selected_difficulty",
+        "selected_start_level",
+        "selected_lives",
+    )
+    values = (MAP_SIZES, tuple(DIFFICULTIES), range(1, 6), range(1, 6))[row]
+    field = fields[row]
+    current = getattr(game, field)
+    index = values.index(current) if current in values else -1
+    setattr(game, field, values[(index + step) % len(values)])
+    game.checkpoint_status = ""
 
 
 def _map_select_row(mouse_y: int) -> int | None:
@@ -189,25 +226,6 @@ def _map_select_row(mouse_y: int) -> int | None:
     ):
         return None
     return (mouse_y - MAP_SELECT_TOP) // MAP_SELECT_ROW_HEIGHT
-
-
-def _cycle_map_size(game: Game) -> None:
-    """Advance the selected map size through the supported options."""
-    try:
-        current_index = C.MAP_SIZES.index(game.selected_map_size)  # type: ignore
-        game.selected_map_size = C.MAP_SIZES[(current_index + 1) % len(C.MAP_SIZES)]  # type: ignore
-    except ValueError:
-        game.selected_map_size = 40
-
-
-def _cycle_difficulty(game: Game) -> None:
-    """Advance the selected difficulty through the configured options."""
-    difficulties = list(C.DIFFICULTIES.keys())  # type: ignore
-    try:
-        current_index = difficulties.index(game.selected_difficulty)
-        game.selected_difficulty = difficulties[(current_index + 1) % len(difficulties)]
-    except ValueError:
-        game.selected_difficulty = "NORMAL"
 
 
 def _select_key_binding(game: Game, mouse_pos: tuple[int, int]) -> bool:

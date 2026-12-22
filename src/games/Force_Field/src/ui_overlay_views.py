@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import pygame
 
 from . import constants as C  # noqa: N812
+from .breach_ui import ICE, WHITE, font, label
 from .screen_flow import _binding_rects
 
 PAUSE_ITEMS = ("RESUME", "SAVE LEVEL", "ENTER CHEAT", "CONTROLS", "QUIT TO MENU")
@@ -29,7 +30,14 @@ def render_pause_menu(renderer: UIRenderer, game: Game) -> None:
     if game.cheat_mode_active:
         _draw_cheat_input(renderer, game)
         return
-    _draw_pause_menu_items(renderer)
+    sensitivity = float(game.input_manager.mouse_sensitivity)
+    label(
+        renderer.screen,
+        f"<   Mouse sensitivity   {sensitivity:.1f}x   >",
+        (385, 112),
+        (22, ICE),
+    )
+    _draw_pause_menu_items(renderer, game.pause_row)
     _draw_speed_slider(renderer, game)
 
 
@@ -38,7 +46,7 @@ def _draw_pause_overlay_background(renderer: UIRenderer) -> None:
     overlay = pygame.Surface((C.SCREEN_WIDTH, C.SCREEN_HEIGHT), pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 200))
     renderer.screen.blit(overlay, (0, 0))
-    title = renderer.title_font.render("PAUSED", True, C.RED)
+    title = renderer.title_font.render("PAUSED", True, ICE)
     renderer.screen.blit(title, title.get_rect(center=(C.SCREEN_WIDTH // 2, 78)))
 
 
@@ -64,17 +72,17 @@ def _draw_cheat_input(renderer: UIRenderer, game: Game) -> None:
     renderer.screen.blit(hint, hint.get_rect(center=(cx, 450)))
 
 
-def _draw_pause_menu_items(renderer: UIRenderer) -> None:
+def _draw_pause_menu_items(renderer: UIRenderer, selected: int) -> None:
     """Draw the clickable menu item boxes with hover highlight."""
     mouse_pos = pygame.mouse.get_pos()
     for index, item in enumerate(PAUSE_ITEMS):
         rect = pause_rect(index)
-        color = C.WHITE
-        if rect.collidepoint(mouse_pos):
-            color = C.YELLOW
-            pygame.draw.rect(renderer.screen, (50, 0, 0), rect)
-            pygame.draw.rect(renderer.screen, C.RED, rect, 2)
-        text = renderer.subtitle_font.render(item, True, color)
+        color = WHITE
+        if index == selected or rect.collidepoint(mouse_pos):
+            color = ICE
+            pygame.draw.rect(renderer.screen, (12, 43, 62), rect)
+            pygame.draw.rect(renderer.screen, ICE, rect, 2)
+        text = font(36).render(item, True, color)
         renderer.screen.blit(text, text.get_rect(center=rect.center))
 
 
@@ -104,14 +112,14 @@ def _draw_speed_slider(renderer: UIRenderer, game: Game) -> None:
 
 def render_key_config(renderer: UIRenderer, game: Any) -> None:
     """Render the key-configuration screen."""
-    renderer.screen.fill(C.BLACK)
+    renderer.screen.fill("#061120")
 
-    title = renderer.title_font.render("CONTROLS", True, C.RED)
+    title = renderer.title_font.render("CONTROLS", True, ICE)
     renderer.screen.blit(title, title.get_rect(center=(C.SCREEN_WIDTH // 2, 50)))
 
     _render_binding_rows(renderer, game)
 
-    back_text = renderer.subtitle_font.render("BACK", True, C.WHITE)
+    back_text = font(36).render("BACK", True, C.WHITE)
     back_rect = back_text.get_rect(center=(C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT - 60))
     renderer.screen.blit(back_text, back_rect)
     if back_rect.collidepoint(pygame.mouse.get_pos()):
@@ -126,15 +134,15 @@ def _render_binding_rows(renderer: UIRenderer, game: Any) -> None:
     for action, rect in _binding_rects(bindings).items():
         x_pos, y_pos = rect.center[0], rect.y
         action_name = action.replace("_", " ").upper()
-        color = C.YELLOW if game.binding_action == action else C.WHITE
+        color = ICE if game.binding_action == action else C.WHITE
         key_text = (
             "PRESS ANY KEY..."
             if game.binding_action == action
             else game.input_manager.get_key_name(action)
         )
 
-        name_surface = renderer.tiny_font.render(f"{action_name}:", True, C.GRAY)
-        key_surface = renderer.tiny_font.render(key_text, True, color)
+        name_surface = font(22).render(f"{action_name}:", True, WHITE)
+        key_surface = font(22).render(key_text, True, color)
 
         renderer.screen.blit(name_surface, (x_pos - 162, y_pos))
         renderer.screen.blit(key_surface, (x_pos + 45, y_pos))
