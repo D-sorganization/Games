@@ -90,6 +90,7 @@ def check_game_over(game: Game) -> bool:
     if game.lives > 1:
         game.lives -= 1
         game.respawn_player()
+        player.reset_respawn()
         return True
     level_time = (
         pygame.time.get_ticks() - game.level_start_time - game.total_paused_time
@@ -161,7 +162,8 @@ def handle_joystick_input(game: Game, shield_active: bool) -> bool:
     """Apply joystick movement, look, firing, and weapon switching."""
     joystick = _require_joystick(game)
     player = _require_player(game)
-    _move_from_joystick(game, player, joystick)
+    if joystick.get_numaxes() >= 2:
+        _move_from_joystick(game, player, joystick)
     _look_from_joystick(player, joystick)
     if joystick.get_numbuttons() > 0 and joystick.get_button(0):
         shield_active = True
@@ -320,7 +322,7 @@ def update_game(game: Game) -> None:
         return
     keys = pygame.key.get_pressed()
     shield_active = game.input_manager.is_action_pressed("shield")
-    if player.alive:
+    if player.alive and not game.cheat_mode_active:
         handle_combat_input(game)
     if game.joystick and player.alive:
         shield_active = handle_joystick_input(game, shield_active)

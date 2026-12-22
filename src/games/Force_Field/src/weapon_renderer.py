@@ -126,3 +126,15 @@ class WeaponRenderer(WeaponRendererDrawMixin):
             )
         elif weapon == "bfg":
             self._render_bfg(cx, cy, player, gun_metal, gun_highlight, gun_dark)
+        elif weapon in ("flamethrower", "freezer"):
+            self._render_pulse(cx, cy, player, w_state)
+            tint = C.ORANGE if weapon == "flamethrower" else C.CYAN
+            for side in (-1, 1):
+                tank_x = cx + side * 55
+                pygame.draw.rect(
+                    self.screen, gun_dark, (tank_x - 14, cy - 140, 28, 140)
+                )
+                for i in range(6):
+                    pygame.draw.rect(
+                        self.screen, tint, (tank_x - 10, cy - 128 + i * 17, 20, 9)
+                    )

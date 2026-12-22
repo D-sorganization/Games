@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from games.shared.config import RaycasterConfig
 from games.shared.fps_game_base import FPSGameBase
@@ -107,7 +108,25 @@ class Game(FPSGameBase):
         """Start the current level with a fresh spawn and preserved loadout."""
         game_session.start_level(self)
 
-    # save_game is inherited from FPSGameBase.
+    def save_game(self, filename: str = "force_field_level.txt") -> None:
+        """Save a level checkpoint, leaving other games' saves alone."""
+        try:
+            Path(filename).write_text(str(self.level), encoding="ascii")
+        except OSError:
+            self.add_message("SAVE FAILED", C.RED)
+        else:
+            self.add_message("LEVEL SAVED", C.GREEN)
+
+    def load_checkpoint(self) -> bool:
+        """Select the saved starting sector if the checkpoint is valid."""
+        try:
+            level = int(Path("force_field_level.txt").read_text(encoding="ascii"))
+        except (OSError, ValueError):
+            return False
+        if level < 1 or level > 999:
+            return False
+        self.selected_start_level = level
+        return True
 
     def explode_bomb(self, projectile: Projectile) -> None:
         """Handle bomb explosion logic"""

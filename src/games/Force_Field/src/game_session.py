@@ -39,6 +39,7 @@ LEVEL_MUSIC_TRACKS = (
 
 def start_game(game: Game) -> None:
     """Reset top-level run state and begin the selected starting level."""
+    game.player = None
     game.level = game.selected_start_level
     game.lives = game.selected_lives
     game.kills = 0
@@ -70,7 +71,8 @@ def start_level(game: Game) -> None:
     game.player = Player(player_pos[0], player_pos[1], player_pos[2])
     player = _require_player(game)
     _restore_player_loadout(game, previous_ammo, previous_weapon)
-    _equip_starter_weapon(game)
+    if previous_ammo is None:
+        _equip_starter_weapon(game)
     player.god_mode = game.god_mode
     game.entity_manager.reset()
     game.spawn_manager.spawn_all(
@@ -104,6 +106,7 @@ def _reset_level_state(game: Game) -> None:
     game.screen_shake = 0.0
     game.visited_cells = set()
     game.portal = None
+    game.last_death_pos = None
     pygame.mouse.set_visible(False)
     pygame.event.set_grab(True)
 
@@ -134,8 +137,6 @@ def _restore_player_loadout(
 
 def _equip_starter_weapon(game: Game) -> None:
     """Equip the random starter weapon on the first level of a new run."""
-    if game.level != 1:
-        return
     player = _require_player(game)
     for weapon_name in game.unlocked_weapons:
         if weapon_name != "pistol":

@@ -5,6 +5,18 @@ from typing import TYPE_CHECKING, Any
 import pygame
 
 from . import constants as C  # noqa: N812
+from .screen_flow import _binding_rects
+
+PAUSE_ITEMS = ("RESUME", "SAVE LEVEL", "ENTER CHEAT", "CONTROLS", "QUIT TO MENU")
+SLIDER_Y = 524
+
+
+def pause_rect(index: int) -> pygame.Rect:
+    """Use the same visible button bounds for drawing and input."""
+    if not 0 <= index < len(PAUSE_ITEMS):
+        raise ValueError("Invalid pause item")
+    return pygame.Rect(C.SCREEN_WIDTH // 2 - 180, 145 + index * 60, 360, 50)
+
 
 if TYPE_CHECKING:
     from .game import Game
@@ -27,7 +39,7 @@ def _draw_pause_overlay_background(renderer: UIRenderer) -> None:
     overlay.fill((0, 0, 0, 200))
     renderer.screen.blit(overlay, (0, 0))
     title = renderer.title_font.render("PAUSED", True, C.RED)
-    renderer.screen.blit(title, title.get_rect(center=(C.SCREEN_WIDTH // 2, 150)))
+    renderer.screen.blit(title, title.get_rect(center=(C.SCREEN_WIDTH // 2, 78)))
 
 
 def _draw_cheat_input(renderer: UIRenderer, game: Game) -> None:
@@ -54,21 +66,9 @@ def _draw_cheat_input(renderer: UIRenderer, game: Game) -> None:
 
 def _draw_pause_menu_items(renderer: UIRenderer) -> None:
     """Draw the clickable menu item boxes with hover highlight."""
-    menu_items = ["RESUME", "SAVE GAME", "ENTER CHEAT", "CONTROLS", "QUIT TO MENU"]
     mouse_pos = pygame.mouse.get_pos()
-    max_text_width = max(
-        renderer.subtitle_font.render(item, True, C.WHITE).get_width()
-        for item in menu_items
-    )
-    box_width = max_text_width + 60
-    box_height = 50
-    for index, item in enumerate(menu_items):
-        rect = pygame.Rect(
-            C.SCREEN_WIDTH // 2 - box_width // 2,
-            350 + index * 60,
-            box_width,
-            box_height,
-        )
+    for index, item in enumerate(PAUSE_ITEMS):
+        rect = pause_rect(index)
         color = C.WHITE
         if rect.collidepoint(mouse_pos):
             color = C.YELLOW
@@ -80,7 +80,7 @@ def _draw_pause_menu_items(renderer: UIRenderer) -> None:
 
 def _draw_speed_slider(renderer: UIRenderer, game: Game) -> None:
     """Draw the movement-speed slider below the menu items."""
-    slider_y = 350 + 5 * 60 + 30  # 5 == len(menu_items)
+    slider_y = SLIDER_Y - 30
     label = renderer.font.render("Movement Speed:", True, C.WHITE)
     renderer.screen.blit(label, label.get_rect(center=(C.SCREEN_WIDTH // 2, slider_y)))
 
@@ -123,18 +123,8 @@ def render_key_config(renderer: UIRenderer, game: Any) -> None:
 def _render_binding_rows(renderer: UIRenderer, game: Any) -> None:
     """Render each key-binding row in two columns."""
     bindings = game.input_manager.bindings
-    start_y = 120
-    column_one_x = C.SCREEN_WIDTH // 4
-    column_two_x = C.SCREEN_WIDTH * 3 // 4
-    actions = sorted(bindings.keys())
-    column_limit = 12
-
-    for index, action in enumerate(actions):
-        column = 0 if index < column_limit else 1
-        row_index = index if index < column_limit else index - column_limit
-        x_pos = column_one_x if column == 0 else column_two_x
-        y_pos = start_y + row_index * 40
-
+    for action, rect in _binding_rects(bindings).items():
+        x_pos, y_pos = rect.center[0], rect.y
         action_name = action.replace("_", " ").upper()
         color = C.YELLOW if game.binding_action == action else C.WHITE
         key_text = (
@@ -146,5 +136,5 @@ def _render_binding_rows(renderer: UIRenderer, game: Any) -> None:
         name_surface = renderer.tiny_font.render(f"{action_name}:", True, C.GRAY)
         key_surface = renderer.tiny_font.render(key_text, True, color)
 
-        renderer.screen.blit(name_surface, (x_pos - 150, y_pos))
-        renderer.screen.blit(key_surface, (x_pos + 20, y_pos))
+        renderer.screen.blit(name_surface, (x_pos - 162, y_pos))
+        renderer.screen.blit(key_surface, (x_pos + 45, y_pos))

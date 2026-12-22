@@ -37,10 +37,7 @@ class Player(PlayerBase):
         self.melee_timer = 0
 
         # Invincibility system
-        self.invincible = True
-        self.invincibility_timer = 300
-        self.respawn_delay = 0
-        self.respawning = False
+        self.reset_respawn()
 
         # Weapon Sway / Turn tracking
         self.sway_timer = 0
@@ -52,6 +49,15 @@ class Player(PlayerBase):
 
         # Visual Effects
         self.damage_flash_timer = 0
+
+    def reset_respawn(self) -> None:
+        """Protect a fresh spawn and cancel any pending delayed resurrection."""
+        self.invincible = True
+        self.invincibility_timer = 300
+        self.respawn_delay = 0
+        self.respawning = False
+        self.zoomed = False
+        self.pitch = 0.0
 
     def move(
         self,
@@ -142,11 +148,6 @@ class Player(PlayerBase):
             bob_speed = 0.15 if self.dash_active else 0.1
             self.bob_phase += bob_speed
         else:
-            self.sway_timer += 1
-            sway_pitch = math.sin(self.sway_timer * 0.03) * 2.0
-            sway_angle = math.cos(self.sway_timer * 0.015) * 0.001
-            self.pitch += sway_pitch * 0.05
-            self.angle += sway_angle
             target_phase = round(self.bob_phase / math.pi) * math.pi
             self.bob_phase = self.bob_phase * 0.9 + target_phase * 0.1
         self.pitch = max(-C.PITCH_LIMIT, min(C.PITCH_LIMIT, self.pitch))
