@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import random
 from typing import TYPE_CHECKING, Protocol
 
@@ -191,13 +192,18 @@ def update_damage_texts(game: Game) -> None:
 def handle_keyboard_movement(game: Game, keys: KeyState) -> None:
     """Apply keyboard movement and look input for the current frame."""
     player = _require_player(game)
-    current_speed = _resolve_player_speed(game, player, keys)
-    moving = False
-    moving |= _move_if_pressed(game, "move_forward", True, current_speed)
-    moving |= _move_if_pressed(game, "move_backward", False, current_speed)
-    moving |= _strafe_if_pressed(game, "strafe_left", False, current_speed)
-    moving |= _strafe_if_pressed(game, "strafe_right", True, current_speed)
-    player.is_moving = moving
+    held = game.input_manager.is_action_pressed
+    forward = int(held("move_forward")) - int(held("move_backward"))
+    right = int(held("strafe_right")) - int(held("strafe_left"))
+    magnitude = math.hypot(forward, right)
+    if magnitude and not (player.shield_active or player.zoomed):
+        speed = _resolve_player_speed(game, player, keys) / magnitude
+        game_map = _require_map(game)
+        if forward:
+            player.move(game_map, game.bots, forward=forward > 0, speed=speed)
+        if right:
+            player.strafe(game_map, game.bots, right=right > 0, speed=speed)
+        player.is_moving = True
     if game.input_manager.is_action_pressed("turn_left"):
         player.rotate(-0.05)
     if game.input_manager.is_action_pressed("turn_right"):
@@ -320,6 +326,7 @@ def update_game(game: Game) -> None:
     update_screen_shake(game)
     if check_portal_completion(game):
         return
+    player.is_moving = False
     keys = pygame.key.get_pressed()
     shield_active = game.input_manager.is_action_pressed("shield")
     if player.alive and not game.cheat_mode_active:
@@ -402,36 +409,6 @@ def _resolve_player_speed(game: Game, player: Player, keys: KeyState) -> float:
         player.stamina_recharge_delay = 60
         return C.PLAYER_SPRINT_SPEED * game.movement_speed_multiplier
     return C.PLAYER_SPEED * game.movement_speed_multiplier
-
-
-def _move_if_pressed(
-    game: Game,
-    action: str,
-    forward: bool,
-    speed: float,
-) -> bool:
-    """Move the player forward/backward when the bound action is active."""
-    if not game.input_manager.is_action_pressed(action):
-        return False
-    player = _require_player(game)
-    game_map = _require_map(game)
-    player.move(game_map, game.bots, forward=forward, speed=speed)
-    return True
-
-
-def _strafe_if_pressed(
-    game: Game,
-    action: str,
-    right: bool,
-    speed: float,
-) -> bool:
-    """Strafe the player when the bound action is active."""
-    if not game.input_manager.is_action_pressed(action):
-        return False
-    player = _require_player(game)
-    game_map = _require_map(game)
-    player.strafe(game_map, game.bots, right=right, speed=speed)
-    return True
 
 
 def _in_map_bounds(game: Game, cell_x: int, cell_y: int) -> bool:

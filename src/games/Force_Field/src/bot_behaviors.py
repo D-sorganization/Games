@@ -10,7 +10,7 @@ Each handler follows the uniform signature::
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .projectile import Projectile
 
@@ -21,6 +21,19 @@ if TYPE_CHECKING:
 
 class BotBehaviorMixin:
     """Mixin providing type-specific enemy behavior handlers."""
+
+    speed: float
+    vx: float
+    vy: float
+    damage: int
+    attack_timer: int
+
+    if TYPE_CHECKING:
+
+        def _try_attack(self, *args: Any, **kwargs: Any) -> Projectile | None: ...
+        def _update_default_movement(
+            self, game_map: Map, player: Player, other_bots: list
+        ) -> None: ...
 
     # ------------------------------------------------------------------
     # Ball behavior

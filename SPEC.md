@@ -134,6 +134,9 @@ Games/
 
 ### Core Features
 
+Force Field uses bounded 60 Hz simulation steps, normalized keyboard movement
+and distinct enemy spawn cells, with the safest cells preferred.
+
 Force Field offers Classic and Breach from a shared title screen. Breach uses
 the original collision map and ray distances with shaded panels, a perspective
 deck, panoramic sky, animated weapon artwork and a combat HUD. Both modes

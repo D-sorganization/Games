@@ -7,10 +7,9 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from games.shared.constants import GameState
+from games.shared.constants import FPS, GameState
 
 from . import breach_ui
-from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
     from .game import Game
@@ -19,12 +18,33 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+class Cadence:
+    """Convert elapsed milliseconds to fixed ticks without rounding drift."""
+
+    MAX_STEPS = 5
+
+    def __init__(self) -> None:
+        self.remainder = 0
+
+    def advance(self, elapsed_ms: int) -> int:
+        """Discard whole ticks beyond the catch-up limit after long stalls."""
+        if elapsed_ms < 0:
+            raise ValueError("Negative frame time")
+        count, self.remainder = divmod(self.remainder + elapsed_ms * FPS, 1000)
+        return min(count, self.MAX_STEPS)
+
+
 def run(game: Game) -> None:
     """Execute the main loop until the game stops running."""
     try:
+        clock = Cadence()
         while game.running:
+            active = game.state == GameState.PLAYING and not game.paused
             run_frame(game)
-            game.clock.tick(C.FPS)  # type: ignore
+            elapsed = game.clock.tick(FPS)
+            if not game.running:
+                break
+            game.pending_ticks = clock.advance(elapsed) if active else 1
     except (RuntimeError, pygame.error, OSError, ValueError, TypeError) as exc:
         logger.critical("CRASH: %s", exc, exc_info=True)
         raise
@@ -70,8 +90,11 @@ def _run_playing_frame(game: Game) -> None:
     game.game_input_handler.handle_game_events()
     if game.state != GameState.PLAYING or not game.running:
         return
-    if not game.paused:
+    for _ in range(getattr(game, "pending_ticks", 1)):
+        if game.paused or game.state != GameState.PLAYING:
+            break
         game.update_game()
-    game.renderer.render_game(game)
-    if not game.paused and game.damage_flash_timer > 0:
-        game.damage_flash_timer -= 1
+        if game.damage_flash_timer > 0:
+            game.damage_flash_timer -= 1
+    if game.state == GameState.PLAYING:
+        game.renderer.render_game(game)
