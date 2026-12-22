@@ -134,6 +134,11 @@ Games/
 
 ### Core Features
 
+Force Field offers Classic and Breach from a shared title screen. Breach uses
+the original collision map and ray distances with shaded panels, a perspective
+deck, panoramic sky, animated weapon artwork and a combat HUD. Both modes
+run locally in Pygame. Arrow keys or Tab select a mode and Enter confirms.
+
 | #   | Feature                         | Status | Description                                                                                                                             |
 | --- | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | F1  | Force Field FPS with Raycasting | ✅     | First-person shooter with 2D raycasting engine, texture mapping, enemy spawning, collision detection                                    |

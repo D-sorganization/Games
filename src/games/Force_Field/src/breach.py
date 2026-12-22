@@ -1,0 +1,228 @@
+"""Breach edition. Share the campaign, DDA, minimap and projectile projection."""
+
+from __future__ import annotations
+
+import math
+import sys
+from functools import lru_cache
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import pygame as pg
+
+from games.shared.raycaster import Raycaster
+from games.shared.raycaster_rendering import collect_visible_runs
+
+from . import constants as cfg
+
+if TYPE_CHECKING:
+    from .bot import Bot
+    from .game import Game
+    from .player import Player
+
+WIDTH, HEIGHT = cfg.SCREEN_WIDTH, cfg.SCREEN_HEIGHT
+TILE = 256
+SKY_WIDTH = WIDTH + WIDTH // 3
+SKY_HEIGHT = 385
+SPECIMENS = {
+    "raider": 1,
+    "sniper": 1,
+    "minigunner": 1,
+    "ghost": 2,
+    "ball": 2,
+    "demon": 3,
+    "boss": 3,
+    "baby_zombie": 4,
+    "mutant_baby": 4,
+    "dinosaur": 4,
+    "cyber_demon": 5,
+    "ice_zombie": 5,
+    "beast": 5,
+}
+MODELS = {
+    "pistol": 0,
+    "rifle": 1,
+    "shotgun": 1,
+    "minigun": 2,
+    "rocket": 2,
+    "flamethrower": 2,
+}
+
+
+@lru_cache(maxsize=5)
+def art(name: str) -> pg.Surface:
+    """Load each bundled atlas once after display initialization."""
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    return pg.image.load(root / "assets" / "breach" / f"{name}.png").convert_alpha()
+
+
+@lru_cache(maxsize=10)
+def model(sheet: str, index: int) -> pg.Surface:
+    """Extract a single cell of a two-row atlas."""
+    atlas = art(sheet)
+    columns = 2 if sheet == "guns" else 3
+    width, height = atlas.get_width() // columns, atlas.get_height() // 2
+    left = index % columns * width
+    top = index // columns * height
+    if sheet == "guns":
+        return pg.transform.smoothscale(
+            atlas.subsurface(left, top, width, height), (525, 288)
+        )
+    if not top:
+        height = 463
+    else:
+        top, height = 463, 561
+    region = atlas.subsurface(left, top, width, height)
+    return pg.transform.smoothscale(region, (300, 300))
+
+
+@lru_cache(maxsize=1)
+def materials() -> tuple[Any, Any]:
+    """Bake distance shading into 32-bit texture banks outside the frame loop."""
+    panel = pg.transform.smoothscale(art("wall"), (TILE, TILE)).convert()
+    deck = pg.Surface((TILE, TILE))
+    deck.fill("#263447")
+    for inset, color, width in [
+        (0, "#080e1c", 5),
+        (6, "#496079", 2),
+        (16, "#152338", 3),
+    ]:
+        pg.draw.rect(
+            deck, color, (inset, inset, TILE - 2 * inset, TILE - 2 * inset), width
+        )
+    for x in (27, 209):
+        pg.draw.rect(deck, "#61c2d2", (x, 29, 20, 5))
+        pg.draw.rect(deck, "#57758a", (x, 222, 20, 5))
+
+    def shades(texture: pg.Surface) -> Any:
+        layers = []
+        for shade in range(48, 256, 16):
+            layer = texture.copy()
+            layer.fill(
+                (shade, shade, min(255, shade + 22)), special_flags=pg.BLEND_RGB_MULT
+            )
+            layers.append(pg.surfarray.array2d(layer))
+        return np.stack(layers)
+
+    return shades(panel), shades(deck)
+
+
+class Breach(Raycaster):
+    """Render a perspective deck and shaded panels using the original wall hits."""
+
+    def draw(self, game: Game, offset: float) -> None:
+        player = game.player
+        if player is None:
+            raise ValueError("Breach requires an active player")
+        self.minimap_size = 132
+        self.minimap_scale = self.minimap_size / self.map_size
+        self._update_map_cache_if_needed()
+        self.update_cache()
+        self.horizon = HEIGHT // 2 + int(player.pitch + offset)
+        self.zoom = 2 if player.zoomed else 1
+        self.half = self.config.HALF_FOV / self.zoom
+        self._landscape(game.screen, player)
+        self._panels(game.screen, player)
+        self._specimens(game)
+        self.view_surface.fill((0, 0, 0, 0))
+        items = [
+            bot for bot in game.bots if bot.type_data.get("visual_style") == "item"
+        ]
+        self._render_sprites(player, items, game.projectiles, [], self.half, offset)
+        self._blit_view_to_screen(game.screen)
+
+    def _landscape(self, screen: pg.Surface, player: Player) -> None:
+        if not hasattr(self, "sky"):
+            self.sky = pg.transform.smoothscale(
+                art("sky"), (SKY_WIDTH, SKY_HEIGHT)
+            ).convert()
+        screen.fill("#08142b")
+        shift = int(player.angle % math.tau / math.tau * SKY_WIDTH)
+        for x in (-shift, SKY_WIDTH - shift):
+            screen.blit(self.sky, (x, self.horizon - SKY_HEIGHT))
+        depth = HEIGHT - max(0, self.horizon)
+        if depth <= 0:
+            return
+        # Sample the floor in world space at half vertical resolution.
+        rays = self.deltas_zoomed if player.zoomed else self.deltas
+        rows = np.arange(max(1, 1 - self.horizon), HEIGHT - self.horizon + 1, 2)
+        dist = HEIGHT * self.zoom * 0.5 / rows
+        forward = dist[None, :] / np.cos(rays[:, None])
+        angles = player.angle + rays[:, None]
+        u = ((player.x + forward * np.cos(angles)) * TILE).astype(np.int32) % TILE
+        v = ((player.y + forward * np.sin(angles)) * TILE).astype(np.int32) % TILE
+        light = np.clip(12 - dist, 0, 12).astype(int)
+        pixels = materials()[1][light, u, v]
+        surface = pg.Surface(pixels.shape, depth=32)
+        pg.surfarray.blit_array(surface, pixels)
+        screen.blit(pg.transform.scale(surface, (WIDTH, depth)), (0, HEIGHT - depth))
+
+    def _panels(self, screen: pg.Surface, player: Player) -> None:
+        distances, _, hits, side, correction = self._calculate_rays(player)
+        self.z_buffer = distances
+        heights = HEIGHT * self.zoom / np.maximum(0.01, distances * correction)
+        span = int(heights.max() / 2) + 1
+        top, bottom = max(0, self.horizon - span), min(HEIGHT, self.horizon + span)
+        if bottom <= top:
+            return
+        rows = np.arange(top, bottom)
+        vertical = (rows - self.horizon) / heights[:, None] + 0.5
+        cols, lines = np.nonzero((vertical >= 0) & (vertical < 1))
+        light = np.clip(12 - distances * 0.45 - side * 3, 0, 12).astype(int)
+        u = (hits * TILE).astype(int)
+        v = (vertical[cols, lines] * TILE).astype(int)
+        self.view_surface.fill((0, 0, 0, 0))
+        pixels = pg.surfarray.pixels2d(self.view_surface)
+        pixels[cols, lines + top] = materials()[0][light[cols], u[cols], v] | np.uint32(
+            0xFF000000
+        )
+        del pixels
+        self._blit_view_to_screen(screen)
+
+    def _specimens(self, game: Game) -> None:
+        player = game.player
+        targets = game.entity_manager.get_active_enemies()
+        for bot in sorted(
+            targets,
+            key=lambda b: math.hypot(b.x - player.x, b.y - player.y),
+            reverse=True,
+        ):
+            dx, dy = bot.x - player.x, bot.y - player.y
+            angle = math.remainder(math.atan2(dy, dx) - player.angle, math.tau)
+            if abs(angle) > self.half + 0.5:
+                continue
+            dist = max(0.1, math.hypot(dx, dy))
+            center = int(WIDTH / 2 * (1 + angle / self.half))
+            self._monster(game.screen, bot, (dist, center))
+
+    def _monster(
+        self, screen: pg.Surface, bot: Bot, projection: tuple[float, int]
+    ) -> None:
+        dist, center = projection
+        unit = HEIGHT * self.zoom / dist
+        size = max(1, min(1000, int(unit * float(bot.type_data.get("scale", 1)))))
+        left = center - size // 2
+        runs, _ = collect_visible_runs(
+            max(0, left // self.render_scale),
+            min(self.num_rays, (left + size) // self.render_scale + 1),
+            dist,
+            self.z_buffer,
+        )
+        if not runs:
+            return
+        frame = model("enemies", SPECIMENS.get(bot.enemy_type, 0))
+        sprite = pg.transform.scale(frame, (size, size))
+        if bot.frozen or bot.pain_timer or bot.shoot_animation:
+            tint = (10, 90, 170) if bot.frozen else (125, 35, 15)
+            sprite.fill(tint, special_flags=pg.BLEND_RGB_ADD)
+        feet = self.horizon + int(
+            unit * 0.49 + math.sin(bot.walk_animation) * size * 0.025
+        )
+        for start, end in runs:
+            x = max(left, start * self.render_scale)
+            screen.blit(
+                sprite,
+                (x, feet - size),
+                (x - left, 0, end * self.render_scale - x, size),
+            )

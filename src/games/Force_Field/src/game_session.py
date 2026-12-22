@@ -9,6 +9,7 @@ import pygame
 
 from games.shared.raycaster import Raycaster
 
+from .breach import Breach
 from .map import Map
 from .player import Player
 
@@ -52,7 +53,8 @@ def start_game(game: Game) -> None:
     game.cheat_mode_active = False
     _reset_atmosphere(game)
     game.game_map = Map(game.selected_map_size)
-    game.raycaster = Raycaster(game.game_map, game.raycaster_config)
+    engine = Breach if game.enhanced is True else Raycaster
+    game.raycaster = engine(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)
     game.last_death_pos = None
     pygame.mouse.set_visible(False)

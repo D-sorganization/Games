@@ -8,6 +8,7 @@ import pygame
 
 from games.shared.constants import GameState
 
+from . import breach_ui
 from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
@@ -54,10 +55,17 @@ def handle_menu_events(game: Game) -> None:
         elif event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 game.state = GameState.MAP_SELECT
+            elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
+                game.enhanced = not game.enhanced
             elif event.key == pygame.K_ESCAPE:
                 game.running = False
-        elif event.type == pygame.MOUSEBUTTONDOWN:
-            game.state = GameState.MAP_SELECT
+        elif event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+            for index in range(len(breach_ui.CHOICES)):
+                if breach_ui.button(index).collidepoint(event.pos):
+                    game.enhanced = index == 0
+                    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                        game.state = GameState.MAP_SELECT
+                        return
 
 
 def handle_map_select_events(game: Game) -> None:
