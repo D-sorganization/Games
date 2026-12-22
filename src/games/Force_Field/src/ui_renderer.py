@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import logging
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pygame
@@ -75,12 +73,6 @@ class UIRenderer(UIRendererBase):
     def is_start_button_clicked(self, pos: tuple[int, int]) -> bool:
         """Return True if *pos* falls inside the start button."""
         return self.start_button.is_clicked(pos)
-
-    def _get_base_dir(self) -> Path:
-        """Override to handle frozen executables."""
-        if getattr(sys, "frozen", False):
-            return Path(sys._MEIPASS)  # type: ignore[attr-defined]
-        return Path(__file__).resolve().parent.parent
 
     def render_menu(self) -> None:
         """Render main menu"""

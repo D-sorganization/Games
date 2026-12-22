@@ -161,6 +161,8 @@ records a starting sector, restored with L during mission setup.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and
 Right adjust mouse sensitivity. The launcher works from a source checkout.
+The standalone Force Field build includes the same intro, campaign data,
+audio, and art at their package-relative paths.
 
 ### API / Interface Contract
 

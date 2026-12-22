@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -53,7 +52,7 @@ MODELS = {
 @lru_cache(maxsize=5)
 def art(name: str) -> pg.Surface:
     """Load each bundled atlas once after display initialization."""
-    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    root = Path(__file__).resolve().parents[1]
     return pg.image.load(root / "assets" / "breach" / f"{name}.png").convert_alpha()
 
 

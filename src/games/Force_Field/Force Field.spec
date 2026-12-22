@@ -1,11 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 
+from pathlib import Path
+
+# Keep config, audio, intro and art beside the packaged game modules.
 a = Analysis(
     ['force_field.py'],
-    pathex=[],
+    pathex=[str(Path(SPECPATH).resolve().parents[1])],
     binaries=[],
-    datas=[('assets', 'assets'), ('pics', 'pics'), ('src', 'src')],
+    datas=[(folder, f"games/Force_Field/{folder}") for folder in ("assets", "pics")],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
