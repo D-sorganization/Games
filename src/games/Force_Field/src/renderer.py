@@ -9,6 +9,7 @@ import pygame
 
 from games.shared.interfaces import Portal
 
+from . import breach_ui
 from . import constants as C  # noqa: N812
 from .weapon_renderer import WeaponRenderer
 
@@ -51,10 +52,16 @@ class GameRenderer:
             raise ValueError("DbC Blocked: Precondition failed.")
 
         bob_offset, shake_x, shake_y = self._compute_camera_offsets(game)
-        self._render_world(game, bob_offset, shake_y)
+        if game.enhanced:
+            game.raycaster.draw(game, bob_offset + shake_y)
+        else:
+            self._render_world(game, bob_offset, shake_y)
         self._render_effects_layer(game, shake_x, shake_y)
         self._render_portal(game.portal, game.player)  # type: ignore
-        self._render_weapon_layer(game)
+        if game.enhanced:
+            breach_ui.viewmodel(game)
+        else:
+            self._render_weapon_layer(game)
         self._render_hud_layer(game)
 
         pygame.display.flip()
@@ -127,7 +134,10 @@ class GameRenderer:
             )
 
         # HUD is intentionally static (no shake applied).
-        game.ui_renderer.render_hud(game)
+        if game.enhanced:
+            breach_ui.visor(game)
+        else:
+            game.ui_renderer.render_hud(game)
 
     def _render_particles(
         self, particles: list[Any], offset: tuple[int, int] = (0, 0)

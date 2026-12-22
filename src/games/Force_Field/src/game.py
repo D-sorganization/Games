@@ -54,6 +54,7 @@ class Game(FPSGameBase):
 
         # Movement speed multiplier (1.0 = default, 0.5 = half, 2.0 = double speed)
         self.movement_speed_multiplier = 1.0
+        self.enhanced = True
 
         # Slider interaction state
         self.dragging_speed_slider = False

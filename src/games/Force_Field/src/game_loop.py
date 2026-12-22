@@ -9,6 +9,7 @@ import pygame
 
 from games.shared.constants import GameState
 
+from . import breach_ui
 from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ def run_frame(game: Game) -> None:
         _run_intro_frame(game)
     elif game.state == GameState.MENU:
         game.handle_menu_events()
-        game.ui_renderer.render_menu()
+        breach_ui.title(game)
     elif game.state == GameState.KEY_CONFIG:
         game.handle_key_config_events()
         game.ui_renderer.render_key_config(game)
