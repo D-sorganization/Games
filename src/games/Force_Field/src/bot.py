@@ -140,7 +140,7 @@ class Bot(BotBehaviorMixin):
 
         self._update_visual_animations()
 
-        if self.enemy_type == "health_pack":
+        if self.is_item:
             return None
 
         # Calculate squared distance to player (avoid sqrt for comparisons)
@@ -343,6 +343,11 @@ class Bot(BotBehaviorMixin):
         """Check if bot has line of sight to player"""
         return has_line_of_sight(self.x, self.y, player.x, player.y, game_map)
 
+    @property
+    def is_item(self) -> bool:
+        """Pickups are inert and must never enter combat."""
+        return self.type_data.get("visual_style") == "item"
+
     def freeze(self, duration: int) -> None:
         """Freeze the bot for a duration."""
         if not self.dead:
@@ -358,7 +363,7 @@ class Bot(BotBehaviorMixin):
         Returns:
             bool: True if this damage killed the bot
         """
-        if self.dead:
+        if self.dead or self.is_item:
             return False
 
         if is_headshot:

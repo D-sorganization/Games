@@ -5,10 +5,11 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from games.shared.constants import GameState
+from games.shared.constants import PLAYER_ROT_SPEED, GameState
 
 from . import constants as C  # noqa: N812
 from .projectile import Projectile
+from .screen_flow import menu_events
 from .ui_overlay_views import PAUSE_ITEMS, SLIDER_Y, pause_rect
 
 if TYPE_CHECKING:
@@ -63,6 +64,7 @@ class GameInputHandler:
     def _pause_game(self) -> None:
         game = self._game
         game.paused = True
+        game.pause_row = 0
         self.sound_manager.pause_all()
         game.pause_start_time = pygame.time.get_ticks()
         self._set_mouse_grab(False)
@@ -148,7 +150,8 @@ class GameInputHandler:
 
     def handle_game_events(self) -> None:
         """Handle events during gameplay."""
-        for event in pygame.event.get():
+        events = menu_events() if self.game.paused else pygame.event.get()
+        for event in events:
             if event.type == pygame.QUIT:
                 self._game.running = False
             elif event.type == getattr(pygame, "WINDOWFOCUSLOST", None):
@@ -157,6 +160,11 @@ class GameInputHandler:
             elif event.type == getattr(pygame, "MOUSEWHEEL", None):
                 if not self.game.paused and not self.game.cheat_mode_active:
                     self._cycle_weapon(event.y)
+            elif event.type == pygame.JOYBUTTONDOWN:
+                if event.button == 7:
+                    self._toggle_pause()
+                elif event.button == 1 and not self.game.paused:
+                    self.player.dash()
             elif event.type == pygame.KEYDOWN:
                 if self._game.cheat_mode_active:
                     self._handle_cheat_input(event)
@@ -178,10 +186,28 @@ class GameInputHandler:
                 if self._game.paused and self._game.dragging_speed_slider:
                     self._handle_speed_slider(event)
                 elif not self.game.paused and not self.game.cheat_mode_active:
-                    self.player.rotate(
-                        event.rel[0] * C.PLAYER_ROT_SPEED * C.SENSITIVITY_X  # type: ignore
-                    )
-                    self.player.pitch_view(-event.rel[1] * C.PLAYER_ROT_SPEED * 200)  # type: ignore
+                    self._aim(event.rel)
+
+    def _aim(self, delta: tuple[int, int]) -> None:
+        speed = self.input_manager.mouse_sensitivity * PLAYER_ROT_SPEED
+        if self.player.zoomed:
+            speed *= C.ZOOM_FOV_MULT
+        self.player.rotate(delta[0] * speed)
+        self.player.pitch_view(-delta[1] * speed * C.SCREEN_HEIGHT)
+
+    def _pause_key(self, key: int) -> None:
+        game = self.game
+        if key in (pygame.K_UP, pygame.K_DOWN):
+            step = 1 if key == pygame.K_DOWN else -1
+            game.pause_row = (game.pause_row + step) % len(PAUSE_ITEMS)
+        elif key == pygame.K_RETURN:
+            self._choose_pause_item(game.pause_row)
+        elif key in (pygame.K_LEFT, pygame.K_RIGHT):
+            adjustment = 0.1 if key == pygame.K_RIGHT else -0.1
+            current = self.input_manager.mouse_sensitivity
+            self.input_manager.mouse_sensitivity = max(
+                0.2, min(3, current + adjustment)
+            )
 
     def _cycle_weapon(self, direction: int) -> None:
         """Wrap through equipped slots in catalog order, skipping locked gear."""
@@ -209,6 +235,8 @@ class GameInputHandler:
         """Handle standard gameplay keyboard events."""
         if self.input_manager.is_action_just_pressed(event, "pause"):
             self._toggle_pause()
+        elif self.game.paused:
+            self._pause_key(event.key)
         elif event.key == pygame.K_c and (pygame.key.get_mods() & pygame.KMOD_CTRL):
             self._open_cheat_input()
             self._game.add_message("CHEAT MODE: TYPE CODE", C.PURPLE)
@@ -263,20 +291,7 @@ class GameInputHandler:
         for i in range(len(PAUSE_ITEMS)):
             rect = pause_rect(i)
             if rect.collidepoint((mx, my)):
-                if i == 0:
-                    self._resume_game()
-                elif i == 1:
-                    self._game.save_game()
-                elif i == 2:
-                    self._open_cheat_input()
-                elif i == 3:
-                    self.game.state = GameState.KEY_CONFIG
-                    self._game.binding_action = None
-                elif i == 4:
-                    self.game.state = GameState.MENU
-                    self.sound_manager.unpause_all()
-                    self._game.paused = False
-                    self.sound_manager.start_music("music_loop")
+                self._choose_pause_item(i)
                 return
         slider_y = SLIDER_Y
         slider_width = 200
@@ -287,6 +302,23 @@ class GameInputHandler:
         if slider_rect.collidepoint((mx, my)):
             self._handle_speed_slider(event)
             self._game.dragging_speed_slider = True
+
+    def _choose_pause_item(self, index: int) -> None:
+        game = self.game
+        if index == 0:
+            self._resume_game()
+        elif index == 1:
+            game.save_game()
+        elif index == 2:
+            self._open_cheat_input()
+        elif index == 3:
+            game.state = GameState.KEY_CONFIG
+            game.binding_action = None
+        elif index == 4:
+            game.state = GameState.MENU
+            self.sound_manager.unpause_all()
+            game.paused = False
+            self.sound_manager.start_music("music_loop")
 
     def _handle_speed_slider(self, event: pygame.event.Event) -> None:
         """Handle dragging the speed slider."""

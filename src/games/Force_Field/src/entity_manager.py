@@ -101,7 +101,7 @@ class EntityManager:
         """Check player projectile collision against nearby bots."""
         potential_targets = self.get_nearby_bots(projectile.x, projectile.y)
         for bot in potential_targets:
-            if not bot.alive:
+            if not bot.alive or getattr(bot, "is_item", False) is True:
                 continue
             dx = projectile.x - bot.x
             dy = projectile.y - bot.y
