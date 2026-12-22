@@ -74,6 +74,10 @@ class EntityManager:
             game.combat_system.explode_plasma(projectile)
         elif w_type == "rocket":
             game.combat_system.explode_rocket(projectile)
+        elif w_type == "freezer":
+            game.combat_system.explode_freezer(projectile)
+        elif w_type == "pulse":
+            game.combat_system.explode_pulse(projectile)
         elif w_type == "bomb":
             game.combat_system.explode_bomb(projectile)
 
@@ -112,11 +116,7 @@ class EntityManager:
                     C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT // 2, count=5
                 )
                 projectile.alive = False
-                w_type = getattr(projectile, "weapon_type", "normal")
-                if w_type == "plasma":
-                    game.combat_system.explode_plasma(projectile)
-                elif w_type == "rocket":
-                    game.combat_system.explode_rocket(projectile)
+                self._trigger_aoe_on_wall_death(projectile, game)
                 break
 
     def update_projectiles(self, game_map: Map, player: Player, game: Game) -> None:

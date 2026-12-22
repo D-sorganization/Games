@@ -14,12 +14,12 @@ if TYPE_CHECKING:
     from .game import Game
 
 
-MAP_SELECT_TOP = 200
-MAP_SELECT_ROW_HEIGHT = 80
+MAP_SELECT_ROW_HEIGHT = 50
+MAP_SELECT_TOP = 150 - MAP_SELECT_ROW_HEIGHT // 2
 MAP_SELECT_ROWS = 4
 KEY_CONFIG_START_Y = 120
-KEY_CONFIG_ROW_HEIGHT = 40
-KEY_CONFIG_COLUMN_LIMIT = 12
+KEY_CONFIG_ROW_HEIGHT = 31
+KEY_CONFIG_COLUMN_LIMIT = 13
 KEY_CONFIG_BIND_WIDTH = 300
 KEY_CONFIG_BIND_HEIGHT = 30
 BACK_BUTTON_WIDTH = 100
@@ -69,11 +69,14 @@ def handle_map_select_events(game: Game) -> None:
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
+            elif event.key == pygame.K_l:
+                game.load_checkpoint()
             elif event.key == pygame.K_RETURN:
                 _start_selected_game(game)
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if game.ui_renderer.is_start_button_clicked(event.pos):
                 _start_selected_game(game)
+                return
             _cycle_map_select_option(game, event.pos[1])
 
 

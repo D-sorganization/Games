@@ -55,6 +55,8 @@ def run_frame(game: Game) -> None:
 def _run_intro_frame(game: Game) -> None:
     """Run one frame of the intro state."""
     game.handle_intro_events()
+    if game.state != GameState.INTRO or not game.running:
+        return
     if game.intro_start_time == 0:
         game.intro_start_time = pygame.time.get_ticks()
     elapsed = pygame.time.get_ticks() - game.intro_start_time
@@ -65,6 +67,8 @@ def _run_intro_frame(game: Game) -> None:
 def _run_playing_frame(game: Game) -> None:
     """Run one frame of active gameplay plus rendering."""
     game.game_input_handler.handle_game_events()
+    if game.state != GameState.PLAYING or not game.running:
+        return
     if not game.paused:
         game.update_game()
     game.renderer.render_game(game)

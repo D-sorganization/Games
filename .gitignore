@@ -78,3 +78,7 @@ nul
 .actionable_comments.json
 CI_TRIGGER
 .ci_trigger.py
+
+# Force Field local settings and sector checkpoint
+force_field_level.txt
+force_field_keys.json

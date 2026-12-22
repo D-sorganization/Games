@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 import pygame
 
 from . import constants as C  # noqa: N812
+from .screen_flow import MAP_SELECT_ROW_HEIGHT, MAP_SELECT_TOP
 
 if TYPE_CHECKING:
     from .game import Game
@@ -130,13 +131,19 @@ def render_map_select(renderer: UIRenderer, game: Game) -> None:
         ("Start Level", str(game.selected_start_level)),
         ("Lives", str(game.selected_lives)),
     ]
-    _draw_settings_rows(renderer, settings, start_y=150, line_height=50)
+    _draw_settings_rows(
+        renderer,
+        settings,
+        start_y=MAP_SELECT_TOP + MAP_SELECT_ROW_HEIGHT // 2,
+        line_height=MAP_SELECT_ROW_HEIGHT,
+    )
 
     renderer.start_button.draw(renderer.screen, renderer.retro_font)
 
     instructions = [
-        "WASD: Move | Shift: Sprint | Mouse: Look | 1-7: Weapons",
-        "Ctrl: Shoot | Z: Zoom | F: Bomb | Space: Shield",
+        "WASD Move   Tab Sprint   Shift Dash   Mouse Look   Wheel Weapons",
+        "L/R Fire   R Reload   Z Zoom   F Bomb   Q Melee   Space Shield",
+        "L   Load saved level",
     ]
     y_pos = 380
     for line in instructions:
