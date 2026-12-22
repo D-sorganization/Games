@@ -97,6 +97,8 @@ class GameRenderer:
 
     def _render_effects_layer(self, game: Game, shake_x: int, shake_y: int) -> None:
         """Render particles and damage flash to the effects surface, then blit."""
+        if not game.particle_system.particles and not game.player.damage_flash_timer:
+            return
         self.effects_surface.fill((0, 0, 0, 0))
         self._render_particles(game.particle_system.particles, (shake_x, shake_y))
 
@@ -229,7 +231,7 @@ class GameRenderer:
 
         screen_x = int((0.5 * C.SCREEN_WIDTH) * (1 + a / b * 2.0))
         screen_y = C.SCREEN_HEIGHT // 2
-        base_size = int(800 / b)
+        base_size = min(C.SCREEN_HEIGHT, int(800 / b))
 
         if not (-base_size < screen_x < C.SCREEN_WIDTH + base_size):
             return None
@@ -244,6 +246,8 @@ class GameRenderer:
 
         glow_key = glow_size // 10 * 10  # Cache key rounding
         if glow_key not in self._portal_glow_surface_cache:
+            if len(self._portal_glow_surface_cache) >= 4:
+                self._portal_glow_surface_cache.clear()
             s_size = glow_key * 2 + 4
             surf = pygame.Surface((s_size, s_size), pygame.SRCALPHA)
             pygame.draw.circle(

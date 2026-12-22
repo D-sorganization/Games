@@ -52,6 +52,8 @@ game.player.pitch = 0
 game.renderer.render_game(game)
 deck = pg.surfarray.array3d(game.screen)[280:480,450:590]
 assert deck[:,:,0].mean() < 100 and deck[:,:,2].mean() > deck[:,:,0].mean()
+sky = game.raycaster.sky
+assert sky.get_at((0, 180)) == sky.get_at((sky.get_width()-1, 180))
 for weapon in cfg.WEAPONS:
     game.player.current_weapon = weapon
     game.player.pitch = 380 if weapon == "freezer" else -380 if weapon == "pulse" else 0

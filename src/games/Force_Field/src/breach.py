@@ -134,12 +134,15 @@ class Breach(Raycaster):
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:
         if not hasattr(self, "sky"):
-            self.sky = pg.transform.smoothscale(
+            half = pg.transform.smoothscale(
                 art("sky"), (SKY_WIDTH, SKY_HEIGHT)
             ).convert()
+            self.sky = pg.Surface((SKY_WIDTH * 2, SKY_HEIGHT))
+            self.sky.blit(half, (0, 0))
+            self.sky.blit(pg.transform.flip(half, True, False), (SKY_WIDTH, 0))
         screen.fill("#08142b")
-        shift = int(player.angle % math.tau / math.tau * SKY_WIDTH)
-        for x in (-shift, SKY_WIDTH - shift):
+        shift = int(player.angle % math.tau / math.tau * self.sky.get_width())
+        for x in (-shift, self.sky.get_width() - shift):
             screen.blit(self.sky, (x, self.horizon - SKY_HEIGHT))
         depth = HEIGHT - max(0, self.horizon)
         if depth <= 0:

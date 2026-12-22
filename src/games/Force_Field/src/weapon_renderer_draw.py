@@ -19,6 +19,9 @@ if TYPE_CHECKING:
 class WeaponRendererDrawMixin:
     """Mixin providing per-weapon pygame drawing methods."""
 
+    screen: pygame.Surface
+    font: pygame.font.Font
+
     # ------------------------------------------------------------------
     # Muzzle flash
     # ------------------------------------------------------------------

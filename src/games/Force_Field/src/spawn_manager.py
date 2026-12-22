@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from typing import Any
 
 from games.shared.spawn_manager import SpawnManagerBase
@@ -50,3 +51,38 @@ class FFSpawnManager(SpawnManagerBase):
         difficulty: str = "NORMAL",
     ) -> Bot:
         return Bot(x, y, level, enemy_type, difficulty=difficulty)
+
+    def spawn_all(
+        self,
+        player_pos: tuple[float, float, float],
+        game_map: Any,
+        level: int,
+        difficulty: str,
+    ) -> None:
+        """Sample distinct open cells, relaxing the safe zone only when necessary."""
+        if level < 1 or difficulty not in self.C.DIFFICULTIES:
+            raise ValueError("Invalid campaign settings")
+        px, py, _ = player_pos
+        cells = []
+        for y in range(1, game_map.size - 1):
+            for x in range(1, game_map.size - 1):
+                distance = (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2
+                if distance >= 4 and not game_map.is_wall(x, y):
+                    cells.append((distance, x + 0.5, y + 0.5))
+        random.shuffle(cells)
+        # Stable sorting keeps all equally safe choices randomized.
+        cells.sort(
+            key=lambda pos: min(pos[0], C.SPAWN_SAFE_ZONE_RADIUS**2), reverse=True
+        )
+        count = self._get_num_enemies(level, difficulty)
+        for index, (_, spawn_x, spawn_y) in enumerate(cells[: count + 1]):
+            kind = (
+                random.choice(self.BOSS_OPTIONS)
+                if index == 0
+                else self._get_enemy_type()
+            )
+            self.entity_manager.add_bot(
+                self._make_bot(spawn_x, spawn_y, level, kind, difficulty)
+            )
+        self.spawn_pickups(game_map, level)
+        self.spawn_items(game_map, level)
