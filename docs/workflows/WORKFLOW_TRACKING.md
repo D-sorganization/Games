@@ -31,7 +31,6 @@ Global status note: Paused for catching up.
 | Jules-Documentation-Scribe.yml     | Defined | See workflow YAML for trigger and responsibility. |
 | Jules-Hotfix-Creator.yml           | Defined | See workflow YAML for trigger and responsibility. |
 | Jules-Hypatia.yml                  | Defined | See workflow YAML for trigger and responsibility. |
-| Jules-Issue-Mention-Handler.yml    | Defined | See workflow YAML for trigger and responsibility. |
 | Jules-Issue-Resolver.yml           | Defined | See workflow YAML for trigger and responsibility. |
 | Jules-Laymans-Terms-Writer.yml     | Defined | See workflow YAML for trigger and responsibility. |
 | Jules-PR-AutoFix.yml               | Defined | See workflow YAML for trigger and responsibility. |
