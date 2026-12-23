@@ -91,6 +91,10 @@ def start_level(game: Game) -> None:
     if game.level < 1:
         raise ValueError("Invalid sector")
     game.game_map = Map(game.selected_map_size)
+    from .terrain import Terrain
+
+    if game.enhanced is True and game.game_map.size >= 16:
+        game.game_map.terrain = Terrain(game.game_map, game.level)
     game.raycaster = Breach(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)
     previous = game.player if getattr(game, "squad_mode", False) is True else None
@@ -98,6 +102,9 @@ def start_level(game: Game) -> None:
     _reset_level_state(game)
     game.sector.squad.bench = reserves
     player_pos = game._get_best_spawn_point()
+    land = game.game_map.terrain
+    if isinstance(land, Terrain) and land.unsafe(*player_pos[:2]):
+        player_pos = (game.game_map.size // 2 + 0.5, player_pos[1], player_pos[2])
     previous_ammo, previous_weapon = _previous_loadout(game)
     game.player = previous or Player(*player_pos)
     if previous:
@@ -107,6 +114,8 @@ def start_level(game: Game) -> None:
     _restore_player_loadout(game, previous_ammo, previous_weapon)
     if previous_ammo is None:
         _equip_starter_weapon(game)
+    player.foothold = player.x, player.y
+    player.falling = 0
     player.god_mode = game.god_mode
     if hasattr(game, "sound_manager"):
         player.impact_sound = game.sound_manager.play_sound
@@ -117,6 +126,10 @@ def start_level(game: Game) -> None:
         game.level,
         game.selected_difficulty,
     )
+    if isinstance(land, Terrain):
+        for item in game.bots:
+            if land.unsafe(item.x, item.y):
+                item.x = game.game_map.size // 2 + 0.5
     if hasattr(game, "sound_manager"):
         game.sound_manager.start_music(random.choice(LEVEL_MUSIC_TRACKS))
 

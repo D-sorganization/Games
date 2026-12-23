@@ -141,4 +141,6 @@ def place(scene: Game, x: float, y: float) -> Mark | None:
     pt = project(scene.player, x, y, cast.half)
     if pt is None or pt.depth < 0.18 or not -WIDTH < pt.x < WIDTH * 2:
         return None
-    return Mark(pt.x, round(cast.horizon + 0.5 * pt.unit), pt.unit, pt.depth)
+    return Mark(
+        pt.x, round(cast.horizon + cast.above(x, y) * pt.unit), pt.unit, pt.depth
+    )

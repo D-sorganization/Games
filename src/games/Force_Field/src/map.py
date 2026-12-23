@@ -5,6 +5,7 @@ from __future__ import annotations
 from games.shared.map_base import MapBase
 
 from .constants import DEFAULT_MAP_SIZE
+from .terrain import Terrain
 
 
 class Map(MapBase):
@@ -17,6 +18,7 @@ class Map(MapBase):
             size: Map size (default: DEFAULT_MAP_SIZE)
         """
         super().__init__(size, generate=False)
+        self.terrain: Terrain | None = None
         self.ceilings: dict[tuple[int, int], float] = {}
         self._create_validated_map()
 

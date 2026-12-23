@@ -16,6 +16,9 @@ if TYPE_CHECKING:
 class Player(PlayerBase):
     """Player with position, rotation, and shooting capabilities"""
 
+    camera_origin: tuple[float, float] | None = None
+    falling = 0
+    foothold = (1.5, 1.5)
     health: int
     alive: bool
     pitch: float
@@ -96,6 +99,8 @@ class Player(PlayerBase):
         """Overlaps cannot cage us. Dash passes mobs but still checks walls."""
         from games.shared.utils import try_move_entity
 
+        if self.falling:
+            return
         blockers = []
         if self.elevation > 0.5:
             bots = []
@@ -156,6 +161,7 @@ class Player(PlayerBase):
             self.check_clearance(arena)
         if (
             self.headroom <= 0.8
+            or self.falling
             or not self.alive
             or self.elevation > 0
             or self.vertical_speed > 0

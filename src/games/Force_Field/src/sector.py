@@ -8,12 +8,11 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.utils import has_line_of_sight
-
 from .bot import Bot
 from .projectile import Projectile
 from .scouts import Scouts
 from .squad import Squad
+from .terrain import has_line_of_sight, unsafe
 
 if TYPE_CHECKING:
     from .game import Game
@@ -36,7 +35,7 @@ def connected(arena: Map, x: float, y: float) -> set[tuple[int, int]]:
                 0 < i < arena.size - 1 and 0 < j < arena.size - 1
             ):
                 continue
-            if not arena.is_wall(i, j):
+            if not arena.is_wall(i, j) and not unsafe(arena, i, j):
                 seen.add((i, j))
                 todo.append((i, j))
     return seen
@@ -90,6 +89,8 @@ class Sector:
     def warp(self, game: Game) -> bool:
         target: tuple[float, float] | None
         p = game.player
+        if unsafe(game.game_map, p.x, p.y):
+            return False
         if self.anchor is not None:
             target = self.anchor
             self.anchor = None

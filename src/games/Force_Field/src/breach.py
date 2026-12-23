@@ -156,6 +156,8 @@ def materials(panel: pg.Surface, deck: pg.Surface) -> tuple[Any, Any]:
 class Breach(Raycaster):
     """Render a perspective deck and shaded panels using the original wall hits."""
 
+    wall_top: Any
+
     def draw(self, game: Game, offset: float) -> None:
         player = game.player
         if player is None:
@@ -178,8 +180,19 @@ class Breach(Raycaster):
             self.sky, panel, deck = environment(game.level)
             self.wall_bank, self.deck_bank = materials(panel, deck)
             self.sector_number = game.level
+        from . import relief
+        from .terrain import Terrain
+
+        land = getattr(game.game_map, "terrain", None)
+        self.land = land if game.enhanced and isinstance(land, Terrain) else None
+        self.eye = self.land.eye(player) if self.land else 0.5
         self._landscape(game.screen, player)
-        self._panels(game.screen, player)
+        if self.land:
+            if not hasattr(self, "cover"):
+                self.cover = visibility.Visibility()
+            relief.draw(self, game.screen, player)
+        else:
+            self._panels(game.screen, player)
         self._specimens(game)
         firelight.draw(self, game)
 
@@ -188,6 +201,8 @@ class Breach(Raycaster):
         shift = int(player.angle % math.tau / math.tau * self.sky.get_width())
         for x in (-shift, self.sky.get_width() - shift):
             screen.blit(self.sky, (x, self.horizon - SKY_HEIGHT))
+        if self.land:
+            return
         depth = HEIGHT - max(0, self.horizon)
         if depth <= 0:
             return
@@ -241,6 +256,9 @@ class Breach(Raycaster):
         del pixels
         self._blit_view_to_screen(screen)
 
+    def above(self, x: float, y: float) -> float:
+        return self.eye - self.land.floor(x, y) if self.land else 0.5
+
     def _specimens(self, game: Game) -> None:
         actors = []
         for bot in game.entity_manager.get_active_enemies():
@@ -255,7 +273,8 @@ class Breach(Raycaster):
         size = max(1, min(1000, round(pos.unit * scale)))
         # Cap the foot offset together with the image, even at contact range.
         feet = self.horizon + round(
-            min(pos.unit, 1000) * 0.5 + math.sin(bot.walk_animation) * size * 0.025
+            min(pos.unit, 1000) * self.above(bot.x, bot.y)
+            + math.sin(bot.walk_animation) * size * 0.025
         )
         pad = 0 if game.enhanced else max(4, size // 5)
         bounds = pg.Rect(pos.x - size // 2, feet - size, size, size).inflate(

@@ -43,7 +43,13 @@ def draw(game: Game) -> None:
     for r in (23, 46, 69):
         pg.draw.circle(screen, "#1b4358", center, r, 1)
     pg.draw.arc(screen, ICE, (center[0] - 70, 22, 140, 140), 0.2, 2.9, 2)
+    from .terrain import unsafe
+
     for i, j in game.visited_cells:
+        if unsafe(game.game_map, i, j):
+            pg.draw.circle(
+                screen, "#ffab42", point(i + 0.5, j + 0.5), max(1, round(0.58 * scale))
+            )
         if game.game_map.is_wall(i, j):
             pg.draw.circle(
                 screen, "#618195", point(i + 0.5, j + 0.5), max(1, round(0.58 * scale))

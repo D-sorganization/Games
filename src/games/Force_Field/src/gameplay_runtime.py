@@ -361,6 +361,11 @@ def update_game(game: Game) -> None:
     if not game.cheat_mode_active:
         handle_keyboard_movement(game, keys)
     player.update()
+    from .terrain import Terrain
+
+    land = getattr(game_map, "terrain", None)
+    if isinstance(land, Terrain):
+        land.tick(game)
     update_fog_of_war(game)
     game.entity_manager.update_bots(game_map, player, game)
     check_item_pickups(game)
