@@ -144,7 +144,8 @@ class Sector:
         guard = self.guard
         if guard is None or guard.dead or guard.gel or guard.frozen:
             return
-        if not guard.has_line_of_sight(game.game_map, game.player):
+        target = self.squad.target(game, guard)
+        if not guard.has_line_of_sight(game.game_map, target):
             self.lost += 1
             if self.lost >= 150:
                 guard.x, guard.y = self.destination(game, False) or (guard.x, guard.y)
@@ -162,7 +163,7 @@ class Sector:
         self.timer = (94, 120, 50)[variant]
         if guard.health * 2 < guard.max_health:
             self.timer = int(self.timer * 0.7)
-        aim = math.atan2(game.player.y - guard.y, game.player.x - guard.x)
+        aim = math.atan2(target.y - guard.y, target.x - guard.x)
         low = self.volley % 2 == 1
         if variant == 0:
             angles = [aim + i * 0.13 for i in range(-3, 4)]

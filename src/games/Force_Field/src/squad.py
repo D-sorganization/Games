@@ -1,4 +1,4 @@
-"""A shared field suit can hand off control between the friendly runners."""
+"""Pass control between independent runners and coordinate field rescues."""
 
 from __future__ import annotations
 
@@ -13,10 +13,12 @@ from games.shared.utils import has_line_of_sight
 
 from . import armory, crew, rig
 from .breach_ui import AMBER, DARK, ICE, WHITE, font, label, panel
+from .player import Player
 from .scouts import Scout, project
 from .visibility import place
 
 if TYPE_CHECKING:
+    from .bot import Bot
     from .game import Game
     from .map import Map
 
@@ -53,6 +55,34 @@ class Wing(Scout):
     path: list[Point] = field(default_factory=list)
     post: Point | None = None
 
+    body: Player = field(init=False)
+    gear: set[str] = field(default_factory=set)
+    lives: int = 1
+    remaining: int = 900
+
+    def __post_init__(self) -> None:
+        self.body = Player(self.x, self.y, self.angle)
+        self.body.switch_weapon("rifle")
+
+    def recover(self, spend: bool) -> None:
+        if self.body.alive or self.lives <= int(spend):
+            raise ValueError("Invalid rescue")
+        self.lives -= int(spend)
+        self.body.alive = True
+        self.body.health = 100 if spend else 50
+        self.body.reset_respawn()
+        self.body.invincibility_timer = 90
+        self.remaining = 900
+
+    @property
+    def gun(self) -> str:
+        selected = self.body.current_weapon
+        return (
+            selected
+            if selected in ("rifle", "shotgun", "laser", "pulse", "plasma", "freezer")
+            else "pistol"
+        )
+
     def advance(self, arena: Map, goal: Point) -> None:
         if self.post != goal:
             self.path = route(arena, (self.x, self.y), goal)
@@ -82,9 +112,16 @@ class Wing(Scout):
                 break
             if not has_line_of_sight(self.x, self.y, enemy.x, enemy.y, game.game_map):
                 continue
+            selected = self.body.current_weapon
+            self.body.current_weapon = self.gun
+            fired = self.body.shoot()
+            damage = self.body.get_current_weapon_damage()
+            self.body.current_weapon = selected
+            if not fired:
+                return
             self.flash = 7
             self.aim = enemy.x, enemy.y
-            game.combat_system.hazard_hit(enemy, 9, self.name)
+            game.combat_system.hazard_hit(enemy, min(24, 4 + damage // 8), self.name)
             return
 
 
@@ -100,6 +137,7 @@ def stations(arena: Map, center: Point) -> Iterator[Point]:
 class Squad:
     def __init__(self) -> None:
         self.members: dict[str, Wing] = {}
+        self.bench: dict[str, Wing] = {}
         self.ticks = 0
         self.order = ""
         self.posts: dict[str, Point] = {}
@@ -111,9 +149,30 @@ class Squad:
             return
         p = game.player
         if not self.members:
-            self.members = {
-                name: Wing(name, p.x, p.y) for name in crew.NAMES if name != game.hero
-            }
+            self.members = self.bench
+            self.bench = {}
+            for i, name in enumerate(crew.NAMES):
+                if name == game.hero:
+                    continue
+                if name not in self.members:
+                    wing = Wing(
+                        name,
+                        p.x,
+                        p.y,
+                        gear=game.unlocked_weapons.copy(),
+                        lives=game.lives,
+                    )
+                    wing.body.switch_weapon(
+                        game.loadout[i % len(game.loadout)]
+                        if game.loadout
+                        else "pistol"
+                    )
+                    self.members[name] = wing
+                mate = self.members[name]
+                mate.body.x = mate.x = p.x
+                mate.body.y = mate.y = p.y
+                mate.post = None
+                mate.path.clear()
         self.ticks += 1
         self.leader = p.x, p.y
         changed = game.orders != self.order
@@ -122,11 +181,23 @@ class Squad:
         if changed or self.ticks % 18 == 1:
             self.deploy(game)
         for i, mate in enumerate(self.members.values()):
+            if not mate.body.alive:
+                mate.flash = 0
+                if mate.lives > 1:
+                    mate.remaining -= 1
+                    if not mate.remaining:
+                        mate.recover(True)
+                continue
+            mate.body.set_shield(False)
+            mate.body.update()
             mate.flash = max(0, mate.flash - 1)
             # Stagger expensive path searches, even on the first deployment.
-            goal = self.posts[mate.name] if (self.ticks - 1) % 18 == i else mate.post
+            goal = (
+                self.posts.get(mate.name) if (self.ticks - 1) % 18 == i else mate.post
+            )
             if goal is not None:
                 mate.advance(game.game_map, goal)
+            mate.body.x, mate.body.y, mate.body.angle = mate.x, mate.y, mate.angle
             if (self.ticks + 7 * i) % 65 == 0:
                 mate.assist(game)
 
@@ -140,6 +211,8 @@ class Squad:
         self.posts.clear()
         options: dict[Point, list[Point]] = {}
         for i, mate in enumerate(self.members.values()):
+            if not mate.body.alive:
+                continue
             center: Point = self.anchor if self.order == "Defence" else (p.x, p.y)
             if threats:
                 center = min(
@@ -167,25 +240,87 @@ class Squad:
                 center,
             )
 
+    def nearby(self, game: Game, x: float, y: float) -> list[Player]:
+        bodies = [game.player, *(m.body for m in self.members.values())]
+        return sorted(
+            (p for p in bodies if p.alive), key=lambda p: math.hypot(p.x - x, p.y - y)
+        )
+
+    def target(self, game: Game, bot: Bot) -> Player:
+        if not self.members:
+            return game.player
+        candidates = self.nearby(game, bot.x, bot.y)
+        for p in candidates:
+            if bot.has_line_of_sight(game.game_map, p):
+                return p
+        return candidates[0] if candidates else game.player
+
+    def casualty(self, game: Game) -> tuple[Wing, float, bool] | None:
+        p = game.player
+        fallen = []
+        for m in self.members.values():
+            if m.body.alive:
+                continue
+            d = math.hypot(m.x - p.x, m.y - p.y)
+            close = d <= 2.5 and has_line_of_sight(p.x, p.y, m.x, m.y, game.game_map)
+            fallen.append((m, d, close))
+        return min(fallen, key=lambda item: (not item[2], item[1]), default=None)
+
+    def revive(self, game: Game) -> bool:
+        found = self.casualty(game)
+        if not found or not found[2] or not game.player.alive:
+            return False
+        mate = found[0]
+        mate.recover(False)
+        game.add_message(f"{mate.name} revived  /  +50 HP", (104, 248, 255))
+        return True
+
+    def relief(self, game: Game) -> bool:
+        if not any(m.body.alive for m in self.members.values()):
+            reserve = next((m for m in self.members.values() if m.lives > 1), None)
+            if not reserve:
+                return False
+            reserve.recover(True)
+        self.switch(game)
+        return True
+
     def switch(self, game: Game, target: str | None = None) -> None:
-        if not self.members or not game.player.alive:
-            return
         names = crew.NAMES
-        target = target or names[(names.index(game.hero) + 1) % len(names)]
-        if target not in self.members:
+        i = names.index(game.hero) + 1
+        if target is None:
+            target = next(
+                (
+                    n
+                    for n in names[i:] + names[: i - 1]
+                    if n in self.members and self.members[n].body.alive
+                ),
+                None,
+            )
+        if (
+            not target
+            or target not in self.members
+            or not self.members[target].body.alive
+        ):
             return
         p = game.player
         mate = self.members.pop(target)
         old = game.hero
-        self.members[old] = Wing(old, p.x, p.y)
-        if all(
-            math.hypot(e.x - mate.x, e.y - mate.y) > 0.65
-            for e in game.entity_manager.get_active_enemies()
-        ):
-            p.x, p.y = mate.x, mate.y
-        self.posts[old] = self.posts.pop(target)
+        wing = Wing(
+            old, p.x, p.y, p.angle, gear=game.unlocked_weapons, lives=game.lives
+        )
+        wing.body = p
+        p.impact_sound = None
+        p.zoomed = False
+        self.members[old] = wing
+        self.posts[old] = self.posts.pop(target, (p.x, p.y))
+        game.player, game.lives, game.unlocked_weapons = (
+            mate.body,
+            mate.lives,
+            mate.gear,
+        )
+        game.player.impact_sound = game.sound_manager.play_sound
         game.hero = target
-        self.leader = p.x, p.y
+        self.leader = mate.x, mate.y
         game.announced = game.kills
         game.add_message(f"{target}  /  Taking point", (104, 248, 255))
 
@@ -214,15 +349,19 @@ class Squad:
                 / max(rig.HEIGHTS.values())
             )
             size = max(32, 8 * (size // 8))
-            if mate.flash:
+            if mate.flash and mate.body.alive:
                 frame = 7 if mate.flash >= 5 else 8
-            sprite, tip = armory.support(mate.name, frame, size)
+            if mate.body.alive:
+                sprite, tip = armory.support(mate.name, frame, size, mate.gun)
+            else:
+                sprite = crew.sprite(mate.name, rig.CELLS["death"], round(size * 0.34))
+                tip = (0, 0)
             x += round(sway * size / 360)
             if abs(x - scene.screen.get_width() // 2) < size * 0.35:
                 sprite = sprite.copy()
                 sprite.set_alpha(85)
             box = mark.bounds(size + 42, size // 2)
-            aim = project(scene, *mate.aim) if mate.flash else None
+            aim = project(scene, *mate.aim) if mate.flash and mate.body.alive else None
             if aim and aim[0] < x:
                 sprite = pg.transform.flip(sprite, True, False)
                 tip = (sprite.get_width() - 1 - tip[0], tip[1])
@@ -234,12 +373,17 @@ class Squad:
                 )
                 rect = sprite.get_rect(midbottom=(x, y))
                 scene.screen.blit(sprite, rect)
-                tag = font(18).render(mate.name, True, ICE, DARK)
+                tag = font(18).render(
+                    mate.name if mate.body.alive else "+ " + mate.name,
+                    True,
+                    ICE if mate.body.alive else AMBER,
+                    DARK,
+                )
                 nameplate = tag.get_rect(midbottom=(x, rect.top))
                 if nameplate.collidelist(tags) < 0:
                     mark.label(scene, tag, rect.top, size // 2)
                     tags.append(nameplate)
-                if mate.flash:
+                if mate.flash and mate.body.alive:
                     start = rect.left + tip[0], rect.top + tip[1]
                     pg.draw.circle(scene.screen, AMBER, start, 6)
                     if aim:
@@ -256,9 +400,10 @@ class Squad:
             return
         screen = game.screen
         wide = game.paused or results
-        x, y, w, h = EXPANDED if wide else (20, 82, 230, 30)
+        x, y, w, h = EXPANDED if wide else (20, 82, 314, 30)
         panel(screen, pg.Rect(x, y, w, h * 10 + 78), ICE)
         label(screen, "LEADERBOARD", (x + 14, y + 14), (22, WHITE))
+        label(screen, "HP     LIVES", (x + w - 143, y + 15), (18, ICE))
         label(screen, "KILLS", (x + w - 56, y + 15), (20, AMBER))
         for rank, name in enumerate(ranking(game)):
             row = score_row(rank, (x, y, w, h))
@@ -278,8 +423,22 @@ class Squad:
             label(
                 screen,
                 f"F{crew.NAMES.index(name)+1}",
-                (x + w - 86, top + 2),
+                (x + w - 172, top + 2),
                 (17, DARK if active else ICE),
+            )
+            body, lives = (
+                (game.player, game.lives)
+                if active
+                else (self.members[name].body, self.members[name].lives)
+            )
+            hp = str(body.health) if body.alive else "SOS"
+            if not body.alive and lives > 1 and not active:
+                hp = f"{math.ceil(self.members[name].remaining/60)}s"
+            ink = color if active or body.health > 40 else AMBER
+            label(screen, hp, (x + w - 141, top), (20, ink))
+            label(screen, str(lives), (x + w - 92, top), (20, color))
+            pg.draw.rect(
+                screen, ink, (x + w - 141, row.bottom - 5, round(0.38 * body.health), 3)
             )
             count = font(24).render(str(game.tally[name]), True, color)
             screen.blit(count, count.get_rect(midright=(row.right - 12, row.centery)))
@@ -292,6 +451,19 @@ class Squad:
                 else game.orders.upper()
             )
         )
+        rescue = self.casualty(game)
+        if rescue and not results:
+            mate, d, close = rescue
+            p = game.player
+            angle = math.atan2(mate.y - p.y, mate.x - p.x) - p.angle
+            direction = ("Ahead", "Right", "Behind", "Left")[
+                round(angle * 2 / math.pi) % 4
+            ]
+            hint = (
+                f"Reload to revive  /  {mate.name}"
+                if close
+                else f"SOS    {mate.name}    {direction}   {d:.1f} m"
+            )
         label(screen, hint, (x + 14, y + 10 * h + 48), (20, ICE))
         if game.paused:
             panel(screen, pg.Rect(888, 122, 350, 518), AMBER)
