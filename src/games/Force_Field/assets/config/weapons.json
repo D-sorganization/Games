@@ -250,5 +250,18 @@
             170,
             32
         ]
+    },
+    "boozer": {
+        "name": "Boozer",
+        "damage": 13,
+        "range": 5,
+        "ammo": 28,
+        "cooldown": 42,
+        "clip_size": 6,
+        "reload_time": 75,
+        "automatic": false,
+        "key": "B",
+        "fire_mode": "projectile",
+        "projectile_color": [181, 255, 51]
     }
 }

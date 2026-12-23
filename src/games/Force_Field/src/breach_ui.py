@@ -91,6 +91,15 @@ def viewmodel(game: Game) -> None:
     kick = min(1.0, player.shoot_timer / cfg.WEAPONS[weapon]["cooldown"])
     x = WIDTH // 2 - max(-10, min(10, int(player.sway_amount * 150)))
     y = HEIGHT - 324 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
+    if weapon == "boozer":
+        from .gas import companion
+
+        game.screen.blit(companion(), (x - 117, y - 36))
+        if game.combat_system.gas.flash > 15:
+            pg.draw.line(game.screen, "#ffc27d", (402, HEIGHT), (506, HEIGHT - 235), 6)
+            pg.draw.ellipse(game.screen, "#ffad35", (489, HEIGHT - 283, 32, 55))
+            pg.draw.circle(game.screen, WHITE, (505, HEIGHT - 247), 10)
+        return
     tools = ("slimer", "c4", "blower", "polesaw")
     if weapon in tools:
         game.screen.blit(model("implements", tools.index(weapon)), (x, y))

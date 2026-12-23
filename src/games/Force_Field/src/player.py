@@ -56,6 +56,7 @@ class Player(PlayerBase):
         self.invincibility_timer = 300
         self.respawn_delay = 0
         self.respawning = False
+        self.field_lock = 0
         self.elevation = self.vertical_speed = self.duck_depth = 0.0
         self.crouched = False
         self.zoomed = False
@@ -106,6 +107,18 @@ class Player(PlayerBase):
         dx, dy = math.cos(angle) * speed / steps, math.sin(angle) * speed / steps
         for _ in range(steps):
             try_move_entity(self, dx, dy, game_map, blockers, radius=0.5)
+
+    def arm_field(self) -> bool:
+        """Require sufficient energy for the entire automatic shield pulse."""
+        if self.shield_timer < 36:
+            return False
+        self.field_lock = 36
+        self.shield_recharge_delay = 0
+        self.shield_active = True
+        return True
+
+    def set_shield(self, active: bool) -> None:
+        super().set_shield(active or self.field_lock > 0)
 
     def jump(self) -> bool:
         """A grounded takeoff always leaves the crouched stance."""
@@ -210,6 +223,7 @@ class Player(PlayerBase):
 
     def update(self) -> None:
         """Update player state (timers, etc)"""
+        self.field_lock = max(0, self.field_lock - 1)
         self._update_height()
         self.update_timers()
         self._update_bob_and_sway()

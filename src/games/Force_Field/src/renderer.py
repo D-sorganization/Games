@@ -58,7 +58,8 @@ class GameRenderer:
             self._render_world(game, bob_offset, shake_y)
         self._render_effects_layer(game, shake_x, shake_y)
         self._render_portal(game.portal, game.player)  # type: ignore
-        if game.enhanced:
+        game.combat_system.gas.draw(game)
+        if game.enhanced or game.player.current_weapon == "boozer":
             breach_ui.viewmodel(game)
         else:
             self._render_weapon_layer(game)

@@ -338,6 +338,7 @@ def update_game(game: Game) -> None:
         duck = duck or bool(game.joystick.get_button(8))
     player.duck(duck)
     player.set_shield(shield_active)
+    game.combat_system.gas.tick(game)
     game.particle_system.update()
     update_damage_texts(game)
     if not game.cheat_mode_active:

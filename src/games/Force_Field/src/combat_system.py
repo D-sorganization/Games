@@ -18,6 +18,7 @@ from games.shared.utils import has_line_of_sight
 
 from . import constants as C
 from .combat_system_explosions import _CombatSystemExplosionsMixin
+from .gas import Gas
 from .projectile import Projectile
 
 if TYPE_CHECKING:
@@ -33,6 +34,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
 
     def __init__(self, game: Game):
         self.game = game
+        self.gas = Gas()
 
     @property
     def player(self) -> Player:
@@ -67,6 +69,22 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             recoil_amount = self._RECOIL.get(weapon_name, 2.0)
         self.player.pitch += recoil_amount
 
+        if is_secondary and weapon_name not in ("slimer", "blower", "polesaw"):
+            if weapon_name == "c4" and not any(
+                c.alive and c.weapon_type == "c4"
+                for c in self.game.entity_manager.projectiles
+            ):
+                self.game.add_message("Plant a charge first", C.YELLOW)
+                self.player.secondary_cooldown = 0
+                return
+            if weapon_name == "boozer" and not self.gas.clouds:
+                self.game.add_message("Release a cloud first", C.YELLOW)
+                self.player.secondary_cooldown = 0
+                return
+            if not self.player.arm_field():
+                self.player.secondary_cooldown = 0
+                self.game.add_message("Field recharging", C.YELLOW)
+                return
         if self._use_tool(weapon_name, is_secondary):
             return
         # Sound
@@ -81,7 +99,12 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name == "c4" and secondary:
+        if name == "boozer":
+            if secondary:
+                self.gas.ignite(self.game)
+            else:
+                self.gas.release(self.game)
+        elif name == "c4" and secondary:
             self._detonate()
         elif name == "slimer" and secondary:
             self.game.sound_manager.play_sound("shoot_flamethrower")
@@ -92,6 +115,10 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         else:
             return False
         return True
+
+    def hazard_hit(self, bot: Bot, damage: int) -> None:
+        if bot.take_damage(damage):
+            self._handle_kill(bot)
 
     def _detonate(self) -> None:
         for charge in self.game.entity_manager.projectiles:
@@ -105,8 +132,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 if distance < 5 and has_line_of_sight(
                     charge.x, charge.y, bot.x, bot.y, self.game.game_map
                 ):
-                    if bot.take_damage(int(charge.damage * (1 - distance / 5))):
-                        self._handle_kill(bot)
+                    self.hazard_hit(bot, int(charge.damage * (1 - distance / 5)))
 
     def _sweep(self, name: str, secondary: bool) -> None:
         player = self.player
