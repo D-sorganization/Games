@@ -80,6 +80,8 @@ def test_nothing_references_retired_workflow_files() -> None:
         if path.suffix in SCANNED_SUFFIXES
         and path.is_file()
         and path != Path(__file__).resolve()
+        # SPEC.md is the retirement record and legitimately names the retired handler.
+        and path != ROOT / "SPEC.md"
         and any(
             n in path.read_text(encoding="utf-8", errors="replace") for n in needles
         )
