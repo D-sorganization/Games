@@ -90,7 +90,7 @@ def draw(cast: Breach, game: Game) -> None:
         if shot.weapon_type in ("bee", "hive"):
             from . import hive
 
-            hive.draw(screen, shot, (x, y), radius)
+            hive.draw(screen, shot, (x, y), radius, p.angle)
             continue
         if shot.weapon_type == "c4":
             rect = pg.Rect(0, 0, radius * 3, radius * 2)

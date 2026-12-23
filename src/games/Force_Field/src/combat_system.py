@@ -63,6 +63,10 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         weapon_name = self.player.current_weapon
         weapon_data = C.WEAPONS[weapon_name]
 
+        if not is_secondary and weapon_name not in ("boozer", "blower", "polesaw"):
+            from .targeting import align
+
+            align(self.game)
         # Recoil Effect
         if self.player.zoomed:
             recoil_amount = 0.5
@@ -128,6 +132,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             if charge.weapon_type != "c4" or not charge.alive:
                 continue
             charge.alive = False
+            self.game.particle_system.blast(charge.x, charge.y, "c4")
             self.game.sound_manager.play_sound("boom_real")
             self.game.screen_shake = 8
             for bot in self.game.entity_manager.get_active_enemies():

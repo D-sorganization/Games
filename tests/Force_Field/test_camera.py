@@ -27,12 +27,12 @@ def test_sweep_does_not_change_shot_origin(scene):
     assert scene.player.x == 5 and scene.player.y == 4 and scene.player.angle == 0
 
 
-def test_wall_and_zoom_use_eyes(scene):
+def test_wall_keeps_shoulder_and_zoom_uses_eyes(scene):
     scene.player.zoomed = True
     assert camera.perspective(scene) is scene
     scene.player.zoomed = False
     scene.player.x = 3.5
-    assert camera.perspective(scene) is scene
+    assert camera.perspective(scene) is not scene
 
 
 def test_toggle_in_pause_or_combat(scene, tmp_path):

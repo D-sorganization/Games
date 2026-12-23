@@ -168,16 +168,13 @@ def handle_joystick_input(game: Game, shield_active: bool) -> bool:
     if joystick.get_numaxes() >= 2:
         _move_from_joystick(game, player, joystick)
     _look_from_joystick(player, joystick)
-    if joystick.get_numbuttons() > 3 and joystick.get_button(3):
+    pad = game.input_manager.pad
+    if pad.held(joystick, "shield"):
         shield_active = True
-    if joystick.get_numbuttons() > 2 and joystick.get_button(2):
-        player.reload()
-    if joystick.get_numbuttons() > 5 and joystick.get_button(5):
-        if player.shoot():
-            game.combat_system.fire_weapon()
-    if joystick.get_numbuttons() > 4 and joystick.get_button(4):
-        if player.fire_secondary():
-            game.combat_system.fire_weapon(is_secondary=True)
+    if pad.held(joystick, "shoot") and player.shoot():
+        game.combat_system.fire_weapon()
+    if pad.held(joystick, "shoot_alt") and player.fire_secondary():
+        game.combat_system.fire_weapon(is_secondary=True)
     return shield_active
 
 
@@ -192,7 +189,15 @@ def update_damage_texts(game: Game) -> None:
 def handle_keyboard_movement(game: Game, keys: KeyState) -> None:
     """Apply keyboard movement and look input for the current frame."""
     player = _require_player(game)
-    held = game.input_manager.is_action_pressed
+
+    def held(action: str) -> bool:
+        if (
+            getattr(game, "joystick", None)
+            and game.input_manager.pad.held(game.joystick, action) is True
+        ):
+            return True
+        return bool(game.input_manager.is_action_pressed(action))
+
     forward = int(held("move_forward")) - int(held("move_backward"))
     right = int(held("strafe_right")) - int(held("strafe_left"))
     magnitude = math.hypot(forward, right)
@@ -204,13 +209,13 @@ def handle_keyboard_movement(game: Game, keys: KeyState) -> None:
         if right:
             player.strafe(game_map, game.bots, right=right > 0, speed=speed)
         player.is_moving = True
-    if game.input_manager.is_action_pressed("turn_left"):
+    if held("turn_left"):
         player.rotate(-0.05)
-    if game.input_manager.is_action_pressed("turn_right"):
+    if held("turn_right"):
         player.rotate(0.05)
-    if game.input_manager.is_action_pressed("look_up"):
+    if held("look_up"):
         player.pitch_view(5)
-    if game.input_manager.is_action_pressed("look_down"):
+    if held("look_down"):
         player.pitch_view(-5)
 
 
@@ -338,11 +343,11 @@ def update_game(game: Game) -> None:
     shield_active = game.input_manager.is_action_pressed("shield")
     if player.alive and not game.cheat_mode_active:
         handle_combat_input(game)
-    if game.joystick and player.alive:
+    if game.joystick and player.alive and not game.cheat_mode_active:
         shield_active = handle_joystick_input(game, shield_active)
     duck = game.input_manager.is_action_pressed("crouch")
-    if game.joystick and game.joystick.get_numbuttons() > 8:
-        duck = duck or bool(game.joystick.get_button(8))
+    if game.joystick:
+        duck = duck or game.input_manager.pad.held(game.joystick, "crouch")
     player.duck(duck)
     player.set_shield(shield_active)
     game.combat_system.gas.tick(game)
@@ -403,6 +408,11 @@ def _look_from_joystick(player: Player, joystick: JoystickLike) -> None:
 def _resolve_player_speed(game: Game, player: Player, keys: KeyState) -> float:
     """Return the player's current movement speed based on sprint state."""
     sprint_key = keys[pygame.K_RSHIFT]
+    if (
+        getattr(game, "joystick", None)
+        and game.input_manager.pad.held(game.joystick, "sprint") is True
+    ):
+        sprint_key = True
     is_sprinting = game.input_manager.is_action_pressed("sprint") or sprint_key
     if (
         is_sprinting

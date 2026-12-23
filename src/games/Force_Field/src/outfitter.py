@@ -14,6 +14,7 @@ from .input_manager import TOOL_KEYS
 if TYPE_CHECKING:
     from .game import Game
 
+ASSIST = pg.Rect(182, 329, 328, 43)
 MODE = pg.Rect(910, 600, 210, 70)
 DETAILS = {
     "hive": "Fire a seeking bee. Right-click to lob a swarm.",
@@ -61,6 +62,9 @@ def toggle(game: Game, index: int) -> None:
 
 
 def keyboard(game: Game, key: int) -> bool:
+    if key == ord("a"):
+        game.aim_assist = not game.aim_assist
+        return True
     if key == pg.K_s:
         game.squad_mode = not game.squad_mode
         return True
@@ -91,8 +95,15 @@ def keyboard(game: Game, key: int) -> bool:
 
 
 def pointer(game: Game, pos: tuple[int, int]) -> bool:
+    if ASSIST.collidepoint(pos):
+        return keyboard(game, ord("a"))
     if MODE.collidepoint(pos):
         return keyboard(game, pg.K_s)
+    from . import wizard
+
+    if wizard.SETUP.collidepoint(pos):
+        wizard.launch(game)
+        return True
     if crew.choose(game, pos):
         return True
     if camera.SETUP_VIEW.collidepoint(pos):
@@ -133,11 +144,23 @@ def draw(game: Game) -> None:
         pg.draw.rect(screen, "#1c4456" if hot else "#102437", rect, border_radius=5)
         label(screen, name, (rect.x + 13, rect.y + 12), (25, WHITE))
         label(screen, f"<   {value}   >", (rect.x + 186, rect.y + 13), (23, ICE))
-    label(screen, "Clear the maze. Hunt the guardian.", (x + 24, 344), (23, WHITE))
+    pg.draw.rect(
+        screen,
+        "#1c4456" if ASSIST.collidepoint(pointer_pos) else "#102437",
+        ASSIST,
+        border_radius=5,
+    )
+    label(screen, "Aim assist    A / LS", (x + 35, 341), (24, WHITE))
     label(
         screen,
-        "Reach the exit before you run out of lives.",
-        (x + 24, 369),
+        "<   ON   >" if game.aim_assist else "<   OFF   >",
+        (x + 208, 341),
+        (24, ICE if game.aim_assist else AMBER),
+    )
+    label(
+        screen,
+        "Clear the maze. Hunt the guardian.",
+        (x + 24, 384),
         (21, WHITE),
     )
     label(
@@ -182,6 +205,18 @@ def draw(game: Game) -> None:
         else "First pick starts equipped. Pistol always included."
     )
     label(screen, hint, (x + 400, 470), (23, ICE))
+    from .wizard import SETUP
+
+    pg.draw.rect(screen, DARK, SETUP, border_radius=6)
+    pg.draw.rect(
+        screen,
+        AMBER if SETUP.collidepoint(pointer_pos) else ICE,
+        SETUP,
+        2,
+        border_radius=6,
+    )
+    label(screen, "CONTROLS", (178, 611), (30, WHITE))
+    label(screen, "F2  or  Back    Configure", (178, 643), (20, ICE))
     crew.roster(game)
     ready = pg.Rect(cfg.SCREEN_WIDTH // 2 - 250, cfg.SCREEN_HEIGHT - 120, 500, 70)
     pg.draw.rect(

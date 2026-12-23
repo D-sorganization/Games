@@ -1,0 +1,74 @@
+"""Short range lock. Prefer the sightline and retain the target until aim breaks."""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING
+
+import pygame as pg
+
+from games.shared.utils import has_line_of_sight
+
+from .scouts import project
+
+if TYPE_CHECKING:
+    from .bot import Bot
+    from .game import Game
+
+
+def acquire(game: Game) -> Bot | None:
+    if getattr(game, "aim_assist", False) is not True:
+        return None
+    p = game.player
+    best = None
+    score = math.inf
+    for enemy in game.entity_manager.get_active_enemies():
+        dx, dy = enemy.x - p.x, enemy.y - p.y
+        distance = math.hypot(dx, dy)
+        if not 0.05 < distance <= 12:
+            continue
+        error = abs(math.remainder(math.atan2(dy, dx) - p.angle, math.tau))
+        retained = enemy is getattr(game, "lock_target", None)
+        cone = (0.16 + min(0.19, 0.3 / distance)) * (1.25 if retained else 1)
+        if error > cone / (2 if p.zoomed else 1):
+            continue
+        cost = error + distance * 0.009 - (0.055 if retained else 0)
+        if cost < score and has_line_of_sight(
+            p.x, p.y, enemy.x, enemy.y, game.game_map
+        ):
+            score, best = cost, enemy
+    return best
+
+
+def align(game: Game) -> None:
+    enemy = acquire(game)
+    if enemy is None:
+        return
+    p = game.player
+    p.angle = math.atan2(enemy.y - p.y, enemy.x - p.x) % math.tau
+    p.pitch = 0
+
+
+def reticle(game: Game, scene: Game) -> None:
+    target = game.lock_target = acquire(game)
+    if not target or game.paused:
+        return
+    pos = project(scene, target.x, target.y)
+    if not pos:
+        return
+    x, y, unit = pos
+    y -= round(unit * 0.48)
+    r = int(min(66, max(22, unit * 0.22)))
+    for i in (-1, 1):
+        for j in (-1, 1):
+            pg.draw.lines(
+                game.screen,
+                "#8effa2",
+                False,
+                [
+                    (x + i * (r - 10), y + j * r),
+                    (x + i * r, y + j * r),
+                    (x + i * r, y + j * (r - 10)),
+                ],
+                3,
+            )

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import math
-import random
 from typing import TYPE_CHECKING
 
 import pygame
@@ -42,35 +41,6 @@ class _CombatSystemExplosionsMixin:
     # ------------------------------------------------------------------
     # Bomb explosion
     # ------------------------------------------------------------------
-
-    def _add_bomb_particles(self, dist_to_player: float) -> None:
-        """Spawn explosion particles if close enough to the player."""
-        if dist_to_player >= 20:
-            return
-        if dist_to_player < 10:
-            self.game.particle_system.add_particle(
-                x=C.SCREEN_WIDTH // 2,
-                y=C.SCREEN_HEIGHT // 2,
-                dx=0,
-                dy=0,
-                color=C.WHITE,
-                timer=20,
-                size=3000,
-            )
-        explosion_center = (C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT // 2)
-        for _ in range(100):
-            angle = random.uniform(0, 2 * math.pi)
-            speed = random.uniform(5, 20)
-            color = random.choice([C.ORANGE, C.RED, C.YELLOW, (50, 50, 50)])
-            self.game.particle_system.add_particle(
-                x=explosion_center[0],
-                y=explosion_center[1],
-                dx=math.cos(angle) * speed,
-                dy=math.sin(angle) * speed,
-                color=color,
-                timer=random.randint(40, 80),
-                size=random.randint(5, 15),
-            )
 
     def _apply_bomb_damage_to_bots(
         self, projectile: Projectile, dist_to_player: float
@@ -106,7 +76,7 @@ class _CombatSystemExplosionsMixin:
         if dist_to_player < 30:
             self.game.screen_shake = max(0, 30 - dist_to_player)
 
-        self._add_bomb_particles(dist_to_player)
+        self.game.particle_system.blast(projectile.x, projectile.y, "bomb")
         self._apply_bomb_damage_to_bots(projectile, dist_to_player)
         self.game.damage_texts.append(
             {
@@ -123,23 +93,6 @@ class _CombatSystemExplosionsMixin:
     # Laser explosion
     # ------------------------------------------------------------------
 
-    def _add_laser_particles(self) -> None:
-        """Spawn laser impact particles at screen center."""
-        for _ in range(10):
-            self.game.particle_system.add_particle(
-                x=C.SCREEN_WIDTH // 2,
-                y=C.SCREEN_HEIGHT // 2,
-                dx=random.uniform(-10, 10),
-                dy=random.uniform(-10, 10),
-                color=(
-                    random.randint(200, 255),
-                    0,
-                    random.randint(200, 255),
-                ),
-                timer=40,
-                size=random.randint(4, 8),
-            )
-
     def explode_laser(self, impact_x: float, impact_y: float) -> None:
         """Trigger Massive Laser Explosion at Impact Point"""
         try:
@@ -149,6 +102,7 @@ class _CombatSystemExplosionsMixin:
 
         self.game.screen_shake = 10.0
 
+        self.game.particle_system.blast(impact_x, impact_y, "laser")
         hits = 0
         for bot in self.game.bots:
             if not hasattr(bot, "alive"):
@@ -160,7 +114,6 @@ class _CombatSystemExplosionsMixin:
                     hits += 1
                     if killed:
                         self._handle_kill(bot)
-                    self._add_laser_particles()
 
         if hits > 0:
             self.game.damage_texts.append(
@@ -178,32 +131,6 @@ class _CombatSystemExplosionsMixin:
     # Generic AoE and projectile explosions
     # ------------------------------------------------------------------
 
-    def _add_generic_explosion_particles(
-        self, dist_to_player: float, weapon_type: str
-    ) -> None:
-        """Spawn AoE explosion particles when the player is nearby."""
-        if dist_to_player >= 20:
-            return
-        count = 5 if weapon_type == "rocket" else 3
-        self.game.particle_system.add_explosion(
-            C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT // 2, count=count
-        )
-        color = C.CYAN if weapon_type == "plasma" else C.ORANGE
-        if weapon_type == "pulse":
-            color = (100, 100, 255)
-        elif weapon_type == "freezer":
-            color = (200, 255, 255)
-        for _ in range(20):
-            self.game.particle_system.add_particle(
-                x=C.SCREEN_WIDTH // 2,
-                y=C.SCREEN_HEIGHT // 2,
-                dx=random.uniform(-10, 10),
-                dy=random.uniform(-10, 10),
-                color=color,
-                timer=40,
-                size=random.randint(4, 8),
-            )
-
     def _explode_generic(
         self, projectile: Projectile, radius: float, weapon_type: str
     ) -> None:
@@ -215,7 +142,7 @@ class _CombatSystemExplosionsMixin:
             self.game.damage_flash_timer = 15
             self.game.screen_shake = 15.0 - dist_to_player
 
-        self._add_generic_explosion_particles(dist_to_player, weapon_type)
+        self.game.particle_system.blast(projectile.x, projectile.y, weapon_type)
 
         try:
             self.game.sound_manager.play_sound(

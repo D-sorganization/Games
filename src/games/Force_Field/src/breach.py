@@ -129,15 +129,7 @@ class Breach(Raycaster):
         self._landscape(game.screen, player)
         self._panels(game.screen, player)
         self._specimens(game)
-        self.view_surface.fill((0, 0, 0, 0))
-        items = [
-            bot for bot in game.bots if bot.type_data.get("visual_style") == "item"
-        ]
         firelight.draw(self, game)
-        if not items:
-            return
-        self._render_sprites(player, items, [], [], self.half, offset)
-        self._blit_view_to_screen(game.screen)
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:
         if not hasattr(self, "sky"):

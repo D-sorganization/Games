@@ -6,7 +6,6 @@ import pytest
 
 from games.Force_Field.src import game_loop, gameplay_runtime
 from games.Force_Field.src.player import Player
-from games.Force_Field.src.renderer import GameRenderer
 from games.shared.constants import GameState
 
 
@@ -58,9 +57,9 @@ def test_keyboard_diagonal_and_idle_sprint():
 
 
 def test_near_portal_does_not_allocate_giant_glows():
-    renderer = GameRenderer.__new__(GameRenderer)
-    result = renderer._project_portal_to_screen({"x": 1.12, "y": 1}, Player(1, 1, 0))
-    assert result is not None and result[2] <= 600
+    from games.Force_Field.src.salvage import diameter
+
+    assert diameter(720 / 0.12) == 600
 
 
 def test_small_arena_has_distinct_spawns_and_one_boss(monkeypatch):

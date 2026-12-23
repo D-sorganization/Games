@@ -8,6 +8,7 @@ from games.shared.input_manager_base import InputManagerBase
 from games.shared.input_profiles import FPS_INPUT_PROFILES
 
 from .constants import WEAPONS
+from .devices import KEYPAD, PAD, Profile
 
 TOOL_KEYS = {
     name: ord(w["key"].lower()) for name, w in WEAPONS.items() if w["key"].isalpha()
@@ -46,16 +47,33 @@ class InputManager(InputManagerBase):
     def is_action_pressed(self, action: str) -> bool:
         """SDL maps extended key codes such as arrows beyond len(keys)."""
 
-        code = self.bindings.get(action)
-        if not isinstance(code, int) or code < 0:
-            return False
-        try:
-            return bool(pygame.key.get_pressed()[code])
-        except (IndexError, OverflowError):
-            return False
+        keys = pygame.key.get_pressed()
+        for profile in (self.bindings, self.keypad.bindings):
+            code = profile.get(action)
+            if (
+                code is None
+                or self.bindings.get(action) != code
+                and code in self.bindings.values()
+            ):
+                continue
+            try:
+                if keys[code]:
+                    return True
+            except (KeyError, IndexError, OverflowError):
+                continue
+        return False
+
+    def is_action_just_pressed(self, event: pygame.event.Event, action: str) -> bool:
+        if event.type == pygame.JOYBUTTONDOWN:
+            return bool(self.pad.bindings.get(action) == event.button)
+        if event.type == pygame.KEYDOWN and event.key not in self.bindings.values():
+            return bool(self.keypad.bindings.get(action) == event.key)
+        return super().is_action_just_pressed(event, action)
 
     def __init__(self, config_file: str = "force_field_keys.json") -> None:
         super().__init__(config_file)
+        self.pad = Profile(str(config_file) + ".pad", PAD)
+        self.keypad = Profile(str(config_file) + ".kp", KEYPAD)
         # Legacy saves predate several bindings. Prefer the saved movement keys.
         seen: set[int] = set()
         for action, key in self.bindings.items():
