@@ -142,7 +142,7 @@ Force Field supports first-person and wall-aware shoulder views with V or the vi
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses
-the original collision map and ray distances with shaded panels, a perspective
+the original collision rules and ray distances with shaded panels, a perspective
 deck, panoramic sky, animated weapon artwork and a combat HUD. Both modes
 run locally in Pygame. Arrow keys or Tab select a mode and Enter confirms.
 
@@ -185,6 +185,8 @@ on the next damaging hit, remotely triggered sticky charges, a blower and a pole
 Dieter’s three scouts mark visible threats and periodically repel nearby enemies. Scouts are nonblocking.
 Each Force Field sector ends with a guardian barrage. G drops an escape rift with a six-second return window.
 The Hive Launcher fires seekers or a ballistic hive that releases nine drones on impact.
+Both editions generate a fresh maze per sector. The first thirteen pair distinct panoramas and walls. Later sectors remix the architecture, light and surface materials.
+
 Force Field falls back to a connected loop maze after twenty rejected layouts. Blocked rifts preserve their charge.
 
 ### API / Interface Contract

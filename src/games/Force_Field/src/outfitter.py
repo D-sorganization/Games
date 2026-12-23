@@ -130,10 +130,13 @@ def draw(game: Game) -> None:
         (22, ICE),
     )
     label(screen, "Mission briefing", (x + 20, 74), (49, WHITE))
+    from .chart import ZONES
+
+    zone = ZONES[(game.selected_start_level - 1) % len(ZONES)]
     options = [
         ("Arena size", game.selected_map_size),
         ("Difficulty", game.selected_difficulty),
-        ("Starting sector", game.selected_start_level),
+        (zone, game.selected_start_level),
         ("Lives", game.selected_lives),
     ]
     pointer_pos = pg.mouse.get_pos()

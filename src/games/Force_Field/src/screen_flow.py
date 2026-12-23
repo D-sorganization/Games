@@ -219,7 +219,11 @@ def _adjust_option(game: Game, row: int, step: int) -> None:
         "selected_start_level",
         "selected_lives",
     )
-    values = (MAP_SIZES, tuple(DIFFICULTIES), range(1, 6), range(1, 6))[row]
+    from .chart import ZONES
+
+    values = (MAP_SIZES, tuple(DIFFICULTIES), range(1, len(ZONES) + 1), range(1, 6))[
+        row
+    ]
     field = fields[row]
     current = getattr(game, field)
     index = values.index(current) if current in values else -1

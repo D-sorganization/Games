@@ -81,24 +81,64 @@ def model(sheet: str, index: int) -> pg.Surface:
     return pg.transform.smoothscale(region, (460, 460))
 
 
-@lru_cache(maxsize=1)
-def materials() -> tuple[Any, Any]:
-    """Bake distance shading into 32-bit texture banks outside the frame loop."""
-    panel = pg.transform.smoothscale(art("wall"), (TILE, TILE)).convert()
-    deck = pg.Surface((TILE, TILE))
-    deck.fill("#263447")
-    for inset, color, width in [
-        (0, "#080e1c", 5),
-        (6, "#496079", 2),
-        (16, "#152338", 3),
-    ]:
-        pg.draw.rect(
-            deck, color, (inset, inset, TILE - 2 * inset, TILE - 2 * inset), width
-        )
-    for x in (27, 209):
-        pg.draw.rect(deck, "#61c2d2", (x, 29, 20, 5))
-        pg.draw.rect(deck, "#57758a", (x, 222, 20, 5))
+def atlas_cell(sheet: str, index: int, columns: int) -> pg.Surface:
+    if not 0 <= index < 4 * columns:
+        raise ValueError("Invalid environment tile")
+    atlas = art(sheet)
+    width, height = atlas.get_size()
+    x = round(index % columns * width / columns)
+    y = round(index // columns * height / 4)
+    return atlas.subsurface(x + 3, y + 3, width // columns - 6, height // 4 - 6)
 
+
+def environment(level: int) -> tuple[pg.Surface, pg.Surface, pg.Surface]:
+    """Thirteen base locations, with seeded architecture and lighting beyond."""
+    if level < 1:
+        raise ValueError("Sector numbering starts at one")
+    lap, zone = divmod(level - 1, 13)
+    if zone:
+        group, row = divmod(zone - 1, 4)
+        sky = atlas_cell(f"realm{group}", row, 1)
+    else:
+        sky = art("sky")
+    wall = (zone + 5 * lap) % 13
+    panel = atlas_cell("realm3", wall - 1, 4) if wall else art("wall")
+    index = (2, 0, 3, 1, 2, 0, 2, 1, 0, 3, 0, 2, 3)[zone]
+    deck = atlas_cell("realm3", 12 + (index + lap) % 4, 4)
+    panel = pg.transform.smoothscale(panel, (TILE, TILE)).convert()
+    deck = pg.transform.smoothscale(deck, (TILE, TILE)).convert()
+    tint = pg.transform.average_color(panel)
+    deck.fill(
+        tuple(min(185, 75 + c // 2) for c in tint[:3]), special_flags=pg.BLEND_RGB_MULT
+    )
+    half = pg.Surface((SKY_WIDTH, SKY_HEIGHT))
+    height = 464 if zone else SKY_HEIGHT
+    strip = pg.transform.smoothscale(sky, (SKY_WIDTH, height))
+    if zone:
+        half.blit(
+            pg.transform.scale(
+                strip.subsurface(0, 0, SKY_WIDTH, 2), (SKY_WIDTH, SKY_HEIGHT - height)
+            ),
+            (0, 0),
+        )
+    half.blit(strip, (0, SKY_HEIGHT - height))
+    if lap:
+        # Additional sectors combine a new facade with a distinct sky grade.
+        grade = tuple(176 + (lap * step + zone * 19) % 80 for step in (13, 43, 67))
+        half.fill(grade, special_flags=pg.BLEND_RGB_MULT)
+        panel.fill(grade, special_flags=pg.BLEND_RGB_MULT)
+        for i in range(1 + lap % 7):
+            x = (level * 373 + i * 697) % SKY_WIDTH
+            y = SKY_HEIGHT - 230 - (level * 17 + i * 37) % 104
+            pg.draw.circle(half, grade, (x, y), 4 + (level + i) % 13)
+            pg.draw.circle(half, "#243448", (x + 3, y - 2), 3 + (level + i) % 13)
+    sky = pg.Surface((2 * SKY_WIDTH, SKY_HEIGHT))
+    sky.blit(half, (0, 0))
+    sky.blit(pg.transform.flip(half, True, False), (SKY_WIDTH, 0))
+    return sky, panel, deck
+
+
+def materials(panel: pg.Surface, deck: pg.Surface) -> tuple[Any, Any]:
     def shades(texture: pg.Surface) -> Any:
         layers = []
         for shade in range(48, 256, 16):
@@ -126,19 +166,28 @@ class Breach(Raycaster):
         self.horizon = HEIGHT // 2 + int(player.pitch + offset)
         self.zoom = 2 if player.zoomed else 1
         self.half = self.config.HALF_FOV / self.zoom
+        if getattr(self, "sector_number", 0) != game.level:
+            self.sky, panel, deck = environment(game.level)
+            self.wall_bank, self.deck_bank = materials(panel, deck)
+            self.sector_number = game.level
         self._landscape(game.screen, player)
         self._panels(game.screen, player)
-        self._specimens(game)
+        if game.enhanced:
+            self._specimens(game)
+        else:
+            self.view_surface.fill((0, 0, 0, 0))
+            self._render_sprites(
+                player,
+                game.entity_manager.get_active_enemies(),
+                [],
+                [],
+                self.half,
+                offset,
+            )
+            self._blit_view_to_screen(game.screen)
         firelight.draw(self, game)
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:
-        if not hasattr(self, "sky"):
-            half = pg.transform.smoothscale(
-                art("sky"), (SKY_WIDTH, SKY_HEIGHT)
-            ).convert()
-            self.sky = pg.Surface((SKY_WIDTH * 2, SKY_HEIGHT))
-            self.sky.blit(half, (0, 0))
-            self.sky.blit(pg.transform.flip(half, True, False), (SKY_WIDTH, 0))
         screen.fill("#08142b")
         shift = int(player.angle % math.tau / math.tau * self.sky.get_width())
         for x in (-shift, self.sky.get_width() - shift):
@@ -158,7 +207,7 @@ class Breach(Raycaster):
         v = ((player.y + forward * np.sin(angles)) * TILE).astype(np.int32) & (TILE - 1)
         light = np.clip(12 - dist, 0, 12).astype(int)
         addresses = (light.astype(np.int32) * TILE + u) * TILE + v
-        pixels = materials()[1].ravel()[addresses]
+        pixels = self.deck_bank.ravel()[addresses]
         surface = pg.Surface(pixels.shape, depth=32)
         pg.surfarray.blit_array(surface, pixels)
         screen.blit(pg.transform.scale(surface, (WIDTH, depth)), (0, HEIGHT - depth))
@@ -181,7 +230,7 @@ class Breach(Raycaster):
         light = np.clip(12 - distances * 0.45 - side * 3, 0, 12).astype(np.int32)
         u = np.clip(hits * TILE, 0, TILE - 1).astype(np.int32)
         offsets = ((light * TILE + u) * TILE)[:, None] + vertical.astype(np.int32)
-        colors = np.take(materials()[0], offsets, mode="clip")
+        colors = np.take(self.wall_bank, offsets, mode="clip")
         if self.render_scale == 1:
             pixels = pg.surfarray.pixels2d(screen)
             np.copyto(pixels[:, top:bottom], colors, where=valid)
