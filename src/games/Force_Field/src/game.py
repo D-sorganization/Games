@@ -58,6 +58,7 @@ class Game(FPSGameBase):
         self.enhanced = True
         self.third_person = False
         self.hero = "Claire"
+        self.squad_mode = False
         self.announced = 0
         self.voice_ticks = 0
         self._set_icon()

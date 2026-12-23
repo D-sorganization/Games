@@ -53,9 +53,13 @@ class Scouts:
         self.ticks = 0
 
     def tick(self, game: Game) -> None:
-        if getattr(game, "hero", None) != "Dieter":
-            return
         p = game.player
+        if getattr(game, "hero", None) != "Dieter":
+            if getattr(game, "squad_mode", False) is not True:
+                return
+            p = game.sector.squad.members.get("Dieter")
+            if p is None:
+                return
         if not self.cats:
             self.cats = [Scout(n, p.x, p.y) for n in NAMES]
         self.ticks += 1

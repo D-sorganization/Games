@@ -34,6 +34,7 @@ class InputManager(InputManagerBase):
         "melee": pygame.K_q,
         "warp": pygame.K_g,
         "camera": pygame.K_v,
+        "swap": ord("t"),
         **TOOL_KEYS,
         "map": pygame.K_m,
         "bfg": pygame.K_8,

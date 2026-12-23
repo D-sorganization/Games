@@ -47,6 +47,7 @@ def menu_events() -> Iterator[pygame.event.Event]:
                 1: pygame.K_ESCAPE,
                 2: pygame.K_SPACE,
                 3: pygame.K_TAB,
+                4: pygame.K_s,
                 5: pygame.K_c,
             }.get(event.button)
         elif event.type == getattr(pygame, "JOYHATMOTION", None):

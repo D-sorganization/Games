@@ -14,6 +14,7 @@ from games.shared.utils import has_line_of_sight
 from .bot import Bot
 from .projectile import Projectile
 from .scouts import Scouts
+from .squad import Squad
 
 if TYPE_CHECKING:
     from .game import Game
@@ -44,6 +45,7 @@ class Sector:
     def __init__(self) -> None:
         self.guard: Bot | None = None
         self.scouts = Scouts()
+        self.squad = Squad()
         self.anchor: tuple[float, float] | None = None
         self.cooldown = 0
         self.flash = 0
@@ -124,6 +126,7 @@ class Sector:
         return True
 
     def tick(self, game: Game) -> None:
+        self.squad.tick(game)
         self.scouts.tick(game)
         self.cooldown = max(0, self.cooldown - 1)
         self.flash = max(0, self.flash - 1)
