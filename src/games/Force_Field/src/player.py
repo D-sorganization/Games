@@ -106,7 +106,16 @@ class Player(PlayerBase):
         steps = max(1, math.ceil(abs(speed) / 0.5))
         dx, dy = math.cos(angle) * speed / steps, math.sin(angle) * speed / steps
         for _ in range(steps):
+            # Test the leading edge on each axis so the other remains free to slide.
+            x, y = self.x, self.y
             try_move_entity(self, dx, dy, game_map, blockers, radius=0.5)
+            if dx and game_map.is_wall(self.x + math.copysign(0.16, dx), y):
+                self.x = x
+            if dy and (
+                game_map.is_wall(self.x, self.y)
+                or game_map.is_wall(self.x, self.y + math.copysign(0.16, dy))
+            ):
+                self.y = y
 
     def arm_field(self) -> bool:
         """Require sufficient energy for the entire automatic shield pulse."""

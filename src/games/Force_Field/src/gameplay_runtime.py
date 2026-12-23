@@ -178,8 +178,6 @@ def handle_joystick_input(game: Game, shield_active: bool) -> bool:
     if joystick.get_numbuttons() > 4 and joystick.get_button(4):
         if player.fire_secondary():
             game.combat_system.fire_weapon(is_secondary=True)
-    if joystick.get_numhats() > 0:
-        _handle_hat_switching(game, joystick)
     return shield_active
 
 
@@ -394,19 +392,6 @@ def _look_from_joystick(player: Player, joystick: JoystickLike) -> None:
         player.rotate(look_x * C.PLAYER_ROT_SPEED * 15 * C.SENSITIVITY_X)  # type: ignore
     if abs(look_y) > C.JOYSTICK_DEADZONE:
         player.pitch_view(-look_y * 10 * C.SENSITIVITY_Y)
-
-
-def _handle_hat_switching(game: Game, joystick: JoystickLike) -> None:
-    """Map D-pad hat input to the quick weapon shortcuts."""
-    hat = joystick.get_hat(0)
-    if hat[0] == -1:
-        game.switch_weapon_with_message("pistol")
-    if hat[0] == 1:
-        game.switch_weapon_with_message("rifle")
-    if hat[1] == 1:
-        game.switch_weapon_with_message("shotgun")
-    if hat[1] == -1:
-        game.switch_weapon_with_message("plasma")
 
 
 def _resolve_player_speed(game: Game, player: Player, keys: KeyState) -> float:

@@ -33,12 +33,12 @@ you with brief protection. With no lives left, Space starts a fresh run.
 | Move and aim | WASD and mouse, or arrows to look |
 | Sprint and dash | Hold Shift to sprint. E or middle click dashes through crowds |
 | Primary and secondary fire | Left and right mouse buttons |
-| Switch weapons | Mouse wheel, Tab or number shortcuts |
+| Switch weapons | Mouse wheel, D-pad, Tab or weapon shortcuts |
 | Reload and zoom | R and Z |
 | Shield | Hold X. Release to recharge |
 | Jump and crouch | Space and left Ctrl. On a pad use A and left stick click, with Y to shield |
 | Melee and bomb | Q and F |
-| Escape portal | G to warp. Press again within six seconds to return |
+| Escape portal | G or mouse thumb button to warp. Press again within six seconds to return |
 | View | V or click the view setting in setup or pause. Zoom returns to first person |
 | Map and render quality | M and F9 |
 | Pause and rebind | Esc, then Controls |

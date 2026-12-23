@@ -158,7 +158,7 @@ run locally in Pygame. Arrow keys or Tab select a mode and Enter confirms.
 | F8  | Unified Launcher                | ✅     | Central game selection interface, launch management, window handling, game exit/resume                                                  |
 | F9  | Shared Rendering Infrastructure | ✅     | Common rendering abstractions supporting 2D drawing, sprite management, color/texture handling, and immutable raycaster render contexts |
 
-Force Field uses mouse look, wheel weapon selection, E dash, Shift sprint, Tab cycling,
+Force Field uses mouse look, wheel and D-pad weapon selection, E dash, Shift sprint, Tab cycling,
 Space shield and focus-loss pause. Rebindings persist locally. Save Level
 records a starting sector, restored with L during mission setup.
 

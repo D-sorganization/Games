@@ -162,6 +162,10 @@ class GameInputHandler:
             elif event.type == getattr(pygame, "MOUSEWHEEL", None):
                 if not self.game.paused and not self.game.cheat_mode_active:
                     self._cycle_weapon(event.y)
+            elif event.type == getattr(pygame, "JOYHATMOTION", None):
+                if not self.game.paused and not self.game.cheat_mode_active:
+                    x, y = event.value
+                    self._cycle_weapon(-x or y)
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == 6 and not self.game.paused:
                     self.game.sector.warp(self.game)
@@ -185,7 +189,7 @@ class GameInputHandler:
                         self._shoot_primary()
                     elif event.button == 3:
                         self._shoot_secondary()
-                    elif event.button == 4:
+                    elif event.button == 6:
                         self.game.sector.warp(self.game)
                     elif event.button == 2:
                         self.player.dash()
