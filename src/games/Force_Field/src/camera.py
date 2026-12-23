@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import math
 from copy import copy
-from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from . import crew
-from .breach import HEIGHT, WIDTH, art
+from . import crew, rig
+from .breach import HEIGHT, WIDTH
 
 if TYPE_CHECKING:
     from .game import Game
@@ -48,35 +47,20 @@ def perspective(game: Game) -> Game:
     return scene
 
 
-@lru_cache(maxsize=8)
-def pose(frame: int, crouched: bool) -> pg.Surface:
-    if not 0 <= frame < 4:
-        raise ValueError("Invalid stride frame")
-    sheet = art("runner")
-    width = sheet.get_width() // 4
-    region = sheet.subsurface(width * frame, 0, width, sheet.get_height())
-    return pg.transform.smoothscale(region, (170, 328 if crouched else 450))
-
-
 def draw(game: Game) -> None:
-    p = game.player
-    step = (1, 2, 3, 0)[int(p.bob_phase * 2 / math.pi) % 4] if p.is_moving else 0
-    if p.elevation:
-        step = 1
-    if game.hero == "Claire":
-        runner = pose(step, p.crouched)
-        sway = round(math.sin(p.bob_phase) * 5)
-    else:
-        runner, sway = crew.actor(game)
     from . import motion
-
-    kick = round(motion.kick(p) * 0.25)
-    x = WIDTH // 2 - 165 + sway
-    y = HEIGHT + (52 if game.hero == "Claire" else 8) - round(p.elevation * 147) + kick
     from .armory import shoulder
 
-    shoulder(game, x, y, runner.get_height())
+    p = game.player
+    runner, sway = crew.actor(game)
+    pose = rig.select(p)
+    fx, fy = rig.mount(game.hero, pose, p.current_weapon).foot
+    x = WIDTH // 2 - 165 + sway - fx
+    y = HEIGHT - 3 - round(p.elevation * 147)
+    y -= fy
     game.screen.blit(runner, runner.get_rect(midbottom=(x, y)))
+    if p.alive:
+        shoulder(game, x, y)
     if p.shield_active:
         motion.bubble(game, x, y, runner.get_height())
 

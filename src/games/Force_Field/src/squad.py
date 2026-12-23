@@ -10,7 +10,7 @@ import pygame as pg
 
 from games.shared.utils import has_line_of_sight
 
-from . import camera, crew
+from . import crew
 from .breach_ui import AMBER, DARK, ICE, WHITE, font, label
 from .scouts import Scout, project
 from .visibility import place
@@ -125,12 +125,7 @@ class Squad:
                 min(scale, 310) * {"William": 0.52, "Jasper": 0.72}.get(mate.name, 0.88)
             )
             size = max(32, 8 * (size // 8))
-            if mate.name == "Claire":
-                sprite = pg.transform.smoothscale(
-                    camera.pose(frame, False), (round(size * 0.38), size)
-                )
-            else:
-                sprite = crew.sprite(mate.name, frame, size)
+            sprite = crew.sprite(mate.name, frame, size)
             x += round(sway * size / 360)
             if abs(x - scene.screen.get_width() // 2) < size * 0.35:
                 sprite = sprite.copy()
