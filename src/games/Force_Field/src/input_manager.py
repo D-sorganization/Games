@@ -73,6 +73,14 @@ class InputManager(InputManagerBase):
 
     def __init__(self, config_file: str = "force_field_keys.json") -> None:
         super().__init__(config_file)
+        self.fov_file = Path(str(config_file) + ".fov")
+        self.fov = 60
+        try:
+            angle = int(self.fov_file.read_text(encoding="ascii"))
+            if angle in self.ANGLES:
+                self.fov = angle
+        except (OSError, ValueError):
+            pass
         self.pickup_file = Path(str(config_file) + ".pickup")
         self.pickup_mode = "never"
         try:
@@ -94,6 +102,18 @@ class InputManager(InputManagerBase):
                 )
                 self.bindings[action] = key
             seen.add(key)
+
+    ANGLES = range(45, 106, 5)
+
+    def set_fov(self, angle: int) -> bool:
+        if angle not in self.ANGLES:
+            raise ValueError(angle)
+        self.fov = angle
+        try:
+            self.fov_file.write_text(str(angle), encoding="ascii")
+        except OSError:
+            return False
+        return True
 
     PICKUPS = {
         "never": "Don't switch",

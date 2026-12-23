@@ -127,6 +127,8 @@ class EntityManager:
         self, projectile: Projectile, player: Player, game: Game
     ) -> None:
         """Check player projectile collision against nearby bots."""
+        if projectile.weapon_type in ("slimer", "snot", "diaper") and projectile.z > 1:
+            return
         if projectile.weapon_type == "c4" and projectile.planted:
             return
         potential_targets = self.get_nearby_bots(projectile.x, projectile.y)
