@@ -29,9 +29,9 @@ you with brief protection. With no lives left, Space starts a fresh run.
 | Action | Input |
 | --- | --- |
 | Move and aim | WASD and mouse, or arrows to look |
-| Sprint and dash | Hold Tab or right Shift to sprint. Left Shift dashes while moving |
+| Sprint and dash | Hold Shift to sprint. E or middle click dashes through crowds |
 | Primary and secondary fire | Left and right mouse buttons |
-| Switch weapons | Mouse wheel or number shortcuts |
+| Switch weapons | Mouse wheel, Tab or number shortcuts |
 | Reload and zoom | R and Z |
 | Shield | Hold Space. Release to recharge |
 | Melee and bomb | Q and F |

@@ -61,6 +61,7 @@ class Game(FPSGameBase):
         self.dragging_speed_slider = False
         self.setup_row = 0
         self.pause_row = 0
+        self.binding_index = 0
         self.checkpoint_status = ""
 
         self.screen_shake = 0.0

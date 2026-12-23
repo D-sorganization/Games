@@ -67,7 +67,7 @@ def test_handle_key_config_events_click_binds_action(monkeypatch) -> None:
     from games.Force_Field.src.screen_flow import handle_key_config_events
 
     game = _screen_flow_game(state=GameState.KEY_CONFIG)
-    event = SimpleNamespace(type=pygame.MOUSEBUTTONDOWN, pos=(210, 125))
+    event = SimpleNamespace(type=pygame.MOUSEBUTTONDOWN, pos=(210, 94))
 
     monkeypatch.setattr(pygame.event, "get", lambda: [event])
 

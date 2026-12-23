@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 MAP_SELECT_ROW_HEIGHT = 50
 MAP_SELECT_TOP = 150 - MAP_SELECT_ROW_HEIGHT // 2
 MAP_SELECT_ROWS = 4
-KEY_CONFIG_START_Y = 120
-KEY_CONFIG_ROW_HEIGHT = 31
-KEY_CONFIG_COLUMN_LIMIT = 13
-KEY_CONFIG_BIND_WIDTH = 300
-KEY_CONFIG_BIND_HEIGHT = 30
+KEY_CONFIG_START_Y = 85
+KEY_CONFIG_ROW_HEIGHT = 24
+KEY_CONFIG_COLUMN_LIMIT = 18
+KEY_CONFIG_BIND_WIDTH = 340
+KEY_CONFIG_BIND_HEIGHT = 23
 BACK_BUTTON_WIDTH = 100
 BACK_BUTTON_HEIGHT = 40
 BACK_BUTTON_BOTTOM_OFFSET = 80
@@ -158,10 +158,26 @@ def handle_key_config_events(game: Game) -> None:
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
+            actions = sorted(game.input_manager.bindings)
             if game.binding_action:
                 if event.key != pygame.K_ESCAPE:
                     game.input_manager.bind_key(game.binding_action, event.key)
                 game.binding_action = None
+            elif event.key == pygame.K_RETURN:
+                game.binding_action = actions[game.binding_index]
+            elif event.key in (
+                pygame.K_DOWN,
+                pygame.K_UP,
+                pygame.K_LEFT,
+                pygame.K_RIGHT,
+            ):
+                step = {
+                    pygame.K_DOWN: 1,
+                    pygame.K_UP: -1,
+                    pygame.K_LEFT: -KEY_CONFIG_COLUMN_LIMIT,
+                    pygame.K_RIGHT: KEY_CONFIG_COLUMN_LIMIT,
+                }[event.key]
+                game.binding_index = (game.binding_index + step) % len(actions)
             elif event.key == pygame.K_ESCAPE:
                 game.state = GameState.PLAYING if game.paused else GameState.MENU
         elif event.type == pygame.MOUSEBUTTONDOWN and not game.binding_action:
@@ -249,7 +265,7 @@ def _binding_rects(bindings: dict[str, int]) -> dict[str, pygame.Rect]:
             else index - KEY_CONFIG_COLUMN_LIMIT
         )
         rects[action] = pygame.Rect(
-            column_x[column] - 150,
+            column_x[column] - KEY_CONFIG_BIND_WIDTH // 2,
             KEY_CONFIG_START_Y + row * KEY_CONFIG_ROW_HEIGHT,
             KEY_CONFIG_BIND_WIDTH,
             KEY_CONFIG_BIND_HEIGHT,

@@ -108,7 +108,7 @@ def hints(game: Game) -> None:
     )
     label(
         screen,
-        "WASD   Move      Shift   Dash      Tab   Sprint      Space   Shield",
+        "WASD   Move      E   Dash      Shift   Sprint      Space   Shield",
         (268, 421),
         (21, WHITE),
     )

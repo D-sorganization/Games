@@ -131,17 +131,21 @@ def render_key_config(renderer: UIRenderer, game: Any) -> None:
 def _render_binding_rows(renderer: UIRenderer, game: Any) -> None:
     """Render each key-binding row in two columns."""
     bindings = game.input_manager.bindings
-    for action, rect in _binding_rects(bindings).items():
+    for index, (action, rect) in enumerate(_binding_rects(bindings).items()):
+        if index == getattr(game, "binding_index", 0) or rect.collidepoint(
+            pygame.mouse.get_pos()
+        ):
+            pygame.draw.rect(renderer.screen, "#174760", rect)
         x_pos, y_pos = rect.center[0], rect.y
         action_name = action.replace("_", " ").upper()
         color = ICE if game.binding_action == action else C.WHITE
         key_text = (
-            "PRESS ANY KEY..."
+            "PRESS KEY"
             if game.binding_action == action
             else game.input_manager.get_key_name(action)
         )
 
-        name_surface = font(22).render(f"{action_name}:", True, WHITE)
+        name_surface = font(21).render(f"{action_name}", True, WHITE)
         key_surface = font(22).render(key_text, True, color)
 
         renderer.screen.blit(name_surface, (x_pos - 162, y_pos))

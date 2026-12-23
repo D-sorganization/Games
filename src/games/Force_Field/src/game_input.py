@@ -179,6 +179,8 @@ class GameInputHandler:
                         self._shoot_primary()
                     elif event.button == 3:
                         self._shoot_secondary()
+                    elif event.button == 2:
+                        self.player.dash()
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
                     self._game.dragging_speed_slider = False
@@ -245,45 +247,41 @@ class GameInputHandler:
 
     def _handle_weapon_switch_keys(self, event: pygame.event.Event) -> None:
         """Dispatch weapon-select, action, and utility key events during gameplay."""
-        if self.input_manager.is_action_just_pressed(event, "weapon_1"):
-            self._game.switch_weapon_with_message("pistol")
-        elif self.input_manager.is_action_just_pressed(event, "weapon_2"):
-            self._game.switch_weapon_with_message("rifle")
-        elif self.input_manager.is_action_just_pressed(event, "weapon_3"):
-            self._game.switch_weapon_with_message("shotgun")
-        elif self.input_manager.is_action_just_pressed(event, "weapon_4"):
-            self._game.switch_weapon_with_message("laser")
-        elif self.input_manager.is_action_just_pressed(event, "weapon_5"):
-            self._game.switch_weapon_with_message("plasma")
-        elif self.input_manager.is_action_just_pressed(event, "weapon_6"):
-            self._game.switch_weapon_with_message("rocket")
-        elif self.input_manager.is_action_just_pressed(event, "weapon_minigun"):
-            self._game.switch_weapon_with_message("minigun")
-        elif event.key == pygame.K_8:
-            self.game.switch_weapon_with_message("bfg")
-        elif event.key == pygame.K_MINUS:
-            self.game.switch_weapon_with_message("freezer")
-        elif event.key == pygame.K_9:
-            self._game.switch_weapon_with_message("flamethrower")
-        elif self.input_manager.is_action_just_pressed(event, "reload"):
+
+        def pressed(name: str) -> bool:
+            return self.input_manager.is_action_just_pressed(event, name)
+
+        for slot, name in enumerate(
+            ("pistol", "rifle", "shotgun", "laser", "plasma", "rocket"), 1
+        ):
+            if pressed(f"weapon_{slot}"):
+                self.game.switch_weapon_with_message(name)
+                return
+        for name in ("minigun", "bfg", "flamethrower", "pulse", "freezer"):
+            if pressed("weapon_minigun" if name == "minigun" else name):
+                self.game.switch_weapon_with_message(name)
+                return
+        if pressed("next_weapon"):
+            self._cycle_weapon(-1)
+        elif pressed("reload"):
             self.player.reload()
-        elif self.input_manager.is_action_just_pressed(event, "zoom"):
+        elif pressed("zoom"):
             self.player.zoomed = not self.player.zoomed
-        elif event.key == pygame.K_q:
+        elif pressed("melee"):
             if self.player.melee_attack():
-                self._game.execute_melee_attack()
-        elif self.input_manager.is_action_just_pressed(event, "bomb"):
+                self.game.execute_melee_attack()
+        elif pressed("bomb"):
             self._spawn_bomb()
-        elif self.input_manager.is_action_just_pressed(
-            event, "shoot"
-        ) or self.input_manager.is_action_just_pressed(event, "shoot_alt"):
+        elif pressed("shoot"):
             self._shoot_primary()
-        elif event.key == pygame.K_m:
-            self._game.show_minimap = not self._game.show_minimap
-        elif event.key == pygame.K_F9:
-            self._game.cycle_render_scale()
-        elif self.input_manager.is_action_just_pressed(event, "dash"):
+        elif pressed("shoot_alt"):
+            self._shoot_secondary()
+        elif pressed("map"):
+            self.game.show_minimap = not self.game.show_minimap
+        elif pressed("dash"):
             self.player.dash()
+        elif event.key == pygame.K_F9:
+            self.game.cycle_render_scale()
 
     def _handle_pause_menu_click(self, event: pygame.event.Event) -> None:
         """Handle clicks in pause menu."""
