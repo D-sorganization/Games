@@ -31,6 +31,8 @@ for level,kind in [(1,'void'),(2,'lava'),(3,'water')]:
     assert not any(land.unsafe(b.x,b.y) for b in g.bots)
     path=route(m,(20.5,13.5),(20.5,26.5))
     assert path and not any(land.unsafe(*pt) for pt in path)
+    detour=route(m,(23.5,15.5),(23.5,25.5))
+    assert detour and not any(land.unsafe(*pt) for pt in detour)
     p.x,p.y,p.angle=20.5,13.5,math.pi/2
     for _ in range(65):
         p.move(m,[],speed=0.2)
