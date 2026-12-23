@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared import constants as cfg
 from games.shared.utils import has_line_of_sight
+
+from .visibility import project
 
 if TYPE_CHECKING:
     from .game import Game
@@ -116,23 +117,26 @@ class Gas:
             layer.fill((255, 118, 23, self.flash * 5))
             screen.blit(layer, (0, 0))
         for c in self.clouds:
-            if not c.covers(game, p.x, p.y, 35):
+            pos = project(p, c.x, c.y, game.raycaster.half)
+            if pos is None or pos.depth > 35:
                 continue
-            a = math.remainder(math.atan2(c.y - p.y, c.x - p.x) - p.angle, math.tau)
-            if abs(a) > cfg.HALF_FOV + 0.35:
+            depth, x, unit = pos
+            size = min(420, max(1, round(unit * 1.46)))
+            cy = game.raycaster.horizon + min(36, 0.05 * unit)
+            box = pg.Rect(x - size * 1.21, cy - size, size * 2.42, 2 * size)
+            if not game.raycaster.cover.visible(box, depth):
                 continue
-            size = min(420, int(1050 / max(0.5, math.hypot(c.x - p.x, c.y - p.y))))
-            x = w / 2 * (1 + a / cfg.HALF_FOV)
             puff = pg.transform.scale(haze(), (size, size))
             if c.ticks < 43:
                 puff.set_alpha(c.ticks * 6)
-            for i in range(7):
-                t = c.ticks * 0.02 + i * 3.7
-                center = (
-                    x + size * math.sin(t) * 0.7,
-                    h * 0.55 + p.pitch + size * math.sin(i + t / 2) * 0.3,
-                )
-                screen.blit(puff, puff.get_rect(center=center))
+            with game.raycaster.cover.overlay(screen, depth, box):
+                for i in range(7):
+                    t = c.ticks * 0.02 + i * 3.7
+                    center = (
+                        x + size * math.sin(t) * 0.7,
+                        cy + size * math.sin(i + t / 2) * 0.3,
+                    )
+                    screen.blit(puff, puff.get_rect(center=center))
         if self.dizzy:
             smear = screen.copy()
             smear.set_alpha(72)

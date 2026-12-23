@@ -14,6 +14,7 @@ from .constants import SCREEN_HEIGHT as HEIGHT
 from .constants import SCREEN_WIDTH as WIDTH
 
 if TYPE_CHECKING:
+    from .game import Game
     from .player import Player
 
 
@@ -99,3 +100,40 @@ class Visibility:
                 pixels = pg.surfarray.pixels2d(surface)
                 np.copyto(pixels, saved, where=hidden)
                 del pixels
+
+
+class Mark(NamedTuple):
+    x: int
+    feet: int
+    unit: float
+    depth: float
+
+    def label(self, scene: Game, text: pg.Surface, bottom: int, width: int) -> None:
+        """Shift the entire tag onto an exposed legible portion or omit it."""
+        screen = scene.screen
+        cover = scene.raycaster.cover
+        for fraction in (0, 0.16, -0.16, 0.33, -0.33):
+            x = self.x + round(width * fraction)
+            rect = text.get_rect(midbottom=(x, bottom))
+            if not screen.get_clip().contains(rect):
+                continue
+            probe = pg.Rect(x, bottom, 1, min(8, max(1, self.feet - bottom)))
+            if cover.visible(probe, self.depth) and np.all(
+                cover.region(rect) >= self.depth
+            ):
+                screen.blit(text, rect)
+                return
+
+    def bounds(self, radius: int, lift: int = 0) -> pg.Rect:
+        return pg.Rect(
+            self.x - radius, self.feet - lift - radius, radius * 2 + 1, radius * 2 + 1
+        )
+
+
+def place(scene: Game, x: float, y: float) -> Mark | None:
+    """Use the current frame horizon, including pitch, jump, sway and shake."""
+    cast = scene.raycaster
+    pt = project(scene.player, x, y, cast.half)
+    if pt is None or pt.depth < 0.18 or not -WIDTH < pt.x < WIDTH * 2:
+        return None
+    return Mark(pt.x, round(cast.horizon + 0.5 * pt.unit), pt.unit, pt.depth)
