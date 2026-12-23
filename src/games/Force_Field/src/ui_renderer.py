@@ -9,7 +9,14 @@ from games.shared.ui import Button
 from games.shared.ui_renderer_base import UIRendererBase
 
 from . import constants as C  # noqa: N812
-from . import mission, ui_hud_views, ui_menu_views, ui_overlay_views, ui_progress_views
+from . import (
+    mission,
+    outfitter,
+    ui_hud_views,
+    ui_menu_views,
+    ui_overlay_views,
+    ui_progress_views,
+)
 
 if TYPE_CHECKING:
     from .game import Game
@@ -88,8 +95,8 @@ class UIRenderer(UIRendererBase):
 
     def render_map_select(self, game: Game) -> None:
         """Render map select screen"""
-        if game.enhanced is True:
-            mission.setup(game)
+        if isinstance(game.loadout, list):
+            outfitter.draw(game)
             return
         ui_menu_views.render_map_select(self, game)
 

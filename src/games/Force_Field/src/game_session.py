@@ -9,6 +9,7 @@ import pygame
 
 from games.shared.raycaster import Raycaster
 
+from . import constants as cfg
 from .breach import Breach
 from .map import Map
 from .player import Player
@@ -42,6 +43,16 @@ LEVEL_MUSIC_TRACKS = (
 )
 
 
+def kit(game: Game) -> list[str]:
+    """Deduplicate known selections without losing preferred starting order."""
+    chosen = getattr(game, "loadout", None)
+    if not isinstance(chosen, list):
+        return [random.choice(STARTER_WEAPONS), "pistol"]
+    return list(
+        dict.fromkeys(name for name in [*chosen, "pistol"] if name in cfg.WEAPONS)
+    )
+
+
 def start_game(game: Game) -> None:
     """Reset top-level run state and begin the selected starting level."""
     game.player = None
@@ -53,7 +64,7 @@ def start_game(game: Game) -> None:
     game.particle_system.particles = []
     game.damage_texts = []
     game.entity_manager.reset()
-    game.unlocked_weapons = {"pistol", random.choice(STARTER_WEAPONS)}
+    game.unlocked_weapons = set(kit(game))
     game.god_mode = False
     game.cheat_mode_active = False
     _reset_atmosphere(game)
@@ -144,6 +155,9 @@ def _restore_player_loadout(
 def _equip_starter_weapon(game: Game) -> None:
     """Equip the random starter weapon on the first level of a new run."""
     player = _require_player(game)
+    if isinstance(getattr(game, "loadout", None), list):
+        player.switch_weapon(kit(game)[0])
+        return
     for weapon_name in game.unlocked_weapons:
         if weapon_name != "pistol":
             player.current_weapon = weapon_name
