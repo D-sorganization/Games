@@ -13,6 +13,7 @@ from . import constants as cfg
 from .breach import Breach
 from .map import Map
 from .player import Player
+from .sector import Sector
 
 if TYPE_CHECKING:
     from .game import Game
@@ -122,6 +123,7 @@ def _reset_level_state(game: Game) -> None:
     game.damage_flash_timer = 0
     game.screen_shake = 0.0
     game.visited_cells = set()
+    game.sector = Sector()
     game.portal = None
     game.last_death_pos = None
     pygame.mouse.set_visible(False)

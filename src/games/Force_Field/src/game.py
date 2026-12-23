@@ -18,6 +18,7 @@ from .input_manager import InputManager
 from .particle_system import ParticleSystem
 from .projectile import Projectile
 from .renderer import GameRenderer
+from .sector import Sector
 from .sound import SoundManager
 from .spawn_manager import FFSpawnManager
 from .ui_renderer import UIRenderer
@@ -71,6 +72,7 @@ class Game(FPSGameBase):
         self.checkpoint_status = ""
 
         self.screen_shake = 0.0
+        self.sector = Sector()
         self.spawn_manager = FFSpawnManager(self.entity_manager)
         self.combat_system = CombatSystem(self)
 

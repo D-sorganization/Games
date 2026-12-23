@@ -56,6 +56,7 @@ class GameRenderer:
             game.raycaster.draw(game, bob_offset + shake_y)
         else:
             self._render_world(game, bob_offset, shake_y)
+        game.sector.draw_rift(game)
         self._render_effects_layer(game, shake_x, shake_y)
         self._render_portal(game.portal, game.player)  # type: ignore
         if game.enhanced:
@@ -63,6 +64,7 @@ class GameRenderer:
         else:
             self._render_weapon_layer(game)
         self._render_hud_layer(game)
+        game.sector.overlay(game)
 
         pygame.display.flip()
 

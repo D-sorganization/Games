@@ -60,10 +60,14 @@ def art(name: str) -> pg.Surface:
 def model(sheet: str, index: int) -> pg.Surface:
     """Extract a single cell of a two-row atlas."""
     atlas = art(sheet)
-    columns = 2 if sheet in ("guns", "implements") else 3
+    columns = 3 if sheet == "enemies" else 2
     width, height = atlas.get_width() // columns, atlas.get_height() // 2
     left = index % columns * width
     top = index // columns * height
+    if sheet == "titans":
+        split = round(atlas.get_height() * 0.45)
+        y0, y1 = (0, split) if index < 2 else (split, atlas.get_height())
+        return atlas.subsurface(left, y0, width, y1 - y0).copy()
     if sheet in ("guns", "implements"):
         return pg.transform.smoothscale(
             atlas.subsurface(left, top, width, height), (650, 350)
@@ -226,7 +230,12 @@ class Breach(Raycaster):
         )
         if not runs:
             return
-        frame = model("enemies", SPECIMENS.get(bot.enemy_type, 0))
+        if bot.variant >= 0:
+            frame = model("titans", bot.variant)
+        elif bot.enemy_type in ("raider", "sniper", "minigunner"):
+            frame = model("titans", 3)
+        else:
+            frame = model("enemies", SPECIMENS.get(bot.enemy_type, 0))
         sprite = pg.transform.smoothscale(frame, (size, size))
         if bot.gel or bot.burning:
             color = (70, 255, 30) if bot.gel else (255, 101, 6)

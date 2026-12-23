@@ -9,6 +9,7 @@ from games.shared.spawn_manager import SpawnManagerBase
 
 from . import constants as C  # noqa: N812
 from .bot import Bot
+from .sector import connected
 
 
 class FFSpawnManager(SpawnManagerBase):
@@ -63,10 +64,15 @@ class FFSpawnManager(SpawnManagerBase):
         if level < 1 or difficulty not in self.C.DIFFICULTIES:
             raise ValueError("Invalid campaign settings")
         px, py, _ = player_pos
+        reachable = (
+            connected(game_map, px, py) if not game_map.is_wall(px, py) else None
+        )
         cells = []
         for y in range(1, game_map.size - 1):
             for x in range(1, game_map.size - 1):
                 distance = (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2
+                if reachable and (x, y) not in reachable:
+                    continue
                 if distance >= 4 and not game_map.is_wall(x, y):
                     cells.append((distance, x + 0.5, y + 0.5))
         random.shuffle(cells)
