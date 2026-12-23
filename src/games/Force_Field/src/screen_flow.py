@@ -9,7 +9,7 @@ import pygame
 
 from games.shared.constants import DIFFICULTIES, MAP_SIZES, GameState
 
-from . import breach_ui, outfitter
+from . import breach_ui, devices, outfitter
 from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
@@ -31,16 +31,16 @@ INTRO_PHASE_DURATION_MS = 3000
 INTRO_SLIDE_DURATIONS_MS = (8000, 10000, 4000, 4000)
 
 
-def menu_events() -> Iterator[pygame.event.Event]:
+def menu_events(game: Game | None = None) -> Iterator[pygame.event.Event]:
     """Translate the pad hat and face buttons into normal menu actions."""
-    for event in pygame.event.get():
+    for event in (devices.events(game) if game is not None else pygame.event.get()):
         # SDL duplicates wheel turns as mouse button 4/5 plus a wheel event.
         if event.type == pygame.MOUSEBUTTONDOWN and getattr(event, "button", 1) in (
             4,
             5,
         ):
             continue
-        key = None
+        key = devices.MENU_KEYS.get(event.key) if event.type == pygame.KEYDOWN else None
         if event.type == pygame.JOYBUTTONDOWN:
             key = {
                 0: pygame.K_RETURN,
@@ -49,6 +49,7 @@ def menu_events() -> Iterator[pygame.event.Event]:
                 3: pygame.K_TAB,
                 4: pygame.K_s,
                 5: pygame.K_c,
+                7: pygame.K_ESCAPE,
             }.get(event.button)
         elif event.type == getattr(pygame, "JOYHATMOTION", None):
             key = {
@@ -65,7 +66,7 @@ def menu_events() -> Iterator[pygame.event.Event]:
 
 def handle_intro_events(game: Game) -> None:
     """Handle intro-state input and exit conditions."""
-    for event in menu_events():
+    for event in menu_events(game):
         if event.type == pygame.QUIT:
             game.ui_renderer.release_intro_video()
             game.running = False
@@ -83,7 +84,7 @@ def handle_intro_events(game: Game) -> None:
 
 def handle_menu_events(game: Game) -> None:
     """Handle input on the main menu screen."""
-    for event in menu_events():
+    for event in menu_events(game):
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
@@ -105,7 +106,7 @@ def handle_menu_events(game: Game) -> None:
 def handle_map_select_events(game: Game) -> None:
     """Handle selection changes and launch actions on the setup screen."""
     game.ui_renderer.update_start_button(pygame.mouse.get_pos())
-    for event in menu_events():
+    for event in menu_events(game):
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
@@ -146,7 +147,7 @@ def handle_map_select_events(game: Game) -> None:
 
 def handle_level_complete_events(game: Game) -> None:
     """Handle input on the level-complete screen."""
-    for event in menu_events():
+    for event in menu_events(game):
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
@@ -164,7 +165,7 @@ def handle_game_over_events(game: Game) -> None:
     game.game_over_timer += 1
     if game.game_over_timer == 120:
         game.sound_manager.play_sound("game_over2")
-    for event in menu_events():
+    for event in menu_events(game):
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
@@ -178,7 +179,7 @@ def handle_game_over_events(game: Game) -> None:
 
 def handle_key_config_events(game: Game) -> None:
     """Handle key-binding selection and reassignment input."""
-    for event in menu_events():
+    for event in menu_events(game):
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:

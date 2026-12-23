@@ -8,7 +8,7 @@ import pygame
 from games.shared.constants import PLAYER_ROT_SPEED, GameState
 
 from . import constants as C  # noqa: N812
-from . import crew
+from . import crew, devices
 from .camera import PAUSE_VIEW
 from .input_manager import TOOL_KEYS
 from .projectile import Projectile
@@ -153,7 +153,9 @@ class GameInputHandler:
 
     def handle_game_events(self) -> None:
         """Handle events during gameplay."""
-        events = menu_events() if self.game.paused else pygame.event.get()
+        events = (
+            menu_events(self.game) if self.game.paused else devices.events(self.game)
+        )
         for event in events:
             if event.type == pygame.QUIT:
                 self._game.running = False
@@ -168,16 +170,9 @@ class GameInputHandler:
                     x, y = event.value
                     self._cycle_weapon(-x or y)
             elif event.type == pygame.JOYBUTTONDOWN:
-                if event.button == 6 and not self.game.paused:
-                    self.game.sector.warp(self.game)
-                if event.button == 9 and not self.game.cheat_mode_active:
-                    self.game.sector.squad.switch(self.game)
-                if event.button == 7:
-                    self._toggle_pause()
-                elif event.button == 0 and not self.game.paused:
-                    self.player.jump()
-                elif event.button == 1 and not self.game.paused:
-                    self.player.dash()
+                if not self.game.cheat_mode_active and not self.game.paused:
+                    event.key = -1
+                    self._handle_gameplay_input(event)
             elif event.type == pygame.KEYDOWN:
                 if self._game.cheat_mode_active:
                     self._handle_cheat_input(event)
@@ -250,7 +245,10 @@ class GameInputHandler:
 
     def _handle_gameplay_input(self, event: pygame.event.Event) -> None:
         """Handle standard gameplay keyboard events."""
-        if self.input_manager.is_action_just_pressed(event, "pause"):
+        if (
+            self.input_manager.is_action_just_pressed(event, "pause")
+            or event.key == pygame.K_ESCAPE
+        ):
             self._toggle_pause()
         elif self.input_manager.is_action_just_pressed(event, "camera"):
             self.game.third_person = not self.game.third_person
@@ -280,11 +278,9 @@ class GameInputHandler:
                 return
         if pressed("swap"):
             self.game.sector.squad.switch(self.game)
-        elif (
-            getattr(pygame, "K_F1", 999999999)
-            <= event.key
-            <= getattr(pygame, "K_F5", -1)
-        ):
+        elif event.key not in self.input_manager.bindings.values() and getattr(
+            pygame, "K_F1", 999999999
+        ) <= event.key <= getattr(pygame, "K_F5", -1):
             self.game.sector.squad.switch(
                 self.game, crew.NAMES[event.key - pygame.K_F1]
             )

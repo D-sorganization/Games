@@ -9,7 +9,14 @@ from games.shared.fps_game_base import FPSGameBase
 # Shared components
 from games.shared.sound_manager_base import SoundManagerBase
 
-from . import combat_actions, game_loop, game_session, gameplay_runtime, screen_flow
+from . import (
+    combat_actions,
+    devices,
+    game_loop,
+    game_session,
+    gameplay_runtime,
+    screen_flow,
+)
 from . import constants as C  # noqa: N812
 from .combat_system import CombatSystem
 from .entity_manager import EntityManager
@@ -55,6 +62,7 @@ class Game(FPSGameBase):
 
         # Movement speed multiplier (1.0 = default, 0.5 = half, 2.0 = double speed)
         self.movement_speed_multiplier = 1.0
+        devices.connect(self)
         self.enhanced = True
         self.third_person = False
         self.hero = "Claire"
