@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from games.shared.raycaster import Raycaster
-
 from . import constants as cfg
 from .breach import Breach
 from .gas import Gas
@@ -72,10 +70,6 @@ def start_game(game: Game) -> None:
     game.god_mode = False
     game.cheat_mode_active = False
     _reset_atmosphere(game)
-    game.game_map = Map(game.selected_map_size)
-    engine = Breach if game.enhanced is True else Raycaster
-    game.raycaster = engine(game.game_map, game.raycaster_config)
-    game.raycaster.set_render_scale(game.render_scale)
     game.last_death_pos = None
     pygame.mouse.set_visible(False)
     pygame.event.set_grab(True)
@@ -84,8 +78,11 @@ def start_game(game: Game) -> None:
 
 def start_level(game: Game) -> None:
     """Start the current level while preserving the existing loadout."""
-    if game.game_map is None:
-        raise ValueError("DbC Blocked: Precondition failed.")
+    if game.level < 1:
+        raise ValueError("Invalid sector")
+    game.game_map = Map(game.selected_map_size)
+    game.raycaster = Breach(game.game_map, game.raycaster_config)
+    game.raycaster.set_render_scale(game.render_scale)
     _reset_level_state(game)
     player_pos = game._get_best_spawn_point()
     previous_ammo, previous_weapon = _previous_loadout(game)

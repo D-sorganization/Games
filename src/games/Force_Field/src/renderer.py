@@ -47,10 +47,7 @@ class GameRenderer:
 
         bob_offset, shake_x, shake_y = self._compute_camera_offsets(game)
         scene = camera.perspective(game)
-        if game.enhanced:
-            game.raycaster.draw(scene, bob_offset + shake_y)
-        else:
-            self._render_world(scene, bob_offset, shake_y)
+        game.raycaster.draw(scene, bob_offset + shake_y)
         salvage.drops(scene)
         game.sector.draw_rift(scene)
         game.sector.squad.draw(scene)
@@ -88,22 +85,6 @@ class GameRenderer:
 
         return bob_offset, shake_x, shake_y
 
-    def _render_world(self, game: Game, bob_offset: float, shake_y: int) -> None:
-        """Render the 3D world (floor/ceiling and raycast scene)."""
-        # Raycaster handles its own blitting to screen. We simulate camera
-        # shake on 2D elements only to avoid affecting aiming.
-        game.raycaster.render_floor_ceiling(
-            self.screen, game.player, game.level, view_offset_y=bob_offset + shake_y
-        )
-        game.raycaster.render_3d(
-            self.screen,
-            game.player,
-            [b for b in game.bots if b.type_data.get("visual_style") != "item"],
-            game.level,
-            view_offset_y=bob_offset + shake_y,
-            projectiles=game.projectiles,
-        )
-
     def _render_effects_layer(self, game: Game, shake_x: int, shake_y: int) -> None:
         """Render particles and damage flash to the effects surface, then blit."""
         if not game.particle_system.particles and not game.player.damage_flash_timer:
@@ -139,13 +120,9 @@ class GameRenderer:
     def _render_hud_layer(self, game: Game) -> None:
         """Render the minimap (if enabled) and HUD."""
         if game.show_minimap:
-            game.raycaster.render_minimap(
-                self.screen,
-                game.player,
-                game.bots,
-                game.visited_cells,
-                game.portal,
-            )
+            from .chart import draw
+
+            draw(game)
 
         # HUD is intentionally static (no shake applied).
         if game.enhanced:

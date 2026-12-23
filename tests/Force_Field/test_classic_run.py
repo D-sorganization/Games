@@ -61,9 +61,9 @@ def test_special_keys_and_wheel(monkeypatch, tmp_path):
 
 
 def test_new_run_resets_inventory(monkeypatch):
-    game = MagicMock(player=Player(1, 1, 0), selected_start_level=3)
+    game = MagicMock(player=Player(1, 1, 0), selected_start_level=3, level=3)
     game.player.ammo["rifle"] = 999
-    for name in ("Map", "Raycaster"):
+    for name in ("Map", "Breach"):
         monkeypatch.setattr(game_session, name, MagicMock())
     monkeypatch.setattr(pygame.mouse, "set_visible", MagicMock())
     monkeypatch.setattr(pygame.event, "set_grab", MagicMock())
