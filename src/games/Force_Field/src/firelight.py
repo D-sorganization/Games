@@ -29,12 +29,19 @@ def project(
         return None
     ray = point.x * len(cast.z_buffer) // cfg.SCREEN_WIDTH
     wall = cast.z_buffer[ray]
-    y_screen = round(cast.horizon + (0.5 - z) * point.unit)
+    y_screen = round(
+        cast.horizon
+        + ((cast.above(x, y) if getattr(cast, "land", None) else 0.5) - z) * point.unit
+    )
     if math.hypot(x - p.x, y - p.y) > wall + 0.02:
         angle = (2 * ray / max(1, len(cast.z_buffer) - 1) - 1) * cast.half
-        if y_screen >= cast.horizon - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(
-            0.01, wall * math.cos(angle)
-        ):
+        roof = (
+            cast.wall_top[ray]
+            if getattr(cast, "land", None)
+            else cast.horizon
+            - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(0.01, wall * math.cos(angle))
+        )
+        if y_screen >= roof:
             return None
     return point.x, y_screen, point.unit
 
@@ -108,7 +115,7 @@ def draw(cast: Breach, game: Game) -> None:
         if point is None or point.depth < 0.18 or not shot.alive:
             continue
         depth, x, unit = point
-        y = round(cast.horizon + (0.5 - shot.z) * unit)
+        y = round(cast.horizon + (cast.above(shot.x, shot.y) - shot.z) * unit)
         bounds = pg.Rect(x - 120, y - 120, 241, 241)
         if not cast.cover.visible(bounds, depth - 0.001):
             continue

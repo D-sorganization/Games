@@ -37,6 +37,8 @@ def exercise(edition):
     g.state = GameState.PLAYING
     team, p, arena = g.sector.squad, g.player, g.game_map
     p.x = p.y = 3.5
+    # The comparison needs identical geometry in both hand-built arenas.
+    arena.terrain = None
     g.entity_manager.reset()
     for y in range(1,24):
         for x in range(1,24):

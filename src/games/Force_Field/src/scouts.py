@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.utils import has_line_of_sight
-
+from .terrain import has_line_of_sight, unsafe
 from .visibility import place
 
 if TYPE_CHECKING:
@@ -40,9 +39,9 @@ class Scout:
         self.angle = math.atan2(dy, dx)
         x = self.x + 0.18 * math.cos(self.angle)
         y = self.y + 0.18 * math.sin(self.angle)
-        if not arena.is_wall(x, self.y):
+        if not arena.is_wall(x, self.y) and not unsafe(arena, x, self.y):
             self.x = x
-        if not arena.is_wall(self.x, y):
+        if not arena.is_wall(self.x, y) and not unsafe(arena, self.x, y):
             self.y = y
 
 

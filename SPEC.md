@@ -211,6 +211,7 @@ The Hive Launcher fires seekers or a ballistic hive that releases nine drones on
 William defaults to the Snot Rocket and Diaper Cannon. Snot immobilizes groups through toxic damage.
 Alternate fire ignites the shooter’s landed diapers under field protection.
 Both editions generate a fresh maze per sector. The first thirteen pair distinct panoramas and walls. Later sectors remix the architecture, light and surface materials.
+Breach adds stepped ridges, catwalks and exposed banks. A fall into water, lava or space triggers field rescue after 24 ticks. Unshielded damage is 12, 35 or 25 respectively. Classic keeps the level floor.
 
 Force Field falls back to a connected loop maze after twenty rejected layouts. Blocked rifts preserve their charge.
 

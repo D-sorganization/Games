@@ -141,7 +141,11 @@ class Gas:
                 continue
             depth, x, unit = pos
             size = min(420, max(1, round(unit * 1.46)))
-            cy = game.raycaster.horizon + min(36, 0.05 * unit)
+            cy = (
+                game.raycaster.horizon
+                + (game.raycaster.above(c.x, c.y) - 0.5) * unit
+                + min(36, 0.05 * unit)
+            )
             box = pg.Rect(x - size * 1.21, cy - size, size * 2.42, 2 * size)
             if not game.raycaster.cover.visible(box, depth):
                 continue

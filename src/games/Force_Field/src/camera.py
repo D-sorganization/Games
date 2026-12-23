@@ -35,6 +35,7 @@ def perspective(game: Game) -> Game:
         reach = length
     scene = copy(game)
     eye = scene.player = copy(p)
+    eye.camera_origin = (p.x, p.y)
     eye.x = p.x - reach * (dx + 0.22 * dy)
     eye.y = p.y - reach * (dy - 0.22 * dx)
     focus = 7.0

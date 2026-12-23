@@ -9,12 +9,11 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.utils import has_line_of_sight
-
 from . import armory, crew, rig
 from .breach_ui import AMBER, DARK, ICE, WHITE, font, label, panel
 from .player import Player
 from .scouts import Scout, project
+from .terrain import has_line_of_sight, unsafe
 from .visibility import place
 
 if TYPE_CHECKING:
@@ -42,7 +41,11 @@ def route(arena: Map, start: Point, goal: Point) -> list[Point]:
             return path
         x, y = cell
         for step in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if step not in parent and not arena.is_wall(*step):
+            if (
+                step not in parent
+                and not arena.is_wall(*step)
+                and not unsafe(arena, *step)
+            ):
                 queue.append(step)
                 parent[step] = cell
     return []
@@ -156,7 +159,11 @@ def stations(arena: Map, center: Point) -> Iterator[Point]:
     for i in range(x - 5, x + 6):
         for j in range(y - 5, y + 6):
             pos = i + 0.5, j + 0.5
-            if not arena.is_wall(i, j) and math.dist(pos, center) > 1:
+            if (
+                not arena.is_wall(i, j)
+                and not unsafe(arena, i, j)
+                and math.dist(pos, center) > 1
+            ):
                 yield pos
 
 
@@ -330,7 +337,11 @@ class Squad:
         ):
             return
         p = game.player
+        if unsafe(game.game_map, p.x, p.y):
+            p.x, p.y = p.foothold
+            p.falling = 0
         mate = self.members.pop(target)
+        mate.body.foothold = mate.x, mate.y
         old = game.hero
         wing = Wing(
             old, p.x, p.y, p.angle, gear=game.unlocked_weapons, lives=game.lives

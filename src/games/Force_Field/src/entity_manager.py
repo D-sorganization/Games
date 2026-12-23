@@ -11,6 +11,7 @@ from . import constants as C  # noqa: N812
 from . import hive
 from .combat_actions import credit
 from .projectile import Projectile
+from .terrain import unsafe
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -69,7 +70,10 @@ class EntityManager:
                 and bot.type_data.get("visual_style") != "item"
                 else player
             )
+            old = bot.x, bot.y
             projectile = bot.update(game_map, target, nearby_bots)
+            if unsafe(game_map, bot.x, bot.y):
+                bot.x, bot.y = old
             if (
                 bot.attack_timer != previous
                 and bot.attack_timer == bot.cue_length

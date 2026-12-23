@@ -36,6 +36,11 @@ class Projectile(ProjectileBase):
         self.vz -= self.gravity
         x = self.x + self.speed * math.cos(self.angle)
         y = self.y + self.speed * math.sin(self.angle)
+        from .terrain import Terrain
+
+        land = getattr(arena, "terrain", None)
+        if isinstance(land, Terrain) and not arena.is_wall(x, y):
+            self.z += land.floor(self.x, self.y) - land.floor(x, y)
         if self.z <= 0 or self.age >= 100:
             self.alive = False
             return

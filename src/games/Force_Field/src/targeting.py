@@ -7,9 +7,8 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.utils import has_line_of_sight
-
 from .scouts import project
+from .terrain import has_line_of_sight
 
 if TYPE_CHECKING:
     from .bot import Bot
