@@ -15,7 +15,19 @@ from .constants import WEAPONS
 if TYPE_CHECKING:
     from .player import Player
 
-HEIGHTS = {"Claire": 434, "Jasper": 345, "Jens": 407, "Dieter": 434, "William": 245}
+HEIGHTS = {
+    "Dayna": 434,
+    "Jasper": 345,
+    "Jens": 407,
+    "Dieter": 434,
+    "William": 245,
+    "Claire": 276,
+    "Opa": 428,
+    "Oma": 398,
+    "Ezri": 274,
+    "Zac": 434,
+}
+SEPARATE_READY = {"Jasper", "Jens", "Dieter", "William"}
 POSES = (
     "idle",
     "stride",
@@ -89,7 +101,7 @@ def mount(hero: str, pose: str, weapon: str, index: int = 0) -> Mount:
         edge = body.subsurface(0, row, w, 1).get_bounding_rect().right
         grip = edge - w // 2 - round(h * 0.06), row - height
     sx, sy = grip[0] - round(h * 0.12), grip[1] + round(h * 0.03)
-    width = round(h * (0.55 if hero == "William" else 0.48))
+    width = round(h * (0.55 if h < 300 else 0.48))
     height = round(width * 0.67)
     gx, gy, mx, my = TOOLS.get(weapon, DEFAULT)
     rect = pg.Rect(
@@ -163,9 +175,14 @@ def frame(hero: str, index: int) -> pg.Surface:
     return body
 
 
-# Vertical grip positions in each cropped 3x3 ready sheet, in reading order.
+# Vertical grip positions for the nine ready poses, in reading order.
 HAND = {
-    "Claire": (0.223, 0.224, 0.218, 0.28, 0.215, 0.28, 0.198, 0.19, 0.185),
+    "Zac": (0.17, 0.17, 0.17, 0.22, 0.18, 0.22, 0.16, 0.23, 0.19),
+    "Dayna": (0.167, 0.18, 0.18, 0.213, 0.16, 0.22, 0.16, 0.16, 0.126),
+    "Claire": (0.31, 0.31, 0.31, 0.375, 0.3, 0.36, 0.29, 0.25, 0.25),
+    "Opa": (0.19, 0.19, 0.19, 0.26, 0.18, 0.245, 0.185, 0.2, 0.177),
+    "Oma": (0.195, 0.2, 0.2, 0.245, 0.19, 0.25, 0.175, 0.21, 0.177),
+    "Ezri": (0.335, 0.33, 0.33, 0.4, 0.3, 0.4, 0.324, 0.32, 0.29),
     "Jasper": (0.32, 0.32, 0.32, 0.38, 0.3, 0.32, 0.29, 0.25, 0.25),
     "Jens": (0.36, 0.36, 0.36, 0.395, 0.38, 0.36, 0.34, 0.32, 0.35),
     "Dieter": (0.225, 0.23, 0.23, 0.285, 0.21, 0.235, 0.205, 0.195, 0.2),
@@ -173,16 +190,19 @@ HAND = {
 }
 
 
-@lru_cache(maxsize=45)
+@lru_cache(maxsize=9 * len(HEIGHTS))
 def braced(hero: str, index: int) -> pg.Surface:
     if hero not in HAND or not 1 <= index <= 9:
         raise ValueError("Invalid grip frame")
-    sheet = load(hero.lower() + "_ready")
-    if sheet.get_width() < 312:
-        return warning()
-    w, h = sheet.get_width() // 3, sheet.get_height() // 3
-    row, col = divmod(index - 1, 3)
-    body = cutout(sheet.subsurface(col * w, row * h, w, h))
+    if hero in SEPARATE_READY:
+        sheet = load(hero.lower() + "_ready")
+        if sheet.get_width() < 312:
+            return warning()
+        w, h = sheet.get_width() // 3, sheet.get_height() // 3
+        row, col = divmod(index - 1, 3)
+        body = cutout(sheet.subsurface(col * w, row * h, w, h))
+    else:
+        body = frame(hero, index)
     height = round(
         HEIGHTS[hero] * (1, 0.98, 0.98, 0.74, 0.89, 0.81, 1, 0.99, 0.94)[index - 1]
     )

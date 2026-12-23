@@ -10,6 +10,7 @@ import pygame as pg
 from games.shared.constants import GameState
 from games.shared.game_launcher import setup_game_path
 
+from .crew import NAMES
 from .game import Game
 from .game_loop import run_frame
 
@@ -19,9 +20,9 @@ def smoke() -> None:
     pg.init()
     root = setup_game_path(__file__, True)
     if getattr(sys, "frozen", False):
-        if (
-            root != Path(vars(sys)["_MEIPASS"])
-            or not (root / "games/Force_Field/assets/breach/claire.png").is_file()
+        if root != Path(vars(sys)["_MEIPASS"]) or not all(
+            (root / "games/Force_Field/assets/breach" / f"{name.lower()}.png").is_file()
+            for name in (*NAMES, "family_sleeves")
         ):
             raise RuntimeError("Missing packaged atlas")
     previous = Path.cwd()

@@ -15,14 +15,28 @@ if TYPE_CHECKING:
     from .game import Game
 
 NAMES = tuple(rig.HEIGHTS)
-ROLES = ("Mechanic", "Explorer", "Strategist", "Cat wrangler", "Tiny tornado")
+ROLES = (
+    "Mechanic",
+    "Explorer",
+    "Strategist",
+    "Cat wrangler",
+    "Tiny tornado",
+    "Rainbow ranger",
+    "Field engineer",
+    "Cookie captain",
+    "Star scout",
+    "Cyborg",
+)
 LINES = (("bay_bee", "bay bee"), ("wee_oh", "wee oh wee oh wee oh"))
 
 
 def card(index: int) -> pg.Rect:
     if not 0 <= index < len(NAMES):
         raise ValueError("Unknown crew member")
-    return pg.Rect(WIDTH // 2 - 480 + index * 193, 512, 187, 78)
+    width = 960 // len(NAMES)
+    return pg.Rect(
+        WIDTH // 2 - width * len(NAMES) // 2 + index * width + 2, 512, width - 4, 78
+    )
 
 
 def choose(game: Game, pos: tuple[int, int]) -> bool:
@@ -46,29 +60,42 @@ def sprite(name: str, frame: int, height: int) -> pg.Surface:
 
 
 def roster(game: Game) -> None:
-    from .breach_ui import AMBER, DARK, ICE, WHITE, label
+    from .breach_ui import AMBER, DARK, ICE, WHITE, font
 
     mouse = pg.mouse.get_pos()
     for i, name in enumerate(NAMES):
         box = card(i)
         chosen = game.hero == name
         pg.draw.rect(game.screen, "#13404c" if chosen else DARK, box, border_radius=8)
-        face = sprite(name, 0, 68)
-        game.screen.blit(face, (box.x + 5, box.y + 5))
-        label(game.screen, name, (box.x + 78, box.y + 16), (28, WHITE))
-        label(game.screen, ROLES[i], (box.x + 78, box.y + 44), (19, ICE))
+        face = sprite(name, 0, 48)
+        game.screen.blit(face, face.get_rect(midtop=(box.centerx, box.y + 3)))
+        title = font(24).render(name, True, ICE if chosen else WHITE)
+        game.screen.blit(title, title.get_rect(midtop=(box.centerx, box.y + 54)))
         if chosen or box.collidepoint(mouse):
             pg.draw.rect(game.screen, ICE if chosen else AMBER, box, 3, border_radius=8)
-    label(game.screen, "C   /   Change character", (WIDTH // 2 - 95, 682), (21, WHITE))
+    pg.draw.rect(game.screen, DARK, (160, 676, 960, 29), border_radius=5)
+    role = ROLES[NAMES.index(game.hero)]
+    hint = font(21).render(
+        f"C / RB    Change crew     •     {game.hero}    /    {role}", True, WHITE
+    )
+    game.screen.blit(hint, hint.get_rect(midtop=(WIDTH // 2 - 48, 682)))
+
+
+# Visual cadence and weight shift only. Every leader shares the same movement speed.
+GAITS = {
+    "William": (3.2, 14),
+    "Claire": (2.85, 9),
+    "Ezri": (3.0, 8),
+    "Opa": (1.8, 6),
+    "Oma": (1.72, 7),
+    "Zac": (2.16, 3),
+}
 
 
 def stride(hero: str, phase: float) -> tuple[int, int]:
-    """William toddles with short steps and a wider side-to-side weight shift."""
-    toddler = hero == "William"
-    beat = phase * (3.2 if toddler else 2)
-    return (1, 2, 1, 3)[int(beat * 2 / math.pi) % 4], round(
-        math.sin(beat) * (14 if toddler else 4)
-    )
+    speed, sway = GAITS.get(hero, (2.0, 4))
+    beat = phase * speed
+    return (1, 2, 1, 3)[int(beat * 2 / math.pi) % 4], round(math.sin(beat) * sway)
 
 
 def actor(game: Game) -> tuple[pg.Surface, int, rig.Mount]:

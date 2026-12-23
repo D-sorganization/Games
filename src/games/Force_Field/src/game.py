@@ -80,7 +80,7 @@ class Game(FPSGameBase):
         self.third_person = False
         self.aim_assist = True
         self.lock_target: object | None = None
-        self.hero = "Claire"
+        self.hero = "Dayna"
         self.squad_mode = False
         self.announced = 0
         self.voice_ticks = 0
