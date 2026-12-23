@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared import constants as cfg
 from games.shared.utils import has_line_of_sight
 
 from .bot import Bot
@@ -212,20 +211,7 @@ class Sector:
 
     def draw_rift(self, game: Game) -> None:
         """Render the return anchor only while in sight."""
-        if not self.anchor:
-            return
-        x, y = self.anchor
-        p = game.player
-        angle = math.remainder(math.atan2(y - p.y, x - p.x) - p.angle, math.tau)
-        half = cfg.HALF_FOV / (2 if p.zoomed else 1)
-        if abs(angle) > half or not has_line_of_sight(x, y, p.x, p.y, game.game_map):
-            return
-        distance = max(1, math.hypot(x - p.x, y - p.y))
-        w, h = game.screen.get_size()
-        radius = round(h * 0.38 / distance)
-        center = (int(w * 0.5 * (1 + angle / half)), round(h * 0.5 + p.pitch))
-        for i in range(3):
-            rect = pg.Rect(0, 0, radius + 2 * i, radius * 2 + 2 * i)
-            rect.center = center
-            start = self.cooldown * 0.08 + i * 2
-            pg.draw.arc(game.screen, (255, 165 + i * 34, 90), rect, start, start + 4, 3)
+        from .salvage import gate
+
+        if self.anchor:
+            gate(game, *self.anchor, anchor=True)
