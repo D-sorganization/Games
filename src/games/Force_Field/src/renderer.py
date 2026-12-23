@@ -59,6 +59,8 @@ class GameRenderer:
         if game.portal:
             salvage.gate(scene, game.portal["x"], game.portal["y"])
         game.combat_system.gas.draw(scene)
+        for burst in game.particle_system.blasts:
+            burst.draw(scene)
         if scene is not game:
             camera.draw(game)
         elif game.enhanced or game.player.current_weapon == "boozer":
