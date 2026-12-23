@@ -119,6 +119,8 @@ def check_portal_completion(game: Game) -> bool:
     """Spawn the exit portal and detect when the player reaches it."""
     player = _require_player(game)
     if not game.entity_manager.get_active_enemies() and game.portal is None:
+        if game.sector.challenge(game) is True:
+            return False
         game.spawn_portal()
         game.damage_texts.append(
             {
@@ -323,6 +325,7 @@ def update_game(game: Game) -> None:
     game_map = _require_map(game)
     if check_game_over(game):
         return
+    game.sector.tick(game)
     update_screen_shake(game)
     if check_portal_completion(game):
         return

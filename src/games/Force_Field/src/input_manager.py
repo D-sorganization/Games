@@ -26,6 +26,7 @@ class InputManager(InputManagerBase):
         "next_weapon": pygame.K_TAB,
         "shoot_alt": pygame.K_LALT,
         "melee": pygame.K_q,
+        "warp": pygame.K_g,
         "map": pygame.K_m,
         "bfg": pygame.K_8,
         "flamethrower": pygame.K_9,

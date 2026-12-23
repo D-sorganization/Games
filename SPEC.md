@@ -170,6 +170,8 @@ audio, and art at their package-relative paths.
 Force Field adds gel that immobilizes enemies for five seconds and ignites
 on the next damaging hit, remotely triggered sticky charges, a blower and a pole saw.
 
+Each Force Field sector ends with a guardian barrage. G drops an escape rift with a six-second return window.
+
 ### API / Interface Contract
 
 **Game Launcher (Main Entry Point):**

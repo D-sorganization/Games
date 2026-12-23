@@ -28,6 +28,7 @@ class Bot(BotBehaviorMixin):
     type_data: EnemyData
     health: int
     max_health: int
+    variant: int = -1
     speed: float
     alive: bool
     attack_timer: int
@@ -168,6 +169,11 @@ class Bot(BotBehaviorMixin):
 
         # Face player
         self.angle = float(math.atan2(dy, dx))
+
+        if self.variant >= 0:
+            if dist_sq > 36:
+                self._update_default_movement(game_map, player, other_bots)
+            return None
 
         # Dispatch to type-specific behavior
         handler_name = self._BEHAVIOR_DISPATCH.get(self.enemy_type)

@@ -161,6 +161,8 @@ class GameInputHandler:
                 if not self.game.paused and not self.game.cheat_mode_active:
                     self._cycle_weapon(event.y)
             elif event.type == pygame.JOYBUTTONDOWN:
+                if event.button == 6 and not self.game.paused:
+                    self.game.sector.warp(self.game)
                 if event.button == 7:
                     self._toggle_pause()
                 elif event.button == 0 and not self.game.paused:
@@ -181,6 +183,8 @@ class GameInputHandler:
                         self._shoot_primary()
                     elif event.button == 3:
                         self._shoot_secondary()
+                    elif event.button == 4:
+                        self.game.sector.warp(self.game)
                     elif event.button == 2:
                         self.player.dash()
             elif event.type == pygame.MOUSEBUTTONUP:
@@ -280,6 +284,8 @@ class GameInputHandler:
             self._shoot_primary()
         elif pressed("shoot_alt"):
             self._shoot_secondary()
+        elif pressed("warp"):
+            self.game.sector.warp(self.game)
         elif pressed("map"):
             self.game.show_minimap = not self.game.show_minimap
         elif pressed("dash"):
