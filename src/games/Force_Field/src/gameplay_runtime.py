@@ -348,6 +348,7 @@ def update_game(game: Game) -> None:
     duck = game.input_manager.is_action_pressed("crouch")
     if game.joystick:
         duck = duck or game.input_manager.pad.held(game.joystick, "crouch")
+    player.check_clearance(game_map)
     player.duck(duck)
     player.set_shield(shield_active)
     game.combat_system.gas.tick(game)
@@ -363,6 +364,9 @@ def update_game(game: Game) -> None:
     update_large_fog_reveal(game)
     update_atmosphere(game)
     check_kill_combo(game)
+    from .targeting import acquire
+
+    game.lock_target = acquire(game)
 
 
 def _move_from_joystick(

@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from .game import Game
     from .map import Map
 
+RIFT_COOLDOWN = 900
+RETURN_WINDOW = 6 * 60
 GUARDS = ("Kilnclaw", "The Veil", "Briar Engine")
 COLORS = ((255, 116, 36), (216, 105, 255), (150, 255, 49))
 
@@ -101,7 +103,7 @@ class Sector:
                 )
                 return False
             self.anchor = (p.x, p.y)
-            self.cooldown = 900
+            self.cooldown = RIFT_COOLDOWN
         p.x, p.y = target
         p.invincible = True
         p.invincibility_timer = max(60, p.invincibility_timer)
@@ -124,12 +126,20 @@ class Sector:
         game.sound_manager.play_sound("beast")
         return True
 
+    @property
+    def return_ticks(self) -> int:
+        return (
+            max(0, self.cooldown - (RIFT_COOLDOWN - RETURN_WINDOW))
+            if self.anchor
+            else 0
+        )
+
     def tick(self, game: Game) -> None:
         self.squad.tick(game)
         self.scouts.tick(game)
         self.cooldown = max(0, self.cooldown - 1)
         self.flash = max(0, self.flash - 1)
-        if self.cooldown <= 540:
+        if not self.return_ticks:
             self.anchor = None
         guard = self.guard
         if guard is None or guard.dead or guard.gel or guard.frozen:
@@ -190,7 +200,7 @@ class Sector:
         key = game.input_manager.get_key_name("warp")
         status = f"{key}   RIFT"
         if self.anchor:
-            status = f"{key}   RETURN  {math.ceil((self.cooldown-540)/60)}s"
+            status = f"{key}   RETURN  {math.ceil(self.return_ticks/60)}s"
         elif self.cooldown:
             status = f"RIFT  {math.ceil(self.cooldown/60)}s"
         pg.draw.rect(screen, DARK, (22, height - 150, 180, 30))

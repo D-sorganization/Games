@@ -285,7 +285,7 @@ class GameInputHandler:
                 self.game, crew.NAMES[event.key - pygame.K_F1]
             )
         elif pressed("jump"):
-            self.player.jump()
+            self.player.jump(self.game.game_map)
         elif pressed("next_weapon"):
             self._cycle_weapon(-1)
         elif pressed("reload"):
