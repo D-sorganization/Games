@@ -17,6 +17,7 @@ from games.shared.constants import COMBO_TIMER_FRAMES
 from games.shared.utils import has_line_of_sight
 
 from . import constants as C
+from . import hive
 from .combat_system_explosions import _CombatSystemExplosionsMixin
 from .gas import Gas
 from .projectile import Projectile
@@ -99,7 +100,9 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name == "boozer":
+        if name == "hive":
+            hive.launch(self.game, secondary)
+        elif name == "boozer":
             if secondary:
                 self.gas.ignite(self.game)
             else:

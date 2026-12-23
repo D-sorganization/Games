@@ -119,6 +119,9 @@ class GameRenderer:
 
     def _render_weapon_layer(self, game: Game) -> None:
         """Render the weapon model and muzzle flash if firing."""
+        if game.player.current_weapon in ("hive", "slimer", "c4", "blower", "polesaw"):
+            breach_ui.viewmodel(game)
+            return
         # WeaponRenderer.render_weapon draws directly to screen and returns
         # the (cx, cy) position used to anchor the muzzle flash.
         weapon_pos = self.weapon_renderer.render_weapon(game.player)

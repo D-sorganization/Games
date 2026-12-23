@@ -263,5 +263,18 @@
         "key": "B",
         "fire_mode": "projectile",
         "projectile_color": [181, 255, 51]
+    },
+    "hive": {
+        "name": "Hive Launcher",
+        "damage": 28,
+        "range": 14,
+        "ammo": 120,
+        "cooldown": 11,
+        "clip_size": 15,
+        "reload_time": 68,
+        "automatic": true,
+        "key": "H",
+        "fire_mode": "projectile",
+        "projectile_color": [255, 186, 31]
     }
 }

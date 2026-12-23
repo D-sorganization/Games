@@ -92,6 +92,11 @@ def viewmodel(game: Game) -> None:
     kick = min(1.0, player.shoot_timer / cfg.WEAPONS[weapon]["cooldown"])
     x = WIDTH // 2 - max(-10, min(10, int(player.sway_amount * 150)))
     y = HEIGHT - 324 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
+    if weapon == "hive":
+        from .hive import launcher
+
+        game.screen.blit(launcher(), (x - 19, y - 24))
+        return
     if weapon == "boozer":
         from .gas import companion
 

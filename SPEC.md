@@ -173,6 +173,7 @@ Force Field adds gel that immobilizes enemies for five seconds and ignites
 on the next damaging hit, remotely triggered sticky charges, a blower and a pole saw.
 
 Each Force Field sector ends with a guardian barrage. G drops an escape rift with a six-second return window.
+The Hive Launcher fires seekers or a ballistic hive that releases nine drones on impact.
 
 ### API / Interface Contract
 

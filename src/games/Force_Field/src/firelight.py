@@ -87,6 +87,11 @@ def draw(cast: Breach, game: Game) -> None:
             continue
         x, y, unit = head
         radius = max(3, min(38, int(unit * shot.size * 0.29)))
+        if shot.weapon_type in ("bee", "hive"):
+            from . import hive
+
+            hive.draw(screen, shot, (x, y), radius)
+            continue
         if shot.weapon_type == "c4":
             rect = pg.Rect(0, 0, radius * 3, radius * 2)
             rect.center = (x, y)
