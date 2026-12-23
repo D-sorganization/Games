@@ -13,6 +13,7 @@ from games.shared.utils import has_line_of_sight
 
 from .bot import Bot
 from .projectile import Projectile
+from .scouts import Scouts
 
 if TYPE_CHECKING:
     from .game import Game
@@ -42,6 +43,7 @@ def connected(arena: Map, x: float, y: float) -> set[tuple[int, int]]:
 class Sector:
     def __init__(self) -> None:
         self.guard: Bot | None = None
+        self.scouts = Scouts()
         self.anchor: tuple[float, float] | None = None
         self.cooldown = 0
         self.flash = 0
@@ -122,6 +124,7 @@ class Sector:
         return True
 
     def tick(self, game: Game) -> None:
+        self.scouts.tick(game)
         self.cooldown = max(0, self.cooldown - 1)
         self.flash = max(0, self.flash - 1)
         if self.cooldown <= 540:
