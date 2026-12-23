@@ -99,6 +99,8 @@ class EntityManager:
         self, projectile: Projectile, player: Player, game: Game
     ) -> None:
         """Check player projectile collision against nearby bots."""
+        if projectile.weapon_type == "c4" and projectile.planted:
+            return
         potential_targets = self.get_nearby_bots(projectile.x, projectile.y)
         for bot in potential_targets:
             if not bot.alive or getattr(bot, "is_item", False) is True:
@@ -106,6 +108,16 @@ class EntityManager:
             dx = projectile.x - bot.x
             dy = projectile.y - bot.y
             if dx * dx + dy * dy < PICKUP_RADIUS_SQ:
+                if projectile.weapon_type == "c4":
+                    projectile.attached = bot
+                    projectile.planted = True
+                    game.sound_manager.play_sound("reload_pistol")
+                    return
+                if projectile.weapon_type == "slimer":
+                    bot.gel = 300
+                    bot.gust = 0
+                    projectile.alive = False
+                    return
                 if bot.take_damage(projectile.damage):
                     game.sound_manager.play_sound("scream")
                     game.kills += 1

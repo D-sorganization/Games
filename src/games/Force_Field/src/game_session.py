@@ -18,6 +18,10 @@ if TYPE_CHECKING:
 
 
 STARTER_WEAPONS = (
+    "slimer",
+    "c4",
+    "blower",
+    "polesaw",
     "rifle",
     "shotgun",
     "minigun",

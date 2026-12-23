@@ -164,6 +164,9 @@ Right adjust mouse sensitivity. The launcher works from a source checkout.
 The standalone Force Field build includes the same intro, campaign data,
 audio, and art at their package-relative paths.
 
+Force Field adds gel that immobilizes enemies for five seconds and ignites
+on the next damaging hit, remotely triggered sticky charges, a blower and a pole saw.
+
 ### API / Interface Contract
 
 **Game Launcher (Main Entry Point):**

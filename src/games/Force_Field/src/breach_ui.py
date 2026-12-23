@@ -86,6 +86,10 @@ def viewmodel(game: Game) -> None:
     kick = min(1.0, player.shoot_timer / cfg.WEAPONS[weapon]["cooldown"])
     x = 510 - max(-10, min(10, int(player.sway_amount * 150)))
     y = 332 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
+    tools = ("slimer", "c4", "blower", "polesaw")
+    if weapon in tools:
+        game.screen.blit(model("implements", tools.index(weapon)), (x, y))
+        return
     index = MODELS.get(weapon, 3)
     if player.shooting and kick > 0.65 and not game.paused:
         muzzle = (x + (158, 80, 78, 78)[index], y + 48)
@@ -128,7 +132,7 @@ def visor(game: Game) -> None:
     if state["reloading"] or state["overheated"]:
         ammo = "RELOADING" if state["reloading"] else "COOLING"
     pg.draw.rect(screen, DARK, (797, 504, 205, 75))
-    label(screen, weapon.upper(), (812, 515), (23, ICE))
+    label(screen, cfg.WEAPONS[weapon]["name"].upper(), (812, 515), (23, ICE))
     label(screen, ammo, (812, 537), (38, WHITE))
     for dx, dy in [(0, 1), (0, -1), (-1, 0), (1, 0)]:
         start = (512 + dx * 6, 300 + dy * 6)
