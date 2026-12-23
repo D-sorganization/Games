@@ -143,6 +143,7 @@ Breach and Classic show the field lattice and pulse during energy protection. Ea
 Aim assist defaults on and respects cover. A or left stick click toggles it in the briefing.
 Both editions use animated gates and supply art. Explosions and bees move in world space.
 
+Both editions clip enemies and weapon effects against the visible wall height at each ray. Tall monsters remain visible above cover. Zoom and quality settings preserve their ground contact.
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses

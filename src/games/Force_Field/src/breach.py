@@ -10,11 +10,11 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pygame as pg
 
+from games.shared.bot_renderer import BotRenderer
 from games.shared.raycaster import Raycaster
-from games.shared.raycaster_rendering import collect_visible_runs
 
 from . import constants as cfg
-from . import firelight
+from . import firelight, visibility
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -172,19 +172,7 @@ class Breach(Raycaster):
             self.sector_number = game.level
         self._landscape(game.screen, player)
         self._panels(game.screen, player)
-        if game.enhanced:
-            self._specimens(game)
-        else:
-            self.view_surface.fill((0, 0, 0, 0))
-            self._render_sprites(
-                player,
-                game.entity_manager.get_active_enemies(),
-                [],
-                [],
-                self.half,
-                offset,
-            )
-            self._blit_view_to_screen(game.screen)
+        self._specimens(game)
         firelight.draw(self, game)
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:
@@ -216,6 +204,9 @@ class Breach(Raycaster):
         distances, _, hits, side, correction = self._calculate_rays(player)
         self.z_buffer = distances
         heights = HEIGHT * self.zoom / np.maximum(0.01, distances * correction)
+        if not hasattr(self, "cover"):
+            self.cover = visibility.Visibility()
+        self.cover.walls(distances * correction, heights, self.horizon)
         span = int(heights.max() / 2) + 1
         top, bottom = max(0, self.horizon - span), min(HEIGHT, self.horizon + span)
         if bottom <= top:
@@ -243,36 +234,40 @@ class Breach(Raycaster):
         self._blit_view_to_screen(screen)
 
     def _specimens(self, game: Game) -> None:
-        player = game.player
-        targets = game.entity_manager.get_active_enemies()
-        for bot in sorted(
-            targets,
-            key=lambda b: math.hypot(b.x - player.x, b.y - player.y),
-            reverse=True,
-        ):
-            dx, dy = bot.x - player.x, bot.y - player.y
-            angle = math.remainder(math.atan2(dy, dx) - player.angle, math.tau)
-            if abs(angle) > self.half + 0.5:
-                continue
-            dist = max(0.1, math.hypot(dx, dy))
-            center = int(WIDTH / 2 * (1 + angle / self.half))
-            self._monster(game.screen, bot, (dist, center))
+        actors = []
+        for bot in game.entity_manager.get_active_enemies():
+            pos = visibility.project(game.player, bot.x, bot.y, self.half)
+            if pos:
+                actors.append((pos, bot))
+        for pos, bot in sorted(actors, key=lambda pair: -pair[0].depth):
+            self._monster(game, bot, pos)
 
-    def _monster(
-        self, screen: pg.Surface, bot: Bot, projection: tuple[float, int]
-    ) -> None:
-        dist, center = projection
-        unit = HEIGHT * self.zoom / dist
-        size = max(1, min(1000, int(unit * float(bot.type_data.get("scale", 1)))))
-        left = center - size // 2
-        runs, _ = collect_visible_runs(
-            max(0, left // self.render_scale),
-            min(self.num_rays, (left + size) // self.render_scale + 1),
-            dist,
-            self.z_buffer,
+    def _monster(self, game: Game, bot: Bot, pos: visibility.Projection) -> None:
+        scale = float(bot.type_data.get("scale", 1))
+        size = max(1, min(1000, round(pos.unit * scale)))
+        # Cap the foot offset together with the image, even at contact range.
+        feet = self.horizon + round(
+            min(pos.unit, 1000) * 0.5 + math.sin(bot.walk_animation) * size * 0.025
         )
-        if not runs:
+        pad = 0 if game.enhanced else max(4, size // 5)
+        bounds = pg.Rect(pos.x - size // 2, feet - size, size, size).inflate(
+            2 * pad, 2 * pad
+        )
+        if not self.cover.visible(bounds, pos.depth):
             return
+        if game.enhanced:
+            sprite = self._specimen_frame(bot, size)
+        else:
+            sprite = pg.Surface(bounds.size, pg.SRCALPHA)
+            BotRenderer.render_sprite(sprite, bot, pad, pad, size, self.config)
+            shade = int(255 * max(0.2, 1 - pos.depth / 50))
+            sprite.fill((shade,) * 3, special_flags=pg.BLEND_RGB_MULT)
+            if bot.frozen:
+                sprite.fill((150, 200, 255), special_flags=pg.BLEND_RGB_MULT)
+        self.cover.actor(game.screen, sprite, bounds, pos.depth)
+
+    @staticmethod
+    def _specimen_frame(bot: Bot, size: int) -> pg.Surface:
         if bot.variant >= 0:
             frame = model("titans", bot.variant)
         elif bot.enemy_type in ("raider", "sniper", "minigunner"):
@@ -292,13 +287,4 @@ class Breach(Raycaster):
         elif bot.frozen or bot.pain_timer:
             tint = (10, 90, 170) if bot.frozen else (125, 35, 15)
             sprite.fill(tint, special_flags=pg.BLEND_RGB_ADD)
-        feet = self.horizon + int(
-            unit * 0.49 + math.sin(bot.walk_animation) * size * 0.025
-        )
-        for start, end in runs:
-            x = max(left, start * self.render_scale)
-            screen.blit(
-                sprite,
-                (x, feet - size),
-                (x - left, 0, end * self.render_scale - x, size),
-            )
+        return sprite
