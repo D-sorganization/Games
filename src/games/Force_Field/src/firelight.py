@@ -136,49 +136,6 @@ PAINT = {
 
 @lru_cache(maxsize=12)
 def equipment(weapon: str) -> pg.Surface:
-    """Keep the base atlas immutable and build each attachment only once."""
-    from .breach import MODELS, model
+    from .armory import receiver
 
-    surface = model("guns", MODELS.get(weapon, 3))
-    if weapon not in PAINT:
-        return surface
-    color = PAINT[weapon]
-    result = surface.copy()
-    # Coloured emitter glass and warning bands only within opaque pixels.
-    overlay = pg.Surface(result.get_size(), pg.SRCALPHA)
-    if weapon in ("laser", "pulse", "freezer", "bfg"):
-        pg.draw.polygon(
-            overlay, (*color, 192), [(213, 72), (379, 132), (336, 237), (170, 140)]
-        )
-        for i in range(3 if weapon == "laser" else 6):
-            pg.draw.line(
-                overlay,
-                WHITE,
-                (217 + i * 18, 92 + i * 7),
-                (205 + i * 18, 122 + i * 7),
-                4,
-            )
-    else:
-        for i in range(3):
-            pg.draw.line(overlay, color, (333 + i * 16, 10), (200 + i * 16, 300), 7)
-    mask = pg.mask.from_surface(result)
-    overlay.blit(
-        mask.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0)),
-        (0, 0),
-        special_flags=pg.BLEND_RGBA_MULT,
-    )
-    result.blit(overlay, (0, 0))
-    if weapon in ("rocket", "bfg"):
-        pg.draw.rect(result, "#13202b", (246, 0, 134, 90), border_radius=18)
-        pg.draw.rect(result, color, (252, 7, 122, 74), 3, border_radius=15)
-        pg.draw.circle(result, color, (313, 45), 22, 2)
-        pg.draw.circle(result, WHITE, (313, 45), 4)
-    elif weapon == "shotgun":
-        for offset in (0, 33):
-            start = (87 + offset, 52)
-            end = (289 + offset, 169)
-            for size, tone in [(36, "#171f28"), (26, "#526171"), (9, "#899dab")]:
-                pg.draw.line(result, tone, start, end, size)
-    elif weapon == "flamethrower":
-        flare(result, 91, 49, 13, HOT)
-    return result
+    return receiver(weapon, 555)

@@ -65,10 +65,8 @@ class GameRenderer:
         game.combat_system.gas.draw(scene)
         if scene is not game:
             camera.draw(game)
-        elif game.enhanced or game.player.current_weapon == "boozer":
-            breach_ui.viewmodel(game)
         else:
-            self._render_weapon_layer(game)
+            breach_ui.viewmodel(game)
         self._render_hud_layer(game)
         game.sector.overlay(game)
         crew.badge(game)

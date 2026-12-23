@@ -15,10 +15,12 @@ def game():
     m = Map.__new__(Map)
     m.size = 20
     m.grid = [[int(x in (0, 19) or y in (0, 19)) for x in range(20)] for y in range(20)]
+    sector = Sector()
+    sector.scouts.random.seed(19)
     return SimpleNamespace(
         player=Player(5.5, 5.5, 0),
         hero="Dieter",
-        sector=Sector(),
+        sector=sector,
         game_map=m,
         entity_manager=EntityManager(),
     )
@@ -35,7 +37,7 @@ def test_only_dieter_gets_helpers(game):
     assert [c.name for c in cats] == ["Pixel", "Jarvis", "Friday"]
     assert len({int(c.y) for c in cats}) == 3
     assert not game.entity_manager.bots
-    assert all(c.x > game.player.x for c in cats)
+    assert any(c.x < game.player.x for c in cats)
 
 
 def test_walls_and_warps(game):
@@ -55,9 +57,27 @@ def test_cats_warn_and_stagger_visible_enemy_only(game):
     game.game_map.grid[7][5] = 1
     for target in (first, blocked):
         game.entity_manager.add_bot(target)
-    for _ in range(100):
-        game.sector.tick(game)
+    game.sector.tick(game)
+    game.sector.scouts.cats[0].x = 7
+    game.sector.scouts.cats[0].y = 5.5
+    game.sector.scouts.scan(game)
     assert first in game.sector.scouts.marked
     assert first.gust > 0
     assert blocked not in game.sector.scouts.marked
     assert blocked.gust == 0
+
+
+def test_cats_explore_off_camera(game):
+    for _ in range(240):
+        game.sector.tick(game)
+    cats = game.sector.scouts.cats
+    assert max(math.dist((c.x, c.y), (5.5, 5.5)) for c in cats) > 3.6
+    assert any(c.x < 5.5 for c in cats)
+
+
+def test_every_weapon_has_a_model():
+    from games.Force_Field.src.armory import MOUNTS
+    from games.Force_Field.src.constants import WEAPONS
+
+    assert set(MOUNTS) == set(WEAPONS)
+    assert len(set(MOUNTS.values())) == len(WEAPONS)
