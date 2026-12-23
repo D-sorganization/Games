@@ -11,6 +11,7 @@ from games.shared.raycaster import Raycaster
 
 from . import constants as cfg
 from .breach import Breach
+from .gas import Gas
 from .map import Map
 from .player import Player
 from .sector import Sector
@@ -115,6 +116,7 @@ def _reset_atmosphere(game: Game) -> None:
 
 def _reset_level_state(game: Game) -> None:
     """Reset per-level transient state before spawning entities."""
+    game.combat_system.gas = Gas()
     game.level_start_time = pygame.time.get_ticks()
     game.total_paused_time = 0
     game.pause_start_time = 0

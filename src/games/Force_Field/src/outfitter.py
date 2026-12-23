@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from .game import Game
 
 DETAILS = {
+    "boozer": "Left releases gas. Right strikes a match inside the field.",
     "slimer": "Root targets in gel. Ignite with fire or gunshots.",
     "c4": "Stick a charge. Right-click to detonate all.",
     "blower": "Scatter a pack. Right-click to kick back.",
@@ -87,7 +88,7 @@ def draw(game: Game) -> None:
     screen = game.screen
     backdrop(screen)
     x = left()
-    pg.draw.rect(screen, DARK, (x, 28, 960, 435), border_radius=12)
+    pg.draw.rect(screen, DARK, (x, 28, 960, 490), border_radius=12)
     mode = "BREACH" if game.enhanced else "CLASSIC"
     label(
         screen,
@@ -154,7 +155,7 @@ def draw(game: Game) -> None:
         if inspect is not None
         else "First pick starts equipped. Pistol always included."
     )
-    label(screen, hint, (x + 400, 411), (23, ICE))
+    label(screen, hint, (x + 400, 470), (23, ICE))
     ready = pg.Rect(cfg.SCREEN_WIDTH // 2 - 250, cfg.SCREEN_HEIGHT - 120, 500, 70)
     pg.draw.rect(
         screen,

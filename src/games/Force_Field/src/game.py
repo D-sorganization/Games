@@ -64,7 +64,7 @@ class Game(FPSGameBase):
         self.arsenal_index: int | None = None
         self.loadout: list[str] = [
             name
-            for name in ("rifle", "slimer", "c4", "blower", "polesaw")
+            for name in ("rifle", "slimer", "c4", "blower", "polesaw", "boozer")
             if name in C.WEAPONS
         ]
         self.pause_row = 0
