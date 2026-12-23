@@ -178,5 +178,77 @@
             255
         ],
         "fire_mode": "projectile"
+    },
+    "slimer": {
+        "name": "Slimer",
+        "damage": 10,
+        "range": 16,
+        "ammo": 80,
+        "cooldown": 14,
+        "clip_size": 16,
+        "reload_time": 55,
+        "automatic": true,
+        "key": "J",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.45,
+        "projectile_color": [
+            110,
+            255,
+            34
+        ]
+    },
+    "c4": {
+        "name": "Sticky C4",
+        "damage": 375,
+        "range": 16,
+        "ammo": 30,
+        "cooldown": 21,
+        "clip_size": 6,
+        "reload_time": 55,
+        "automatic": false,
+        "key": "K",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.45,
+        "projectile_color": [
+            255,
+            85,
+            24
+        ]
+    },
+    "blower": {
+        "name": "Leaf blower",
+        "damage": 36,
+        "range": 9,
+        "ammo": 150,
+        "cooldown": 19,
+        "clip_size": 30,
+        "reload_time": 55,
+        "automatic": true,
+        "key": "U",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.45,
+        "projectile_color": [
+            160,
+            220,
+            255
+        ]
+    },
+    "polesaw": {
+        "name": "Pole saw",
+        "damage": 46,
+        "range": 3,
+        "ammo": 320,
+        "cooldown": 7,
+        "clip_size": 64,
+        "reload_time": 55,
+        "automatic": true,
+        "key": "I",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.45,
+        "projectile_color": [
+            255,
+            170,
+            32
+        ]
     }
 }

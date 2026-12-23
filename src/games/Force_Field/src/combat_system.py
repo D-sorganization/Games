@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pygame
 
 from games.shared.constants import COMBO_TIMER_FRAMES
+from games.shared.utils import has_line_of_sight
 
 from . import constants as C
 from .combat_system_explosions import _CombatSystemExplosionsMixin
@@ -66,6 +67,8 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             recoil_amount = self._RECOIL.get(weapon_name, 2.0)
         self.player.pitch += recoil_amount
 
+        if self._use_tool(weapon_name, is_secondary):
+            return
         # Sound
         self.game.sound_manager.play_sound(f"shoot_{weapon_name}")
 
@@ -76,6 +79,59 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         fire_mode = weapon_data.get("fire_mode", "hitscan")
         handler = getattr(self, self._FIRE_DISPATCH[fire_mode])
         handler(weapon_data, weapon_name)
+
+    def _use_tool(self, name: str, secondary: bool) -> bool:
+        if name == "c4" and secondary:
+            self._detonate()
+        elif name == "slimer" and secondary:
+            self.game.sound_manager.play_sound("shoot_flamethrower")
+            for _ in range(5):
+                self._fire_flamethrower()
+        elif name in ("blower", "polesaw"):
+            self._sweep(name, secondary)
+        else:
+            return False
+        return True
+
+    def _detonate(self) -> None:
+        for charge in self.game.entity_manager.projectiles:
+            if charge.weapon_type != "c4" or not charge.alive:
+                continue
+            charge.alive = False
+            self.game.sound_manager.play_sound("boom_real")
+            self.game.screen_shake = 8
+            for bot in self.game.entity_manager.get_active_enemies():
+                distance = math.hypot(bot.x - charge.x, bot.y - charge.y)
+                if distance < 5 and has_line_of_sight(
+                    charge.x, charge.y, bot.x, bot.y, self.game.game_map
+                ):
+                    if bot.take_damage(int(charge.damage * (1 - distance / 5))):
+                        self._handle_kill(bot)
+
+    def _sweep(self, name: str, secondary: bool) -> None:
+        player = self.player
+        wind = name == "blower"
+        self.game.sound_manager.play_sound("music_wind" if wind else "shoot_minigun")
+        if wind and secondary:
+            for _ in range(12):
+                player.move(self.game.game_map, [], False, 0.32)
+            return
+        reach = player.get_current_weapon_range()
+        arc = 0.58 if wind else (1.5 if secondary else 0.38)
+        for bot in self.game.entity_manager.get_active_enemies():
+            dx, dy = bot.x - player.x, bot.y - player.y
+            angle = math.atan2(dy, dx)
+            if (
+                math.hypot(dx, dy) > reach
+                or abs(math.remainder(angle - player.angle, math.tau)) > arc
+            ):
+                continue
+            if not bot.has_line_of_sight(self.game.game_map, player):
+                continue
+            if wind:
+                bot.gust, bot.gust_angle = 1.25, angle
+            if bot.take_damage(player.get_current_weapon_damage()):
+                self._handle_kill(bot)
 
     def _fire_hitscan(self, weapon_data: dict, weapon_name: str) -> None:
         """Fire a single hitscan ray."""

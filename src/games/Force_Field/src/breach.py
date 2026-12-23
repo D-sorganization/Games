@@ -56,15 +56,15 @@ def art(name: str) -> pg.Surface:
     return pg.image.load(root / "assets" / "breach" / f"{name}.png").convert_alpha()
 
 
-@lru_cache(maxsize=10)
+@lru_cache(maxsize=16)
 def model(sheet: str, index: int) -> pg.Surface:
     """Extract a single cell of a two-row atlas."""
     atlas = art(sheet)
-    columns = 2 if sheet == "guns" else 3
+    columns = 2 if sheet in ("guns", "implements") else 3
     width, height = atlas.get_width() // columns, atlas.get_height() // 2
     left = index % columns * width
     top = index // columns * height
-    if sheet == "guns":
+    if sheet in ("guns", "implements"):
         return pg.transform.smoothscale(
             atlas.subsurface(left, top, width, height), (525, 288)
         )
@@ -215,7 +215,16 @@ class Breach(Raycaster):
             return
         frame = model("enemies", SPECIMENS.get(bot.enemy_type, 0))
         sprite = pg.transform.scale(frame, (size, size))
-        if bot.frozen or bot.pain_timer or bot.shoot_animation:
+        if bot.gel or bot.burning:
+            color = (70, 255, 30) if bot.gel else (255, 101, 6)
+            sprite.fill(
+                (color[0] // 2, color[1] // 2, 0), special_flags=pg.BLEND_RGB_ADD
+            )
+            for i in range(9):
+                x = int(size * (0.5 + 0.26 * math.sin(i * 3.5)))
+                y = int(size * (0.15 + ((i * 13 + bot.gel + bot.burning) % 70) / 100))
+                pg.draw.circle(sprite, color, (x, y), max(1, size // 28))
+        elif bot.frozen or bot.pain_timer or bot.shoot_animation:
             tint = (10, 90, 170) if bot.frozen else (125, 35, 15)
             sprite.fill(tint, special_flags=pg.BLEND_RGB_ADD)
         feet = self.horizon + int(

@@ -130,11 +130,29 @@ class Bot(BotBehaviorMixin):
         self.pain_timer = 0
         self.frozen = False
         self.frozen_timer = 0
+        self.gel = self.burning = 0
+        self.gust = 0.0
+        self.gust_angle = 0.0
 
     def update(
         self, game_map: Map, player: Player, other_bots: list[Bot]
     ) -> Projectile | None:
         """Update bot AI"""
+        if self.alive:
+            self.burning = max(0, self.burning - 1)
+            if self.gel:
+                self.gel -= 1
+                return None
+            if self.gust > 0.04:
+                for _ in range(3):
+                    x = self.x + math.cos(self.gust_angle) * self.gust / 3
+                    y = self.y + math.sin(self.gust_angle) * self.gust / 3
+                    if game_map.is_wall(x, y):
+                        self.gust = 0
+                        break
+                    self.x, self.y = x, y
+                self.gust *= 0.92
+                return None
         if self._check_status_effects():
             return None
 
@@ -366,10 +384,11 @@ class Bot(BotBehaviorMixin):
         if self.dead or self.is_item:
             return False
 
-        if is_headshot:
-            self.health -= damage * 3
-        else:
-            self.health -= damage
+        self.health -= damage * (3 if is_headshot else 1)
+        if self.gel and damage > 0:
+            self.gel = 0
+            self.burning = 35
+            self.health -= 165
 
         # Trigger Pain State
         if self.health > 0:

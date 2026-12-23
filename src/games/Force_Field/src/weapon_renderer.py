@@ -138,3 +138,10 @@ class WeaponRenderer(WeaponRendererDrawMixin):
                     pygame.draw.rect(
                         self.screen, tint, (tank_x - 10, cy - 128 + i * 17, 20, 9)
                     )
+        else:
+            color = C.WEAPONS[weapon]["projectile_color"]
+            pygame.draw.rect(self.screen, gun_dark, (cx - 52, cy - 185, 104, 185))
+            for i in range(4):
+                pygame.draw.rect(
+                    self.screen, color, (cx - 40, cy - 165 + i * 32, 80, 18)
+                )
