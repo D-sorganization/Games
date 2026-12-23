@@ -92,6 +92,8 @@ def start_level(game: Game) -> None:
     if previous_ammo is None:
         _equip_starter_weapon(game)
     player.god_mode = game.god_mode
+    if hasattr(game, "sound_manager"):
+        player.impact_sound = game.sound_manager.play_sound
     game.entity_manager.reset()
     game.spawn_manager.spawn_all(
         player_pos,

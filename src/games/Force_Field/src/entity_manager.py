@@ -101,7 +101,6 @@ class EntityManager:
             player.take_damage(projectile.damage)
             if player.health < old_health:
                 game.damage_flash_timer = 10
-                game.sound_manager.play_sound("oww")
             projectile.alive = False
 
     def _handle_player_projectile(

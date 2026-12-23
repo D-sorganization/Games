@@ -185,7 +185,7 @@ class Sector:
         game.sound_manager.play_sound("enemy_shoot")
 
     def overlay(self, game: Game) -> None:
-        from .breach_ui import DARK, ICE, label
+        from .breach_ui import AMBER, DARK, ICE, label, panel
 
         if game.paused:
             return
@@ -202,11 +202,20 @@ class Sector:
         key = game.input_manager.get_key_name("warp")
         status = f"{key}   RIFT"
         if self.anchor:
-            status = f"{key}   RETURN  {math.ceil(self.return_ticks/60)}s"
+            status = f"{key}    RETURN    {math.ceil(self.return_ticks/6)/10:.1f}s"
         elif self.cooldown:
             status = f"RIFT  {math.ceil(self.cooldown/60)}s"
-        pg.draw.rect(screen, DARK, (22, height - 150, 180, 30))
-        label(screen, status, (32, height - 143), (22, ICE))
+        rift_color = AMBER if self.anchor else ICE
+        panel(screen, pg.Rect(22, height - 170, 239, 44), rift_color)
+        label(screen, status, (38, height - 158), (23, rift_color))
+        if self.anchor:
+            for i in range(6):
+                left = max(0, min(60, self.return_ticks - 60 * i))
+                pg.draw.rect(
+                    screen,
+                    rift_color,
+                    (38 + 35 * i, height - 135, round(31 * left / 60), 3),
+                )
         g = self.guard
         if not g or g.dead:
             return

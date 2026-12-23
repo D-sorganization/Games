@@ -8,7 +8,7 @@ import pygame as pg
 
 from . import camera, crew
 from . import constants as cfg
-from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label
+from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label, panel
 from .input_manager import TOOL_KEYS
 
 if TYPE_CHECKING:
@@ -121,7 +121,8 @@ def draw(game: Game) -> None:
     screen = game.screen
     backdrop(screen)
     x = left()
-    pg.draw.rect(screen, DARK, (x, 28, 960, 490), border_radius=12)
+    panel(screen, pg.Rect(x, 28, 370, 478), ICE)
+    panel(screen, pg.Rect(x + 378, 28, 582, 478), AMBER)
     mode = "BREACH" if game.enhanced else "CLASSIC"
     label(
         screen,
@@ -143,8 +144,10 @@ def draw(game: Game) -> None:
     for i, (name, value) in enumerate(options):
         rect = setting(i)
         focused = game.arsenal_index is None and i == game.setup_row
-        hot = focused or rect.collidepoint(pointer_pos)
-        pg.draw.rect(screen, "#1c4456" if hot else "#102437", rect, border_radius=5)
+
+        pg.draw.rect(screen, "#1c4456" if focused else "#102437", rect, border_radius=5)
+        if not focused and rect.collidepoint(pointer_pos):
+            pg.draw.rect(screen, AMBER, rect, 2, border_radius=5)
         label(screen, name, (rect.x + 13, rect.y + 12), (25, WHITE))
         label(screen, f"<   {value}   >", (rect.x + 186, rect.y + 13), (23, ICE))
     pg.draw.rect(
@@ -173,7 +176,8 @@ def draw(game: Game) -> None:
         (21, AMBER),
     )
     camera.button(game, camera.SETUP_VIEW)
-    label(screen, "Loadout", (x + 398, 69), (48, WHITE))
+    label(screen, "WEAPONS", (x + 400, 46), (22, AMBER))
+    label(screen, "Loadout", (x + 398, 74), (49, WHITE))
     count = len(game.loadout) + 1
     label(screen, f"{count:02}  PACKED", (x + 820, 81), (21, ICE))
     label(
@@ -185,13 +189,17 @@ def draw(game: Game) -> None:
     inspect = game.arsenal_index
     for i, (name, item) in enumerate(cfg.WEAPONS.items()):
         cell = slot(i)
-        if cell.collidepoint(pointer_pos):
+        if game.arsenal_index is None and cell.collidepoint(pointer_pos):
             inspect = i
         packed = name == "pistol" or name in game.loadout
-        pg.draw.rect(screen, ICE if packed else "#13283d", cell, border_radius=5)
-        if i == game.arsenal_index or cell.collidepoint(pointer_pos):
+        pg.draw.rect(screen, "#123e49" if packed else "#122336", cell, border_radius=6)
+        if packed:
+            pg.draw.rect(screen, ICE, (cell.x, cell.y + 9, 3, 24))
+        if i == game.arsenal_index:
             pg.draw.rect(screen, AMBER, cell, 3, border_radius=5)
-        color = DARK if packed else WHITE
+        elif cell.collidepoint(pointer_pos):
+            pg.draw.rect(screen, WHITE, cell, 1, border_radius=5)
+        color = ICE if packed else WHITE
         label(screen, item["name"], (cell.x + 9, cell.y + 12), (22, color))
         key = (
             game.input_manager.get_key_name(name) if name in TOOL_KEYS else item["key"]
@@ -207,7 +215,15 @@ def draw(game: Game) -> None:
         if inspect is not None
         else "First pick starts equipped. Pistol always included."
     )
-    label(screen, hint, (x + 400, 470), (23, ICE))
+    from .armory import receiver
+
+    choice = (
+        list(cfg.WEAPONS)[inspect]
+        if inspect is not None
+        else (game.loadout or ["pistol"])[0]
+    )
+    screen.blit(receiver(choice, 86), (x + 850, 443))
+    label(screen, hint, (x + 400, 465), (21, ICE))
     from .wizard import SETUP
 
     pg.draw.rect(screen, DARK, SETUP, border_radius=6)
