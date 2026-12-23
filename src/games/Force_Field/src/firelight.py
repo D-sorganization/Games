@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pygame as pg
 
 from . import constants as cfg
+from . import visibility
 
 if TYPE_CHECKING:
     from .breach import Breach
@@ -23,20 +24,19 @@ WHITE = (255, 251, 222)
 def project(
     cast: Breach, p: Player, x: float, y: float, z: float
 ) -> tuple[int, int, float] | None:
-    dx, dy = x - p.x, y - p.y
-    angle = math.remainder(math.atan2(dy, dx) - p.angle, math.tau)
-    distance = math.hypot(dx, dy)
-    if abs(angle) >= cast.half or distance < 0.18:
+    point = visibility.project(p, x, y, cast.half)
+    if point is None or not 0 <= point.x < cfg.SCREEN_WIDTH or point.depth < 0.18:
         return None
-    frac = 0.5 + 0.5 * angle / cast.half
-    if (
-        distance
-        > cast.z_buffer[min(len(cast.z_buffer) - 1, int(frac * len(cast.z_buffer)))]
-        + 0.02
-    ):
-        return None
-    unit = cfg.SCREEN_HEIGHT * cast.zoom / distance
-    return round(cfg.SCREEN_WIDTH * frac), round(cast.horizon + (0.5 - z) * unit), unit
+    ray = point.x * len(cast.z_buffer) // cfg.SCREEN_WIDTH
+    wall = cast.z_buffer[ray]
+    y_screen = round(cast.horizon + (0.5 - z) * point.unit)
+    if math.hypot(x - p.x, y - p.y) > wall + 0.02:
+        angle = (2 * ray / max(1, len(cast.z_buffer) - 1) - 1) * cast.half
+        if y_screen >= cast.horizon - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(
+            0.01, wall * math.cos(angle)
+        ):
+            return None
+    return point.x, y_screen, point.unit
 
 
 @lru_cache(maxsize=96)
@@ -78,27 +78,27 @@ def draw(cast: Breach, game: Game) -> None:
         center = project(cast, p, b.x, b.y, 0.56)
         if center:
             x, y, unit = center
-            flash(
-                screen, x, y, max(3, min(48, int(0.12 * unit * b.shoot_animation))), HOT
-            )
+            bounds = pg.Rect(x - 120, y - 120, 240, 240)
+            with cast.cover.overlay(
+                screen, cfg.SCREEN_HEIGHT * cast.zoom / unit, bounds
+            ):
+                flash(
+                    screen,
+                    x,
+                    y,
+                    max(3, min(48, int(0.12 * unit * b.shoot_animation))),
+                    HOT,
+                )
     for shot in game.projectiles:
-        head = project(cast, p, shot.x, shot.y, shot.z)
-        if not head:
+        point = visibility.project(p, shot.x, shot.y, cast.half)
+        if point is None or point.depth < 0.18 or not shot.alive:
             continue
-        x, y, unit = head
+        depth, x, unit = point
+        y = round(cast.horizon + (0.5 - shot.z) * unit)
+        bounds = pg.Rect(x - 120, y - 120, 241, 241)
+        if not cast.cover.visible(bounds, depth - 0.001):
+            continue
         radius = max(3, min(38, int(unit * shot.size * 0.29)))
-        if shot.weapon_type in ("bee", "hive"):
-            from . import hive
-
-            hive.draw(screen, shot, (x, y), radius, p.angle)
-            continue
-        if shot.weapon_type == "c4":
-            from .armory import receiver
-
-            shell = receiver("c4", max(26, radius * 4))
-            screen.blit(shell, shell.get_rect(center=(x, y)))
-            flare(screen, x, y, max(2, radius // 3), HOT)
-            continue
         color = shot.color if shot.is_player or shot.color != (255, 0, 0) else HOT
         trail = min(1.3, shot.speed * 6)
         end = project(
@@ -109,18 +109,35 @@ def draw(cast: Breach, game: Game) -> None:
             shot.z - shot.vz * 3,
         )
         if end and math.dist((x, y), end[:2]) < 300:
-            pg.draw.line(screen, color, end[:2], (x, y), max(1, radius // 2))
-            pg.draw.aaline(screen, WHITE, end[:2], (x, y))
-        flare(screen, x, y, radius, color)
-        if not shot.is_player:
-            pg.draw.circle(screen, color, (x, y), round(radius * 1.65), 2)
-        elif shot.weapon_type == "slimer":
-            for i in range(3):
-                offset = (
-                    x + int(math.sin(i * 4 + shot.x) * radius),
-                    y + int(math.cos(i * 4) * radius),
-                )
-                pg.draw.circle(screen, color, offset, max(2, radius // 2))
+            bounds.union_ip(pg.Rect(end[0] - 12, end[1] - 12, 25, 25))
+        else:
+            end = None
+        with cast.cover.overlay(screen, depth, bounds):
+            if shot.weapon_type in ("bee", "hive"):
+                from . import hive
+
+                hive.draw(screen, shot, (x, y), radius, p.angle)
+                continue
+            if shot.weapon_type == "c4":
+                from .armory import receiver
+
+                shell = receiver("c4", max(26, radius * 4))
+                screen.blit(shell, shell.get_rect(center=(x, y)))
+                flare(screen, x, y, max(2, radius // 3), HOT)
+                continue
+            if end:
+                pg.draw.line(screen, color, end[:2], (x, y), max(1, radius // 2))
+                pg.draw.aaline(screen, WHITE, end[:2], (x, y))
+            flare(screen, x, y, radius, color)
+            if not shot.is_player:
+                pg.draw.circle(screen, color, (x, y), round(radius * 1.65), 2)
+            elif shot.weapon_type == "slimer":
+                for i in range(3):
+                    offset = (
+                        x + int(math.sin(i * 4 + shot.x) * radius),
+                        y + int(math.cos(i * 4) * radius),
+                    )
+                    pg.draw.circle(screen, color, offset, max(2, radius // 2))
 
 
 PAINT = {

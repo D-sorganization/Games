@@ -1,0 +1,101 @@
+"""Camera-space coordinates and finite wall cover for Force Field."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+import numpy as np
+import pygame as pg
+
+from .constants import SCREEN_HEIGHT as HEIGHT
+from .constants import SCREEN_WIDTH as WIDTH
+
+if TYPE_CHECKING:
+    from .player import Player
+
+
+class Projection(NamedTuple):
+    depth: float
+    x: int
+    unit: float
+
+
+def project(p: Player, x: float, y: float, half: float) -> Projection | None:
+    """Project onto the renderer's equiangular rays using forward depth for scale."""
+    if half <= 0:
+        raise ValueError("Expected a positive half field of view")
+    dx, dy = x - p.x, y - p.y
+    depth = dx * math.cos(p.angle) + dy * math.sin(p.angle)
+    if depth <= 0:
+        return None
+    angle = math.remainder(math.atan2(dy, dx) - p.angle, math.tau)
+    center = round(WIDTH * 0.5 * (1 + angle / half))
+    return Projection(depth, center, HEIGHT * (2 if p.zoomed else 1) / max(0.05, depth))
+
+
+class Visibility:
+    """Only opaque world pixels occlude later draws. UI never writes depth."""
+
+    def __init__(self) -> None:
+        self.depth = np.full((WIDTH, HEIGHT), np.inf, dtype=np.float32)
+
+    def walls(
+        self,
+        distances: np.ndarray[Any, Any],
+        heights: np.ndarray[Any, Any],
+        horizon: int,
+    ) -> None:
+        # Repeat the nearest wall sample exactly as the horizontal upscale does.
+        rays = np.arange(WIDTH) * len(distances) // WIDTH
+        tops = np.ceil(horizon - heights[rays] / 2).astype(int)
+        self.depth.fill(np.inf)
+        # The ground behind the wall is also hidden.
+        np.copyto(
+            self.depth, distances[rays, None], where=np.arange(HEIGHT) >= tops[:, None]
+        )
+
+    def region(self, rect: pg.Rect) -> np.ndarray[Any, Any]:
+        return self.depth[rect.left : rect.right, rect.top : rect.bottom]
+
+    def visible(self, bounds: pg.Rect, depth: float) -> bool:
+        rect = bounds.clip((0, 0, WIDTH, HEIGHT))
+        return bool(rect and np.any(self.region(rect) >= depth))
+
+    def actor(
+        self, screen: pg.Surface, sprite: pg.Surface, bounds: pg.Rect, depth: float
+    ) -> None:
+        """Clip a freshly rendered actor without modifying its source atlas."""
+        rect = bounds.clip(screen.get_rect())
+        if not rect:
+            return
+        area = rect.move(-bounds.x, -bounds.y)
+        region = self.region(rect)
+        alpha = pg.surfarray.pixels_alpha(sprite.subsurface(area))
+        alpha[region < depth] = 0
+        region[alpha >= 160] = depth
+        del alpha
+        screen.blit(sprite, rect, area)
+
+    @contextmanager
+    def overlay(
+        self, screen: pg.Surface, depth: float, bounds: pg.Rect
+    ) -> Iterator[None]:
+        """Preserve nearer pixels across multi-pass effects and additive blends."""
+        rect = screen.get_clip().clip(bounds)
+        previous = screen.get_clip()
+        hidden = self.region(rect) + 0.001 < depth
+        surface = screen.subsurface(rect) if rect and np.any(hidden) else None
+        if surface is not None:
+            saved = pg.surfarray.pixels2d(surface).copy()
+        screen.set_clip(rect)
+        try:
+            yield
+        finally:
+            screen.set_clip(previous)
+            if surface is not None:
+                pixels = pg.surfarray.pixels2d(surface)
+                np.copyto(pixels, saved, where=hidden)
+                del pixels
