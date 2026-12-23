@@ -8,6 +8,7 @@ import pygame
 from games.shared.constants import PLAYER_ROT_SPEED, GameState
 
 from . import constants as C  # noqa: N812
+from . import crew
 from .camera import PAUSE_VIEW
 from .input_manager import TOOL_KEYS
 from .projectile import Projectile
@@ -169,6 +170,8 @@ class GameInputHandler:
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == 6 and not self.game.paused:
                     self.game.sector.warp(self.game)
+                if event.button == 9 and not self.game.cheat_mode_active:
+                    self.game.sector.squad.switch(self.game)
                 if event.button == 7:
                     self._toggle_pause()
                 elif event.button == 0 and not self.game.paused:
@@ -275,7 +278,17 @@ class GameInputHandler:
             if pressed("weapon_minigun" if name == "minigun" else name):
                 self.game.switch_weapon_with_message(name)
                 return
-        if pressed("jump"):
+        if pressed("swap"):
+            self.game.sector.squad.switch(self.game)
+        elif (
+            getattr(pygame, "K_F1", 999999999)
+            <= event.key
+            <= getattr(pygame, "K_F5", -1)
+        ):
+            self.game.sector.squad.switch(
+                self.game, crew.NAMES[event.key - pygame.K_F1]
+            )
+        elif pressed("jump"):
             self.player.jump()
         elif pressed("next_weapon"):
             self._cycle_weapon(-1)

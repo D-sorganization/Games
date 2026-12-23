@@ -14,6 +14,7 @@ from .input_manager import TOOL_KEYS
 if TYPE_CHECKING:
     from .game import Game
 
+MODE = pg.Rect(910, 600, 210, 70)
 DETAILS = {
     "hive": "Fire a seeking bee. Right-click to lob a swarm.",
     "boozer": "Left releases gas. Right strikes a match inside the field.",
@@ -60,6 +61,9 @@ def toggle(game: Game, index: int) -> None:
 
 
 def keyboard(game: Game, key: int) -> bool:
+    if key == pg.K_s:
+        game.squad_mode = not game.squad_mode
+        return True
     if key == pg.K_c:
         game.hero = crew.NAMES[(crew.NAMES.index(game.hero) + 1) % len(crew.NAMES)]
         return True
@@ -87,6 +91,8 @@ def keyboard(game: Game, key: int) -> bool:
 
 
 def pointer(game: Game, pos: tuple[int, int]) -> bool:
+    if MODE.collidepoint(pos):
+        return keyboard(game, pg.K_s)
     if crew.choose(game, pos):
         return True
     if camera.SETUP_VIEW.collidepoint(pos):
@@ -187,4 +193,22 @@ def draw(game: Game) -> None:
     label(
         screen, "ENTER    /    Deploy", (ready.centerx - 105, ready.y + 21), (34, DARK)
     )
+    squad = game.squad_mode
+    pg.draw.rect(screen, "#13404c" if squad else DARK, MODE, border_radius=6)
+    pg.draw.rect(
+        screen,
+        AMBER if MODE.collidepoint(pointer_pos) else ICE,
+        MODE,
+        2,
+        border_radius=6,
+    )
+    label(screen, "SQUAD   /   5" if squad else "SOLO   /   1", (926, 612), (30, WHITE))
+    label(screen, "S  or  LB    Switch mode", (926, 644), (20, ICE))
+    if squad:
+        label(
+            screen,
+            "Shared health and gear    /    F1 - F5   Take point",
+            (808, 683),
+            (18, ICE),
+        )
     pg.display.flip()
