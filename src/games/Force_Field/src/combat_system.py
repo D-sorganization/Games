@@ -63,6 +63,10 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         weapon_name = self.player.current_weapon
         weapon_data = C.WEAPONS[weapon_name]
 
+        if not is_secondary and weapon_name not in ("boozer", "blower", "polesaw"):
+            from .targeting import align
+
+            align(self.game)
         # Recoil Effect
         if self.player.zoomed:
             recoil_amount = 0.5
