@@ -141,7 +141,7 @@ def render_map_select(renderer: UIRenderer, game: Game) -> None:
     renderer.start_button.draw(renderer.screen, renderer.retro_font)
 
     instructions = [
-        "WASD Move   Tab Sprint   Shift Dash   Mouse Look   Wheel Weapons",
+        "WASD Move   Shift Sprint   E Dash   Mouse Look   Wheel Weapons",
         "L/R Fire   R Reload   Z Zoom   F Bomb   Q Melee   Space Shield",
         "L   Load saved level",
     ]

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+import pygame
+
 from games.shared.input_manager_base import InputManagerBase
 from games.shared.input_profiles import FPS_INPUT_PROFILES
 
@@ -10,12 +12,25 @@ class InputManager(InputManagerBase):
     """Manages input bindings and state for Force Field."""
 
     DEFAULT_BINDINGS: ClassVar[dict[str, int]] = {
-        **FPS_INPUT_PROFILES["force_field"],
+        **{
+            k: v
+            for k, v in FPS_INPUT_PROFILES["force_field"].items()
+            if k != "interact"
+        },
+        "dash": pygame.K_e,
+        "sprint": pygame.K_LSHIFT,
+        "next_weapon": pygame.K_TAB,
+        "shoot_alt": pygame.K_LALT,
+        "melee": pygame.K_q,
+        "map": pygame.K_m,
+        "bfg": pygame.K_8,
+        "flamethrower": pygame.K_9,
+        "pulse": pygame.K_0,
+        "freezer": pygame.K_MINUS,
     }
 
     def is_action_pressed(self, action: str) -> bool:
         """SDL maps extended key codes such as arrows beyond len(keys)."""
-        import pygame
 
         code = self.bindings.get(action)
         if not isinstance(code, int) or code < 0:
@@ -27,6 +42,17 @@ class InputManager(InputManagerBase):
 
     def __init__(self, config_file: str = "force_field_keys.json") -> None:
         super().__init__(config_file)
+        # Legacy saves predate several bindings. Prefer the saved movement keys.
+        seen: set[int] = set()
+        for action, key in self.bindings.items():
+            if not isinstance(key, int) or key < 0 or key in seen:
+                key = next(
+                    code
+                    for code in self.DEFAULT_BINDINGS.values()
+                    if code not in self.bindings.values()
+                )
+                self.bindings[action] = key
+            seen.add(key)
 
     def bind_key(self, action: str, key_code: int) -> None:
         """Swap conflicting actions, leaving each bound to a usable key."""

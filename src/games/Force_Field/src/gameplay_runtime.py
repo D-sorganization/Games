@@ -196,7 +196,7 @@ def handle_keyboard_movement(game: Game, keys: KeyState) -> None:
     forward = int(held("move_forward")) - int(held("move_backward"))
     right = int(held("strafe_right")) - int(held("strafe_left"))
     magnitude = math.hypot(forward, right)
-    if magnitude and not (player.shield_active or player.zoomed):
+    if magnitude:
         speed = _resolve_player_speed(game, player, keys) / magnitude
         game_map = _require_map(game)
         if forward:
@@ -336,7 +336,8 @@ def update_game(game: Game) -> None:
     player.set_shield(shield_active)
     game.particle_system.update()
     update_damage_texts(game)
-    handle_keyboard_movement(game, keys)
+    if not game.cheat_mode_active:
+        handle_keyboard_movement(game, keys)
     player.update()
     update_fog_of_war(game)
     game.entity_manager.update_bots(game_map, player, game)
@@ -404,7 +405,11 @@ def _resolve_player_speed(game: Game, player: Player, keys: KeyState) -> float:
     """Return the player's current movement speed based on sprint state."""
     sprint_key = keys[pygame.K_RSHIFT]
     is_sprinting = game.input_manager.is_action_pressed("sprint") or sprint_key
-    if is_sprinting and player.stamina > 0:
+    if (
+        is_sprinting
+        and player.stamina > 0
+        and not (player.shield_active or player.zoomed)
+    ):
         player.stamina -= 1
         player.stamina_recharge_delay = 60
         return C.PLAYER_SPRINT_SPEED * game.movement_speed_multiplier

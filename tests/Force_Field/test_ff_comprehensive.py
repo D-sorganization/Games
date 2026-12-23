@@ -144,11 +144,11 @@ class TestFFInputManager:
     def test_force_field_has_dash(self) -> None:
         """Force Field has a unique dash mechanic."""
         assert "dash" in InputManager.DEFAULT_BINDINGS
-        assert InputManager.DEFAULT_BINDINGS["dash"] == pygame.K_LSHIFT
+        assert InputManager.DEFAULT_BINDINGS["dash"] == pygame.K_e
 
-    def test_sprint_is_tab(self) -> None:
-        """Force Field uses TAB for sprint (dash took LSHIFT)."""
-        assert InputManager.DEFAULT_BINDINGS["sprint"] == pygame.K_TAB
+    def test_sprint_is_shift(self) -> None:
+        """Use the standard sprint modifier."""
+        assert InputManager.DEFAULT_BINDINGS["sprint"] == pygame.K_LSHIFT
 
     def test_shield_is_space(self) -> None:
         assert InputManager.DEFAULT_BINDINGS["shield"] == pygame.K_SPACE

@@ -66,22 +66,7 @@ class Player(PlayerBase):
         forward: bool = True,
         speed: float = C.PLAYER_SPEED,
     ) -> None:
-        """Move player forward or backward"""
-        if self.zoomed:
-            return
-        if self.shield_active:
-            return
-
-        current_speed = speed
-        if self.dash_active:
-            current_speed *= C.DASH_SPEED_MULT
-
-        dx = math.cos(self.angle) * current_speed * (1 if forward else -1)
-        dy = math.sin(self.angle) * current_speed * (1 if forward else -1)
-
-        from games.shared.utils import try_move_entity
-
-        try_move_entity(self, dx, dy, game_map, bots, radius=0.5)
+        self._travel(game_map, bots, self.angle, speed if forward else -speed)
 
     def strafe(
         self,
@@ -90,23 +75,33 @@ class Player(PlayerBase):
         right: bool = True,
         speed: float = C.PLAYER_SPEED,
     ) -> None:
-        """Strafe left or right"""
-        if self.zoomed:
-            return
-        if self.shield_active:
-            return
+        self._travel(
+            game_map, bots, self.angle + math.pi / 2, speed if right else -speed
+        )
 
-        current_speed = speed
-        if self.dash_active:
-            current_speed *= C.DASH_SPEED_MULT
-
-        angle = self.angle + math.pi / 2 * (1 if right else -1)
-        dx = math.cos(angle) * current_speed
-        dy = math.sin(angle) * current_speed
-
+    def _travel(
+        self, game_map: Map, bots: list[Bot], angle: float, speed: float
+    ) -> None:
+        """Overlaps cannot cage us. Dash passes mobs but still checks walls."""
         from games.shared.utils import try_move_entity
 
-        try_move_entity(self, dx, dy, game_map, bots, radius=0.5)
+        blockers = []
+        if self.dash_active:
+            speed *= C.DASH_SPEED_MULT
+        else:
+            if self.zoomed or self.shield_active:
+                speed *= 0.55
+            for bot in bots:
+                if not bot.alive or bot.enemy_type.startswith(
+                    ("pickup_", "health_", "ammo_", "bomb_")
+                ):
+                    continue
+                if (bot.x - self.x) ** 2 + (bot.y - self.y) ** 2 >= 0.25:
+                    blockers.append(bot)
+        steps = max(1, math.ceil(abs(speed) / 0.5))
+        dx, dy = math.cos(angle) * speed / steps, math.sin(angle) * speed / steps
+        for _ in range(steps):
+            try_move_entity(self, dx, dy, game_map, blockers, radius=0.5)
 
     def dash(self) -> None:
         """Attempt to perform a dash."""
