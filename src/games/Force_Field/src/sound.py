@@ -2,11 +2,38 @@
 
 from __future__ import annotations
 
+import pygame as pg
+
 from games.shared.sound_manager_base import SoundManagerBase
 
 
 class SoundManager(SoundManagerBase):
     """Manages sound effects and music for Force Field."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        if hasattr(pg.mixer, "set_reserved"):
+            pg.mixer.set_reserved(2)
+
+    def play_sound(self, name: str) -> None:
+        if not self.sound_enabled or name not in self.sounds:
+            return
+        if name not in (
+            "windup",
+            "enemy_shoot",
+            "bay_bee",
+            "wee_oh",
+        ) and not name.startswith("phrase_"):
+            super().play_sound(name)
+            return
+        if not hasattr(pg.mixer, "Channel") or not pg.mixer.get_init():
+            return
+        alert, voice = pg.mixer.Channel(0), pg.mixer.Channel(1)
+        if name in ("windup", "enemy_shoot"):
+            voice.stop()
+            alert.play(self.sounds[name], maxtime=240)
+        elif not (alert.get_busy() or voice.get_busy()):
+            voice.play(self.sounds[name])
 
     def get_game_name(self) -> str:
         """Return the game name for asset loading."""
@@ -34,6 +61,7 @@ class SoundManager(SoundManagerBase):
         "shoot_stormtrooper": "sci-fi-weapon-laser-shot-04-316416.mp3",
         "shoot_laser": "sci-fi-weapon-laser-shot-04-316416.mp3",
         "shoot_flamethrower": "shoot.wav",
+        "windup": "sci-fi-weapon-laser-shot-04-316416.mp3",
         "enemy_shoot": "enemy_shoot.wav",
         "ambient": "music_loop.wav",  # New spooky background
         "bomb": "bomb.wav",

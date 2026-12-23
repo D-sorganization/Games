@@ -121,7 +121,7 @@ SPREAD_ZOOM = 0.005
 ZOOM_FOV_MULT = 0.5  # 2x Zoom (Half FOV)
 
 # Secondary Fire
-SECONDARY_COOLDOWN = 600  # 10 seconds
+SECONDARY_COOLDOWN = 45  # 0.75 s, including a 36-tick field pulse
 SECONDARY_DAMAGE_MULT = 10.0  # Massively destructive
 LASER_DURATION = 30  # Longer show
 LASER_WIDTH = 40  # Huge beam

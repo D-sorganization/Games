@@ -227,6 +227,19 @@ class Bot(BotBehaviorMixin):
             self.mouth_open = not self.mouth_open
             self.mouth_timer = 0
 
+    @property
+    def cue_length(self) -> int:
+        return {"sniper": 24, "beast": 20, "minigunner": 4}.get(self.enemy_type, 12)
+
+    def winding_up(self, timer: int) -> bool:
+        return 0 < timer <= self.cue_length and not (
+            self.gel
+            or self.frozen
+            or self.pain_timer
+            or self.gust > 0.04
+            or self.enemy_type == "ball"
+        )
+
     def _try_attack(
         self,
         game_map: Map,

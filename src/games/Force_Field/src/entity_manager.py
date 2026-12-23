@@ -61,7 +61,14 @@ class EntityManager:
 
         for bot in self.bots:
             nearby_bots = self.get_nearby_bots(bot.x, bot.y)
+            previous = bot.attack_timer
             projectile = bot.update(game_map, player, nearby_bots)
+            if (
+                bot.attack_timer != previous
+                and bot.attack_timer == bot.cue_length
+                and bot.has_line_of_sight(game_map, player)
+            ):
+                game.sound_manager.play_sound("windup")
             if projectile:
                 new_projectiles.append(projectile)
                 game.sound_manager.play_sound("enemy_shoot")

@@ -55,16 +55,16 @@ def draw(game: Game) -> None:
     runner, sway = crew.actor(game)
     pose = rig.select(p)
     fx, fy = rig.mount(game.hero, pose, p.current_weapon).foot
-    x = WIDTH // 2 - 165 + sway - fx
+    x = WIDTH // 2 - 252 + sway - fx
     y = HEIGHT - 3 - round(p.elevation * 147)
     y -= fy
+    if p.shield_active:
+        motion.bubble(game, x, y, runner.get_height())
     if pose == "shield":
         shoulder(game, x, y)
     game.screen.blit(runner, runner.get_rect(midbottom=(x, y)))
     if p.alive and pose != "shield":
         shoulder(game, x, y)
-    if p.shield_active:
-        motion.bubble(game, x, y, runner.get_height())
 
 
 def button(game: Game, bounds: pg.Rect) -> None:

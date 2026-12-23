@@ -52,7 +52,7 @@ def render(game: Game, view: str, name: str) -> pg.Surface:
         if name in ACTIONS and rig.select(p) != name:
             raise ValueError(name)
         camera.draw(game)
-        rect = pg.Rect(255, 186, 635, 534)
+        rect = pg.Rect(168, 186, 635, 534)
     return game.screen.subsurface(rect)
 
 

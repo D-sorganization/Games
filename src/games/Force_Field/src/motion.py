@@ -49,6 +49,9 @@ def recoil(weapon: str, timer: int) -> float:
 def kick(p: Player) -> float:
     if p.last_fired != p.current_weapon:
         return 0
+    # Hold only the view-model spring at peak impulse for three impact ticks.
+    if getattr(p, "impact_ticks", 0) in (9, 8, 7):
+        return IMPULSE[p.current_weapon]
     return recoil(p.current_weapon, p.shoot_timer if not p.alt_shot else p.alt_shot)
 
 

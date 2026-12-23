@@ -59,13 +59,13 @@ class GameRenderer:
         game.combat_system.gas.draw(scene)
         for burst in game.particle_system.blasts:
             burst.draw(scene)
+        from .motion import field
+
+        field(game)
         if scene is not game:
             camera.draw(game)
         else:
             breach_ui.viewmodel(game)
-        from .motion import field
-
-        field(game)
         self._render_hud_layer(game)
         game.sector.overlay(game)
         crew.badge(game)

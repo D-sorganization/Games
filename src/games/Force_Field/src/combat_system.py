@@ -58,6 +58,22 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         "rocket": 5.0,
     }
 
+    UNSHIELDED = ("slimer", "blower", "polesaw")
+
+    def secondary_blocker(self) -> str:
+        """Shared read-only detonation prerequisites for the trigger and visor."""
+        name = self.player.current_weapon
+        if name == "c4" and not any(
+            c.alive and c.weapon_type == "c4"
+            for c in self.game.entity_manager.projectiles
+        ):
+            return "Plant a charge first"
+        if name == "boozer" and not self.gas.clouds:
+            return "Release a cloud first"
+        if name not in self.UNSHIELDED and not self.player.can_arm_field():
+            return "Field recharging"
+        return ""
+
     def fire_weapon(self, is_secondary: bool = False) -> None:
         """Handle weapon firing via data-driven dispatch."""
         weapon_name = self.player.current_weapon
@@ -67,6 +83,12 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             from .targeting import align
 
             align(self.game)
+        if is_secondary and weapon_name not in self.UNSHIELDED:
+            reason = self.secondary_blocker()
+            if reason or not self.player.arm_field():
+                self.player.secondary_cooldown = 0
+                self.game.add_message(reason or "Field recharging", C.YELLOW)
+                return
         self.player.last_fired = weapon_name
         self.player.alt_shot = int(weapon_data["cooldown"]) if is_secondary else 0
         # Recoil Effect
@@ -76,22 +98,6 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             recoil_amount = self._RECOIL.get(weapon_name, 2.0)
         self.player.pitch += recoil_amount
 
-        if is_secondary and weapon_name not in ("slimer", "blower", "polesaw"):
-            if weapon_name == "c4" and not any(
-                c.alive and c.weapon_type == "c4"
-                for c in self.game.entity_manager.projectiles
-            ):
-                self.game.add_message("Plant a charge first", C.YELLOW)
-                self.player.secondary_cooldown = 0
-                return
-            if weapon_name == "boozer" and not self.gas.clouds:
-                self.game.add_message("Release a cloud first", C.YELLOW)
-                self.player.secondary_cooldown = 0
-                return
-            if not self.player.arm_field():
-                self.player.secondary_cooldown = 0
-                self.game.add_message("Field recharging", C.YELLOW)
-                return
         if self._use_tool(weapon_name, is_secondary):
             return
         # Sound
@@ -357,7 +363,11 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             angle_diff = abs(angle - aim_angle)
             if angle_diff > math.pi:
                 angle_diff = 2 * math.pi - angle_diff
-            if angle_diff < 0.15 and distance < closest_dist:
+            if (
+                angle_diff < 0.15
+                and distance < closest_dist
+                and bot.has_line_of_sight(self.game.game_map, self.player)
+            ):
                 closest_bot = bot
                 closest_dist = distance
                 is_headshot = angle_diff < C.HEADSHOT_THRESHOLD
@@ -479,6 +489,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         final_damage = self._compute_final_damage(
             bot, distance, weapon_range, base_damage
         )
+        self.player.impact_ticks = 9
         bot.take_damage(final_damage, is_headshot=is_headshot)
 
         if self.game.show_damage:

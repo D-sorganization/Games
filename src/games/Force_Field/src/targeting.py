@@ -50,6 +50,20 @@ def align(game: Game) -> None:
 
 
 def reticle(game: Game, scene: Game) -> None:
+    if game.paused:
+        return
+    if game.player.impact_ticks:
+        x, y = game.screen.get_rect().center
+        r = 8 + game.player.impact_ticks
+        for i in (-1, 1):
+            for j in (-1, 1):
+                pg.draw.line(
+                    game.screen,
+                    "#ffbc62",
+                    (x + i * r, y + j * r),
+                    (x + i * (r + 7), y + j * (r + 7)),
+                    3,
+                )
     target = acquire(game)
     if not target or game.paused:
         return
