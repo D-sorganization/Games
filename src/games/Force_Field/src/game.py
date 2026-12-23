@@ -98,7 +98,17 @@ class Game(FPSGameBase):
         self.william_kit = list(game_session.SIGNATURE)
         self.loadout: list[str] = [
             name
-            for name in ("rifle", "slimer", "c4", "blower", "polesaw", "boozer", "hive")
+            for name in (
+                "rifle",
+                "slimer",
+                "c4",
+                "blower",
+                "polesaw",
+                "boozer",
+                "hive",
+                "lightning",
+                "bands",
+            )
             if name in C.WEAPONS
         ]
         self.pause_row = 0

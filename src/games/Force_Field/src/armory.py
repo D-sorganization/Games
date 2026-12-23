@@ -38,6 +38,8 @@ MOUNTS = {
             "hive",
             "snot",
             "diaper",
+            "lightning",
+            "bands",
         )
     )
 }
@@ -52,10 +54,13 @@ def receiver(name: str, width: int) -> pg.Surface:
             rig.cutout(rig.load(name)), (width, round(width * 2 / 3))
         )
     index = MOUNTS[name]
-    if name in ("snot", "diaper"):
-        sheet = rig.load("nursery")
+    if name in ("snot", "diaper", "lightning", "bands"):
+        source = "nursery" if name in ("snot", "diaper") else "storm"
+        sheet = rig.load(source)
         w, h = sheet.get_width(), sheet.get_height() // 2
-        item = rig.region("nursery", pg.Rect(0, h * int(name == "diaper"), w, h))
+        item = rig.region(
+            source, pg.Rect(0, h * int(name in ("diaper", "bands")), w, h)
+        )
         return pg.transform.smoothscale(item, (width, round(width * 2 / 3)))
     source = "rails" if index < 9 else "gear"
     col = index % 3
@@ -70,6 +75,8 @@ def receiver(name: str, width: int) -> pg.Surface:
 
 @lru_cache(maxsize=len(NAMES))
 def sleeve(hero: str) -> pg.Surface:
+    if hero == "Jasper":
+        return pg.transform.smoothscale(rig.load("jasper_arm"), (246, 363))
     family = ("Claire", "Opa", "Oma", "Ezri")
     source, index = (
         ("family_sleeves", family.index(hero))

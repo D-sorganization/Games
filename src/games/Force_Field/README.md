@@ -52,6 +52,11 @@ a wall or enemy. The launch raises the field and requires shield energy.
 
 ## Default controls
 
+In Controls, click the first-person FOV slider, press [ or ], or cycle with LB.
+Choose 45° for a tighter view or up to 105° for wider vision. The default is 60°.
+The shoulder camera stays at 60°. Aim higher to arc Slimer gel, snot or diapers over cover.
+Aim down for a short lob.
+
 | Action | Input |
 | --- | --- |
 | Move and aim | WASD and mouse, or arrows to look |
@@ -87,6 +92,8 @@ and regroup after a warp. They never block a shot or take damage.
 | B | Boozer | Release a lingering toxic cloud | Strike a match to ignite the gas |
 | N | Snot Rocket | Soak a group and pin it for six seconds | Fire three rockets in a fan |
 | P | Diaper Cannon | Lob a diaper that releases a toxic spell on impact | Ignite your diaper clouds inside the field |
+| L | Lightning Bottle | Zap one target | Call a shielded lightning storm within six metres of impact |
+| Y | Band Crank | Snap a rubber band | Fan out nine bands at once |
 
 Gas hurts you too. Escape it or ignite it. The match and C4 detonator raise
 your field automatically. If it needs to recharge, the charge or gas stays put.

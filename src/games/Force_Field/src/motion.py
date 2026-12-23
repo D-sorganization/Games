@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     from .player import Player
 
 IMPULSE = {
+    "lightning": 14,
+    "bands": 6,
     "pistol": 8,
     "rifle": 10,
     "shotgun": 26,
@@ -58,6 +60,9 @@ def kick(p: Player) -> float:
 
 
 def discharge(game: Game, x: int, y: int, scale: float) -> None:
+    from .storm import draw as draw_bolts
+
+    draw_bolts(game, (x, y))
     p = game.player
     name = p.current_weapon
     amount = kick(p) / IMPULSE[name]

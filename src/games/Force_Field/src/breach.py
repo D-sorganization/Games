@@ -165,8 +165,15 @@ class Breach(Raycaster):
         self._update_map_cache_if_needed()
         self.update_cache()
         self.horizon = HEIGHT // 2 + int(player.pitch + offset)
-        self.zoom = 2 if player.zoomed else 1
-        self.half = self.config.HALF_FOV / self.zoom
+        degrees = 60 if game.third_person else game.input_manager.fov
+        fov = math.radians(degrees)
+        if self.config.FOV != fov:
+            from dataclasses import replace
+
+            self.config = replace(self.config, FOV=fov, HALF_FOV=fov / 2)
+            self._update_ray_angles()
+        self.half = self.config.HALF_FOV / (2 if player.zoomed else 1)
+        self.zoom = visibility.magnification(self.half)
         if getattr(self, "sector_number", 0) != game.level:
             self.sky, panel, deck = environment(game.level)
             self.wall_bank, self.deck_bank = materials(panel, deck)

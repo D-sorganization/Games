@@ -26,7 +26,9 @@ GUIDE = (
     "pause",
 )
 MOVE = ("move_forward", "move_backward", "strafe_left", "strafe_right")
-ROWS = 15
+ROWS = 16
+FOV = pg.Rect(78, 591, 645, 46)
+TRACK = FOV.inflate(-392, -41)
 PICKUP = pg.Rect(757, 591, 444, 46)
 SETUP = pg.Rect(160, 600, 210, 70)
 TOOLS = ("Space / X    Quick setup", "R    Reset", "Esc / B    Back")
@@ -41,7 +43,7 @@ def tool(i: int) -> pg.Rect:
 
 
 def row(i: int) -> pg.Rect:
-    return pg.Rect(78 + i // ROWS * 380, 81 + i % ROWS * 34, 363, 31)
+    return pg.Rect(78 + i // ROWS * 380, 78 + i % ROWS * 31, 363, 29)
 
 
 def launch(game: Any) -> None:
@@ -126,7 +128,24 @@ def draw(game: Any, screen: pg.Surface) -> None:
     if game.binding_action:
         action = game.binding_action.replace("_", " ").upper()
         hint = f"{TABS[index]}    Press {action}    Esc / D-pad down to stop"
-    label(screen, hint, (82, 606), (22, AMBER))
+        label(screen, hint, (82, 606), (22, AMBER))
+    else:
+        fov = game.input_manager.fov
+        pg.draw.rect(screen, "#183750", FOV, border_radius=6)
+        label(screen, f"First-person FOV   {fov}°", (91, 599), (22, WHITE))
+        label(
+            screen,
+            "Session only" if getattr(game, "fov_unsaved", False) else "[  ]   /   LB",
+            (91, 619),
+            (17, AMBER),
+        )
+        line = TRACK
+        pg.draw.rect(screen, "#456679", line)
+        x = line.x + round((fov - 45) * line.width / 60)
+        pg.draw.line(screen, ICE, (line.x, line.center[1]), (x, line.center[1]), 4)
+        pg.draw.circle(screen, WHITE, (x, line.center[1]), 8)
+        label(screen, "Wide   105°", (557, 606), (22, ICE))
+        label(screen, hint, (86, 577), (16, AMBER))
     if not game.binding_action:
         manager = game.input_manager
         mode = manager.PICKUPS[manager.pickup_mode]
@@ -185,6 +204,24 @@ def handle(game: Any) -> None:
             return
         if game.binding_action:
             capture(game, event)
+            continue
+        manager = game.input_manager
+        if event.type == pg.KEYDOWN and event.key in (ord("["), ord("]")):
+            step = 5 if event.key == ord("]") else -5
+            angle = max(45, min(105, manager.fov + step))
+        elif event.type == pg.JOYBUTTONDOWN and event.button == 4:
+            angle = manager.fov + 5 if manager.fov < 105 else 45
+        elif (
+            (event.type == pg.MOUSEBUTTONDOWN and getattr(event, "button", 1) == 1)
+            or (event.type == pg.MOUSEMOTION and getattr(event, "buttons", (0,))[0])
+        ) and FOV.collidepoint(event.pos):
+            fraction = (event.pos[0] - TRACK.center[0]) / TRACK.width
+            angle = max(45, min(105, 75 + 5 * round(fraction * 12)))
+        else:
+            angle = None
+        if angle is not None:
+            if manager.fov != angle:
+                game.fov_unsaved = not manager.set_fov(angle)
             continue
         if (
             (event.type == pg.KEYDOWN and event.key == ord("p"))

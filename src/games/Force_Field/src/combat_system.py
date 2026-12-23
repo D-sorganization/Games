@@ -59,7 +59,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         "rocket": 5.0,
     }
 
-    UNSHIELDED = ("snot", "slimer", "blower", "polesaw")
+    UNSHIELDED = ("bands", "snot", "slimer", "blower", "polesaw")
 
     def secondary_blocker(self) -> str:
         """Shared read-only detonation prerequisites for the trigger and visor."""
@@ -85,7 +85,11 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         if not is_secondary and weapon_name not in ("boozer", "blower", "polesaw"):
             from .targeting import align
 
-            align(self.game)
+            if (
+                weapon_name not in ("slimer", "diaper", "snot")
+                or abs(self.player.pitch) < 25
+            ):
+                align(self.game)
         if is_secondary and weapon_name not in self.UNSHIELDED:
             reason = self.secondary_blocker()
             if reason or not self.player.arm_field():
@@ -115,7 +119,31 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name == "diaper" and secondary:
+        if name == "lightning":
+            from .storm import strike
+
+            target, _, _ = self._find_closest_bot(
+                self.player.angle, C.WEAPONS[name]["range"]
+            )
+            strike(self.game, target, secondary)
+        elif name == "bands":
+            self.game.sound_manager.play_sound("shoot_bands")
+            data = C.WEAPONS[name]
+            for i in (range(-4, 5) if secondary else range(1)):
+                self._launch(
+                    Projectile(
+                        self.player.x,
+                        self.player.y,
+                        self.player.angle + i * 0.056,
+                        data["damage"],
+                        data["projectile_speed"],
+                        True,
+                        ((255, 82, 55), (85, 255, 149), (255, 206, 47))[i % 3],
+                        0.21,
+                        "bands",
+                    )
+                )
+        elif name == "diaper" and secondary:
             self.gas.ignite(self.game)
         elif name in ("snot", "diaper"):
             self.launch_payload(self.player, self.game.hero, secondary)
@@ -157,8 +185,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 name,
             )
             shot.shooter = shooter
-            if name == "diaper":
-                shot.vz, shot.gravity = 0.065, 0.006
+            shot.lob(actor)
             self.game.entity_manager.add_projectile(shot)
 
     def hazard_hit(self, bot: Bot, damage: int, shooter: str = "") -> None:
@@ -239,6 +266,8 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.3,
             weapon_type=weapon_name,
         )
+        if weapon_name == "slimer":
+            p.lob(self.player)
         self._launch(p)
 
     def _fire_spread(self, weapon_data: dict, weapon_name: str) -> None:

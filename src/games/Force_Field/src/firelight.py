@@ -132,6 +132,14 @@ def draw(cast: Breach, game: Game) -> None:
 
                 hive.draw(screen, shot, (x, y), radius, p.angle)
                 continue
+            if shot.weapon_type == "bands":
+                loop = pg.Rect(0, 0, radius * 4, radius * 2)
+                loop.center = x, y
+                pg.draw.ellipse(screen, "#501d23", loop, max(2, radius // 2))
+                pg.draw.ellipse(screen, color, loop, max(1, radius // 3))
+                if end:
+                    pg.draw.aaline(screen, color, end[:2], (x, y))
+                continue
             if shot.weapon_type == "c4":
                 from .armory import receiver
 
@@ -165,6 +173,8 @@ def draw(cast: Breach, game: Game) -> None:
 
 
 PAINT = {
+    "lightning": (85, 183, 255),
+    "bands": (255, 184, 43),
     "snot": (139, 255, 44),
     "diaper": (205, 86, 255),
     "freezer": (80, 220, 255),

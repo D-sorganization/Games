@@ -24,6 +24,11 @@ class Projection(NamedTuple):
     unit: float
 
 
+def magnification(half: float) -> float:
+    """Use one pixel scale for the deck, cover, actors and tracers."""
+    return math.pi / 6 / half
+
+
 def project(p: Player, x: float, y: float, half: float) -> Projection | None:
     """Project onto the renderer's equiangular rays using forward depth for scale."""
     if half <= 0:
@@ -34,7 +39,7 @@ def project(p: Player, x: float, y: float, half: float) -> Projection | None:
         return None
     angle = math.remainder(math.atan2(dy, dx) - p.angle, math.tau)
     center = round(WIDTH * 0.5 * (1 + angle / half))
-    return Projection(depth, center, HEIGHT * (2 if p.zoomed else 1) / max(0.05, depth))
+    return Projection(depth, center, HEIGHT * magnification(half) / max(0.05, depth))
 
 
 class Visibility:

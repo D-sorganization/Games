@@ -304,5 +304,32 @@
         "fire_mode": "projectile",
         "projectile_speed": 0.32,
         "projectile_color": [204, 95, 255]
+    },
+    "lightning": {
+        "name": "Lightning Bottle",
+        "projectile_color": [85, 183, 255],
+        "damage": 92,
+        "range": 19,
+        "ammo": 80,
+        "cooldown": 14,
+        "clip_size": 12,
+        "reload_time": 74,
+        "automatic": true,
+        "key": "L",
+        "fire_mode": "hitscan"
+    },
+    "bands": {
+        "name": "Band Crank",
+        "projectile_color": [255, 184, 43],
+        "damage": 22,
+        "range": 22,
+        "ammo": 300,
+        "cooldown": 4,
+        "clip_size": 36,
+        "reload_time": 54,
+        "automatic": true,
+        "key": "Y",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.44
     }
 }

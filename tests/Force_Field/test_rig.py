@@ -23,7 +23,7 @@ from games.Force_Field.src.player import Player
 pg.init()
 pg.display.set_mode((1,1))
 from games.Force_Field.src.armory import sleeve, support
-assert rig.validate()==10*10*19
+assert rig.validate()==10*10*21
 assert "Jasper" not in rig.SEPARATE_READY
 assert len({pg.image.tobytes(sleeve(n),"RGBA") for n in rig.HEIGHTS})==10
 for name in rig.HEIGHTS:

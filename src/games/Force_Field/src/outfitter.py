@@ -19,11 +19,13 @@ COMMAND = pg.Rect(182, 376, 328, 32)
 ASSIST = pg.Rect(182, 329, 328, 43)
 MODE = pg.Rect(910, 600, 210, 70)
 DETAILS = {
+    "lightning": "Fire a bolt. Alt calls a local storm.",
+    "bands": "Hold for rapid fire. Alt fans nine bands.",
     "snot": "Pin a group. Alt fires a three-way spray.",
     "diaper": "Lob toxic diapers. Alt ignites their clouds.",
     "hive": "Fire a seeking bee. Right-click to lob a swarm.",
     "boozer": "Left releases gas. Right strikes a match inside the field.",
-    "slimer": "Root targets in gel. Ignite with fire or gunshots.",
+    "slimer": "Aim up to lob gel. Alt ignites it.",
     "c4": "Stick a charge. Right-click to detonate all.",
     "blower": "Scatter a pack. Right-click to kick back.",
     "polesaw": "Cut at reach. Right-click for a wide sweep.",

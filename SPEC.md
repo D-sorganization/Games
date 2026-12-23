@@ -194,7 +194,7 @@ While paused, select a ranked row or press F1–F10 to transfer control without 
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The briefing offers ten playable characters with individual portraits and animated shoulder view.
-Each character has a matching first-person arm. All nineteen weapons have shoulder models. Dieter’s cats roam independently.
+Each character has a matching first-person arm. All twenty-one weapons have shoulder models. Dieter’s cats roam independently.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and
 Right adjust mouse sensitivity. The launcher works from a source checkout.
