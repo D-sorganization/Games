@@ -69,7 +69,12 @@ def title(game: Game) -> None:
         label(screen, name, (80, rect.y + 14), (34, color))
         hint = "ENHANCED" if index == 0 else "ORIGINAL"
         label(screen, hint, (268, rect.y + 21), (18, color))
-    label(screen, "ENTER   Deploy     /     ESC   Exit", (60, 517), (22, WHITE))
+    label(
+        screen,
+        "ENTER   Briefing + loadout     /     ESC   Exit",
+        (60, 517),
+        (22, WHITE),
+    )
     pg.display.flip()
 
 

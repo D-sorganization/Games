@@ -9,7 +9,7 @@ import pygame
 
 from games.shared.constants import DIFFICULTIES, MAP_SIZES, GameState
 
-from . import breach_ui
+from . import breach_ui, outfitter
 from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
@@ -36,7 +36,12 @@ def menu_events() -> Iterator[pygame.event.Event]:
     for event in pygame.event.get():
         key = None
         if event.type == pygame.JOYBUTTONDOWN:
-            key = {0: pygame.K_RETURN, 1: pygame.K_ESCAPE}.get(event.button)
+            key = {
+                0: pygame.K_RETURN,
+                1: pygame.K_ESCAPE,
+                2: pygame.K_SPACE,
+                3: pygame.K_TAB,
+            }.get(event.button)
         elif event.type == getattr(pygame, "JOYHATMOTION", None):
             key = {
                 (0, 1): pygame.K_UP,
@@ -96,6 +101,8 @@ def handle_map_select_events(game: Game) -> None:
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
+            if outfitter.keyboard(game, event.key):
+                continue
             if event.key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
             elif event.key == pygame.K_l:
@@ -114,10 +121,19 @@ def handle_map_select_events(game: Game) -> None:
             if game.ui_renderer.is_start_button_clicked(event.pos):
                 _start_selected_game(game)
                 return
-            row = _map_select_row(event.pos[1])
-            if row is not None and abs(event.pos[0] - C.SCREEN_WIDTH // 2) < 250:
-                game.setup_row = row
-                _adjust_option(game, row, -1 if event.button == 3 else 1)
+            if event.button == 1 and outfitter.pointer(game, event.pos):
+                continue
+            for row in range(MAP_SELECT_ROWS):
+                rect = outfitter.setting(row)
+                if rect.collidepoint(event.pos):
+                    game.arsenal_index = None
+                    game.setup_row = row
+                    _adjust_option(
+                        game,
+                        row,
+                        -1 if event.button == 3 or event.pos[0] < rect.x + 211 else 1,
+                    )
+                    break
 
 
 def handle_level_complete_events(game: Game) -> None:

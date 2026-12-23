@@ -1,0 +1,168 @@
+"""Mission setup and weapon selection. Input shares the drawn hit boxes."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pygame as pg
+
+from . import constants as cfg
+from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label
+
+if TYPE_CHECKING:
+    from .game import Game
+
+DETAILS = {
+    "slimer": "Root targets in gel. Ignite with fire or gunshots.",
+    "c4": "Stick a charge. Right-click to detonate all.",
+    "blower": "Scatter a pack. Right-click to kick back.",
+    "polesaw": "Cut at reach. Right-click for a wide sweep.",
+    "pulse": "Lob a pulse into a tight cluster.",
+    "rocket": "Splash damage at range.",
+    "freezer": "Stop a pack in its tracks.",
+    "flamethrower": "Spray burning fuel at close range.",
+    "plasma": "Watch the heat gauge between volleys.",
+    "minigun": "Hold fire to spin up the barrel.",
+    "shotgun": "Close-range spread. Two shots per reload.",
+    "laser": "Punch a beam down a long corridor.",
+    "pistol": "Always packed as your backup.",
+    "rifle": "Steady automatic fire at medium range.",
+    "bfg": "High damage for heavy targets.",
+}
+
+
+def left() -> int:
+    return cfg.SCREEN_WIDTH // 2 - 480
+
+
+def slot(index: int) -> pg.Rect:
+    if not 0 <= index < len(cfg.WEAPONS):
+        raise ValueError("Invalid weapon slot")
+    return pg.Rect(left() + 398 + index % 3 * 184, 155 + index // 3 * 48, 177, 42)
+
+
+def setting(row: int) -> pg.Rect:
+    return pg.Rect(left() + 22, 125 + row * 50, 328, 44)
+
+
+def toggle(game: Game, index: int) -> None:
+    name = list(cfg.WEAPONS)[index]
+    if name == "pistol":
+        return
+    if name in game.loadout:
+        game.loadout.remove(name)
+    else:
+        game.loadout.append(name)
+
+
+def keyboard(game: Game, key: int) -> bool:
+    index = getattr(game, "arsenal_index", None)
+    if key == pg.K_TAB:
+        game.arsenal_index = 0 if index is None else None
+        return True
+    if not isinstance(index, int):
+        return False
+    moves = {pg.K_LEFT: -1, pg.K_RIGHT: 1, pg.K_UP: -3, pg.K_DOWN: 3}
+    if key in moves:
+        game.arsenal_index = (index + moves[key]) % len(cfg.WEAPONS)
+    elif key == pg.K_SPACE:
+        toggle(game, index)
+    elif key == pg.K_ESCAPE:
+        game.arsenal_index = None
+    else:
+        return False
+    return True
+
+
+def pointer(game: Game, pos: tuple[int, int]) -> bool:
+    for index in range(len(cfg.WEAPONS)):
+        if slot(index).collidepoint(pos):
+            game.arsenal_index = index
+            toggle(game, index)
+            return True
+    return False
+
+
+def draw(game: Game) -> None:
+    screen = game.screen
+    backdrop(screen)
+    x = left()
+    pg.draw.rect(screen, DARK, (x, 28, 960, 435), border_radius=12)
+    mode = "BREACH" if game.enhanced else "CLASSIC"
+    label(
+        screen,
+        f"{mode}    /    SECTOR  {game.selected_start_level:02}",
+        (x + 22, 46),
+        (22, ICE),
+    )
+    label(screen, "Mission briefing", (x + 20, 74), (49, WHITE))
+    options = [
+        ("Arena size", game.selected_map_size),
+        ("Difficulty", game.selected_difficulty),
+        ("Starting sector", game.selected_start_level),
+        ("Lives", game.selected_lives),
+    ]
+    pointer_pos = pg.mouse.get_pos()
+    for i, (name, value) in enumerate(options):
+        rect = setting(i)
+        focused = game.arsenal_index is None and i == game.setup_row
+        hot = focused or rect.collidepoint(pointer_pos)
+        pg.draw.rect(screen, "#1c4456" if hot else "#102437", rect, border_radius=5)
+        label(screen, name, (rect.x + 13, rect.y + 12), (25, WHITE))
+        label(screen, f"<   {value}   >", (rect.x + 186, rect.y + 13), (23, ICE))
+    label(screen, "Clear the maze. Hunt the guardian.", (x + 24, 344), (23, WHITE))
+    label(
+        screen,
+        "Reach the exit before you run out of lives.",
+        (x + 24, 369),
+        (21, WHITE),
+    )
+    label(
+        screen,
+        "L    Load sector   " + game.checkpoint_status,
+        (x + 24, 414),
+        (21, AMBER),
+    )
+    label(screen, "Loadout", (x + 398, 69), (48, WHITE))
+    count = len(game.loadout) + 1
+    label(screen, f"{count:02}  PACKED", (x + 820, 81), (21, ICE))
+    label(
+        screen,
+        "Tab   Switch panel      Space   Pack / remove",
+        (x + 400, 120),
+        (22, AMBER),
+    )
+    inspect = game.arsenal_index
+    for i, (name, item) in enumerate(cfg.WEAPONS.items()):
+        cell = slot(i)
+        if cell.collidepoint(pointer_pos):
+            inspect = i
+        packed = name == "pistol" or name in game.loadout
+        pg.draw.rect(screen, ICE if packed else "#13283d", cell, border_radius=5)
+        if i == game.arsenal_index or cell.collidepoint(pointer_pos):
+            pg.draw.rect(screen, AMBER, cell, 3, border_radius=5)
+        color = DARK if packed else WHITE
+        label(screen, item["name"], (cell.x + 9, cell.y + 12), (22, color))
+        label(
+            screen,
+            "+" if not packed else "•",
+            (cell.right - 21, cell.y + 10),
+            (26, color),
+        )
+    hint = (
+        DETAILS.get(list(cfg.WEAPONS)[inspect], "")
+        if inspect is not None
+        else "First pick starts equipped. Pistol always included."
+    )
+    label(screen, hint, (x + 400, 411), (23, ICE))
+    ready = pg.Rect(cfg.SCREEN_WIDTH // 2 - 250, cfg.SCREEN_HEIGHT - 120, 500, 70)
+    pg.draw.rect(
+        screen,
+        WHITE if ready.collidepoint(pointer_pos) else ICE,
+        ready,
+        border_radius=6,
+    )
+    label(
+        screen, "ENTER    /    Deploy", (ready.centerx - 105, ready.y + 21), (34, DARK)
+    )
+    pg.display.flip()

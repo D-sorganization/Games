@@ -60,6 +60,12 @@ class Game(FPSGameBase):
         # Slider interaction state
         self.dragging_speed_slider = False
         self.setup_row = 0
+        self.arsenal_index: int | None = None
+        self.loadout: list[str] = [
+            name
+            for name in ("rifle", "slimer", "c4", "blower", "polesaw")
+            if name in C.WEAPONS
+        ]
         self.pause_row = 0
         self.binding_index = 0
         self.checkpoint_status = ""

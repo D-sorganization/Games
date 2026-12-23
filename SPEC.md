@@ -158,6 +158,7 @@ Force Field uses mouse look, wheel weapon selection, E dash, Shift sprint, Tab c
 Space shield and focus-loss pause. Rebindings persist locally. Save Level
 records a starting sector, restored with L during mission setup.
 
+Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and
 Right adjust mouse sensitivity. The launcher works from a source checkout.
