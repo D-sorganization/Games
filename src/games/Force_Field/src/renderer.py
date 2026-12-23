@@ -63,6 +63,8 @@ class GameRenderer:
         self._render_effects_layer(game, shake_x, shake_y)
         self._render_portal(game.portal, scene.player)  # type: ignore
         game.combat_system.gas.draw(scene)
+        for burst in game.particle_system.blasts:
+            burst.draw(scene)
         if scene is not game:
             camera.draw(game)
         elif game.enhanced or game.player.current_weapon == "boozer":

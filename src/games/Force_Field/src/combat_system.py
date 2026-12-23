@@ -128,6 +128,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             if charge.weapon_type != "c4" or not charge.alive:
                 continue
             charge.alive = False
+            self.game.particle_system.blast(charge.x, charge.y, "c4")
             self.game.sound_manager.play_sound("boom_real")
             self.game.screen_shake = 8
             for bot in self.game.entity_manager.get_active_enemies():

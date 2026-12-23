@@ -123,6 +123,7 @@ def _reset_level_state(game: Game) -> None:
     game.total_paused_time = 0
     game.pause_start_time = 0
     game.particle_system.particles = []
+    game.particle_system.blasts = []
     game.damage_texts = []
     game.damage_flash_timer = 0
     game.screen_shake = 0.0

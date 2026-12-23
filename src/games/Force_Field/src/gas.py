@@ -73,6 +73,8 @@ class Gas:
         self.flash = 28
         game.screen_shake = 12
         game.sound_manager.play_sound("boom_real")
+        for cloud in self.clouds:
+            game.particle_system.blast(cloud.x, cloud.y, "gas")
         for bot in game.entity_manager.get_active_enemies():
             if any(c.covers(game, bot.x, bot.y, 9) for c in self.clouds):
                 game.combat_system.hazard_hit(bot, 520)
@@ -113,17 +115,6 @@ class Gas:
             layer = pg.Surface((w, h), pg.SRCALPHA)
             layer.fill((255, 118, 23, self.flash * 5))
             screen.blit(layer, (0, 0))
-            for i in range(32):
-                dist = (29 - self.flash) * (12 + i % 7)
-                pg.draw.circle(
-                    screen,
-                    (255, 185, 47),
-                    (
-                        int(w / 2 + dist * math.cos(i * 2)),
-                        int(h / 2 + dist * math.sin(i * 2)),
-                    ),
-                    self.flash,
-                )
         for c in self.clouds:
             if not c.covers(game, p.x, p.y, 35):
                 continue

@@ -157,7 +157,11 @@ def launcher() -> pg.Surface:
 
 
 def draw(
-    screen: pg.Surface, shot: Projectile, center: tuple[int, int], radius: int
+    screen: pg.Surface,
+    shot: Projectile,
+    center: tuple[int, int],
+    radius: int,
+    heading: float = 0,
 ) -> None:
     x, y = center
     r = radius
@@ -169,14 +173,9 @@ def draw(
             pg.draw.ellipse(screen, AMBER, box, max(1, r // 4))
         pg.draw.circle(screen, "#46281c", (x, y + r // 2), max(2, r // 2))
         return
-    height = r * (2 + shot.age % 3)
-    for sign in (-1, 1):
-        pg.draw.ellipse(
-            screen, "#b5ffff", (x + sign * r - r, y - height, 2 * r, height)
-        )
-    pg.draw.ellipse(screen, "#241a29", (x - 2 * r, y - r, 4 * r, 2 * r))
-    for i in (-1, 0, 1):
-        pg.draw.ellipse(
-            screen, AMBER, (x + i * r - r // 3, y - r, max(2, r * 2 // 3), 2 * r)
-        )
-    pg.draw.circle(screen, "#e3ffff", (x + r, y - r // 2), max(1, r // 3))
+    from .wildfire import bee
+
+    body = bee(
+        min(216, max(24, 6 * r)), bool(shot.age % 2), math.sin(shot.angle - heading) < 0
+    )
+    screen.blit(body, body.get_rect(center=(x, y)))
