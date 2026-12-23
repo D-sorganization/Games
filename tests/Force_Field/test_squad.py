@@ -86,7 +86,7 @@ def test_cover_stops_assists():
     game.combat_system.hazard_hit.assert_not_called()
     game.game_map.grid[2][4] = 0
     wing.assist(game)
-    game.combat_system.hazard_hit.assert_called_once_with(enemy, 9)
+    game.combat_system.hazard_hit.assert_called_once_with(enemy, 9, "Claire")
 
 
 def test_regrouping_does_not_stack_bodies_on_the_leader():
@@ -99,7 +99,8 @@ def test_regrouping_does_not_stack_bodies_on_the_leader():
     game = SimpleNamespace(
         player=SimpleNamespace(x=4.0, y=6.0, alive=True, angle=0.0),
         squad_mode=True,
-        game_map=None,
+        game_map=SimpleNamespace(is_wall=lambda *args: True),
+        orders="Regroup",
         hero="Dayna",
     )
     with patch.object(Wing, "advance"):

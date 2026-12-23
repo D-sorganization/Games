@@ -22,6 +22,7 @@ class Cloud:
     x: float
     y: float
     ticks: int = 360
+    shooter: str = ""
 
     def covers(self, game: Game, x: float, y: float, radius: float) -> bool:
         return math.hypot(self.x - x, self.y - y) < radius and has_line_of_sight(
@@ -62,7 +63,7 @@ class Gas:
             if game.game_map.is_wall(a, b):
                 break
             x, y = a, b
-        self.clouds.append(Cloud(x, y))
+        self.clouds.append(Cloud(x, y, shooter=game.hero))
         self.clouds = self.clouds[-5:]
         game.sound_manager.play_sound("poot")
 
@@ -77,8 +78,10 @@ class Gas:
         for cloud in self.clouds:
             game.particle_system.blast(cloud.x, cloud.y, "gas")
         for bot in game.entity_manager.get_active_enemies():
-            if any(c.covers(game, bot.x, bot.y, 9) for c in self.clouds):
-                game.combat_system.hazard_hit(bot, 520)
+            if source := next(
+                (c for c in self.clouds if c.covers(game, bot.x, bot.y, 9)), None
+            ):
+                game.combat_system.hazard_hit(bot, 520, source.shooter)
         self.clouds.clear()
         self.dizzy = 0
 
@@ -102,8 +105,10 @@ class Gas:
                 game.sound_manager.play_sound("cough")
         if self.pulse in (1, 22, 43, 64):
             for bot in game.entity_manager.get_active_enemies():
-                if any(c.covers(game, bot.x, bot.y, 5) for c in self.clouds):
-                    game.combat_system.hazard_hit(bot, 13)
+                if source := next(
+                    (c for c in self.clouds if c.covers(game, bot.x, bot.y, 5)), None
+                ):
+                    game.combat_system.hazard_hit(bot, 13, source.shooter)
 
     def draw(self, game: Game) -> None:
         if not (self.dizzy or self.clouds or self.flash):

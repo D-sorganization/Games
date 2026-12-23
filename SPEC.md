@@ -187,7 +187,9 @@ fire, + for secondary, 0 to jump, 1 to crouch and / to pause.
 
 S or LB selects Solo or Squad. T, keypad * or the right stick button cycles
 leaders. F1 through F10 select directly. Health, lives and weapons are shared.
-Nine teammates provide covering fire and regroup after a rift.
+Nine runners hunt independently by default. Defence holds a perimeter and Regroup follows the leader.
+The live ranking credits the original shooter across swaps and levels, resetting on a new run.
+While paused, select a ranked row or press F1–F10 to transfer control without advancing time.
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The briefing offers ten playable characters with individual portraits and animated shoulder view.

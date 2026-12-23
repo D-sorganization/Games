@@ -9,6 +9,7 @@ from games.shared.spatial_grid import SpatialGrid
 
 from . import constants as C  # noqa: N812
 from . import hive
+from .combat_actions import credit
 from .projectile import Projectile
 
 if TYPE_CHECKING:
@@ -128,7 +129,7 @@ class EntityManager:
                     return
                 if bot.take_damage(projectile.damage):
                     game.sound_manager.play_sound("scream")
-                    game.kills += 1
+                    credit(game, projectile.shooter)
                     game.kill_combo_count += 1
                     game.kill_combo_timer = COMBO_TIMER_FRAMES
                     game.last_death_pos = (bot.x, bot.y)
