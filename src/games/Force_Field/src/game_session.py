@@ -61,6 +61,8 @@ def start_game(game: Game) -> None:
     game.level = game.selected_start_level
     game.lives = game.selected_lives
     game.kills = 0
+    game.announced = 0
+    game.voice_ticks = 0
     game.level_times = []
     game.paused = False
     game.particle_system.particles = []

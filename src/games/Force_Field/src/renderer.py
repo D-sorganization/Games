@@ -9,7 +9,7 @@ import pygame
 
 from games.shared.interfaces import Portal
 
-from . import breach_ui, camera
+from . import breach_ui, camera, crew
 from . import constants as C  # noqa: N812
 from .weapon_renderer import WeaponRenderer
 
@@ -69,6 +69,7 @@ class GameRenderer:
             self._render_weapon_layer(game)
         self._render_hud_layer(game)
         game.sector.overlay(game)
+        crew.badge(game)
 
         pygame.display.flip()
 
