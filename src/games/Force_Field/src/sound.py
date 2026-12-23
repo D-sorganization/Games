@@ -62,6 +62,7 @@ class SoundManager(SoundManagerBase):
         "shoot_laser": "sci-fi-weapon-laser-shot-04-316416.mp3",
         "shoot_flamethrower": "shoot.wav",
         "windup": "sci-fi-weapon-laser-shot-04-316416.mp3",
+        "field_hit": "bfg-laser-89662.mp3",
         "enemy_shoot": "enemy_shoot.wav",
         "ambient": "music_loop.wav",  # New spooky background
         "bomb": "bomb.wav",

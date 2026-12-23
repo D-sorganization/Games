@@ -6,7 +6,7 @@ import pygame
 
 from . import camera
 from . import constants as C  # noqa: N812
-from .breach_ui import ICE, WHITE, font, label
+from .breach_ui import AMBER, ICE, WHITE, font, label
 
 PAUSE_ITEMS = ("RESUME", "SAVE LEVEL", "ENTER CHEAT", "CONTROLS", "QUIT TO MENU")
 SLIDER_Y = 595
@@ -47,7 +47,10 @@ def _draw_pause_overlay_background(renderer: UIRenderer) -> None:
     overlay = pygame.Surface((C.SCREEN_WIDTH, C.SCREEN_HEIGHT), pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 200))
     renderer.screen.blit(overlay, (0, 0))
-    title = renderer.title_font.render("PAUSED", True, ICE)
+    from .breach_ui import panel
+
+    panel(renderer.screen, pygame.Rect(C.SCREEN_WIDTH // 2 - 205, 20, 410, 650), ICE)
+    title = font(67).render("Paused", True, WHITE)
     renderer.screen.blit(title, title.get_rect(center=(C.SCREEN_WIDTH // 2, 78)))
 
 
@@ -79,10 +82,13 @@ def _draw_pause_menu_items(renderer: UIRenderer, selected: int) -> None:
     for index, item in enumerate(PAUSE_ITEMS):
         rect = pause_rect(index)
         color = WHITE
-        if index == selected or rect.collidepoint(mouse_pos):
+        pygame.draw.rect(renderer.screen, "#102437", rect, border_radius=6)
+        if index == selected:
             color = ICE
             pygame.draw.rect(renderer.screen, (12, 43, 62), rect)
             pygame.draw.rect(renderer.screen, ICE, rect, 2)
+        elif rect.collidepoint(mouse_pos):
+            color = AMBER
         text = font(36).render(item, True, color)
         renderer.screen.blit(text, text.get_rect(center=rect.center))
 
@@ -90,7 +96,7 @@ def _draw_pause_menu_items(renderer: UIRenderer, selected: int) -> None:
 def _draw_speed_slider(renderer: UIRenderer, game: Game) -> None:
     """Draw the movement-speed slider below the menu items."""
     slider_y = SLIDER_Y - 30
-    label = renderer.font.render("Movement Speed:", True, C.WHITE)
+    label = renderer.font.render("Movement speed", True, C.WHITE)
     renderer.screen.blit(label, label.get_rect(center=(C.SCREEN_WIDTH // 2, slider_y)))
 
     bar_y = slider_y + 30

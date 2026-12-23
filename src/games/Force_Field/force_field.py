@@ -18,6 +18,11 @@ def main() -> None:
     """Entry point of the FPS Shooter application."""
     from games.Force_Field.src.game import Game
 
+    if "--smoke-test" in sys.argv:
+        from games.Force_Field.src.smoke import smoke
+
+        smoke()
+        return
     run_game(Game, __file__, center_window=True, use_frozen_path=True)
 
 

@@ -1,13 +1,18 @@
 from __future__ import annotations
 
+import json
 import logging
+import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import pygame
 
 from games.shared.config import RaycasterConfig
 from games.shared.fps_game_base import FPSGameBase
 
 # Shared components
-from games.shared.sound_manager_base import SoundManagerBase
+from games.shared.sound_manager_base import NullSoundManager, SoundManagerBase
 
 from . import (
     combat_actions,
@@ -33,6 +38,14 @@ from .ui_renderer import UIRenderer
 logger = logging.getLogger(__name__)
 
 
+def sound_or_silence() -> SoundManagerBase:
+    try:
+        return SoundManager()
+    except (pygame.error, OSError):
+        logger.warning("Audio unavailable. Continuing silently.")
+        return NullSoundManager()
+
+
 class Game(FPSGameBase):
     """Main game class"""
 
@@ -51,7 +64,7 @@ class Game(FPSGameBase):
             C,
             caption="Force Field - Arena Combat",
             sound_manager=sound_manager,
-            sound_manager_factory=SoundManager,
+            sound_manager_factory=sound_or_silence,
             input_manager=InputManager(),
             entity_manager=EntityManager(),
             particle_system=ParticleSystem(),
@@ -154,7 +167,16 @@ class Game(FPSGameBase):
     def save_game(self, filename: str = "force_field_level.txt") -> None:
         """Save a level checkpoint, leaving other games' saves alone."""
         try:
-            Path(filename).write_text(str(self.level), encoding="ascii")
+            target = Path(filename)
+            with NamedTemporaryFile("w", dir=target.parent, delete=False) as tmp:
+                try:
+                    json.dump({"version": 1, "level": self.level}, tmp)
+                    tmp.flush()
+                    os.fsync(tmp.fileno())
+                    tmp.close()
+                    os.replace(tmp.name, target)
+                finally:
+                    Path(tmp.name).unlink(missing_ok=True)
         except OSError:
             self.add_message("SAVE FAILED", C.RED)
         else:
@@ -163,10 +185,18 @@ class Game(FPSGameBase):
     def load_checkpoint(self) -> bool:
         """Select the saved starting sector if the checkpoint is valid."""
         try:
-            level = int(Path("force_field_level.txt").read_text(encoding="ascii"))
-        except (OSError, ValueError):
+            with open("force_field_level.txt", encoding="ascii") as slot:
+                raw = slot.read(1025)
+            if len(raw) > 1024:
+                return False
+            level = json.loads(raw)
+            if isinstance(level, dict):
+                if type(level.get("version")) is not int or level["version"] != 1:
+                    return False
+                level = level.get("level")
+        except (OSError, ValueError, RecursionError):
             return False
-        if level < 1 or level > 999:
+        if type(level) is not int or not 1 <= level <= 999:
             return False
         self.selected_start_level = level
         return True

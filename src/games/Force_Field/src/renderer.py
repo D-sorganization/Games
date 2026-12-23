@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import pygame
 
-from . import breach_ui, camera, crew, salvage
+from . import breach_ui, camera, salvage
 from . import constants as C  # noqa: N812
 from .weapon_renderer import WeaponRenderer
 
@@ -68,7 +68,6 @@ class GameRenderer:
             breach_ui.viewmodel(game)
         self._render_hud_layer(game)
         game.sector.overlay(game)
-        crew.badge(game)
         game.sector.squad.hud(game)
         from .targeting import reticle
 
@@ -92,6 +91,16 @@ class GameRenderer:
 
     def _render_effects_layer(self, game: Game, shake_x: int, shake_y: int) -> None:
         """Render particles and damage flash to the effects surface, then blit."""
+        if game.player.absorb_ticks:
+            for edge in (0, C.SCREEN_WIDTH):
+                from .firelight import glow
+
+                r = game.player.absorb_ticks * 20
+                self.screen.blit(
+                    glow((20, 176, 255), r),
+                    (edge - r, C.SCREEN_HEIGHT // 2 - r),
+                    special_flags=pygame.BLEND_RGB_ADD,
+                )
         if not game.particle_system.particles and not game.player.damage_flash_timer:
             return
         self.effects_surface.fill((0, 0, 0, 0))
@@ -130,10 +139,7 @@ class GameRenderer:
             draw(game)
 
         # HUD is intentionally static (no shake applied).
-        if game.enhanced:
-            breach_ui.visor(game)
-        else:
-            game.ui_renderer.render_hud(game)
+        breach_ui.visor(game)
 
     def _render_particles(
         self, particles: list[Any], offset: tuple[int, int] = (0, 0)

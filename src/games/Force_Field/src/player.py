@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from games.shared.player_base import PlayerBase
@@ -18,6 +19,7 @@ class Player(PlayerBase):
     health: int
     alive: bool
     pitch: float
+    impact_sound: Callable[[str], None] | None = None
 
     def __init__(self, x: float, y: float, angle: float):
         """Initialize player"""
@@ -60,6 +62,8 @@ class Player(PlayerBase):
         self.field_lock = 0
         self.alt_shot = 0
         self.impact_ticks = 0
+        self.absorb_ticks = 0
+        self.damage_flash_timer = 0
         self.last_fired = self.current_weapon
         self.elevation = self.vertical_speed = self.duck_depth = 0.0
         self.crouched = False
@@ -205,9 +209,18 @@ class Player(PlayerBase):
 
     def take_damage(self, damage: int) -> bool:
         """Take damage and return True if player died"""
-        if self.invincible or not self.alive or self.god_mode or self.shield_active:
+        if self.shield_active and self.alive:
+            if self.impact_sound and not self.absorb_ticks:
+                self.impact_sound("field_hit")
+            self.absorb_ticks = 12
+            self.damage_flash_timer = 0
+            return False
+        if self.invincible or not self.alive or self.god_mode:
             return False
 
+        self.absorb_ticks = 0
+        if self.impact_sound and not self.damage_flash_timer:
+            self.impact_sound("oww")
         self.health -= damage
         self.damage_flash_timer = 15
 
@@ -264,6 +277,7 @@ class Player(PlayerBase):
     def update(self) -> None:
         """Update player state (timers, etc)"""
         self.field_lock = max(0, self.field_lock - 1)
+        self.absorb_ticks = max(0, self.absorb_ticks - 1)
         self.impact_ticks = max(0, self.impact_ticks - 1)
         self.alt_shot = max(0, self.alt_shot - 1)
         self._update_height()

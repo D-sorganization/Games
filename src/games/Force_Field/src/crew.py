@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pygame as pg
 
 from . import rig
-from .breach import HEIGHT, WIDTH
+from .breach import WIDTH
 
 if TYPE_CHECKING:
     from .game import Game
@@ -80,17 +80,6 @@ def actor(game: Game) -> tuple[pg.Surface, int]:
         step = rig.CELLS[pose]
     body = sprite(hero, step, rig.dimensions(hero, pose)[1])
     return body, sway
-
-
-def badge(game: Game) -> None:
-    if game.paused or getattr(game, "hero", None) not in NAMES:
-        return
-    from .breach_ui import DARK, WHITE, label
-
-    y = HEIGHT - 150
-    pg.draw.rect(game.screen, DARK, (WIDTH - 187, y, 165, 50), border_radius=6)
-    game.screen.blit(sprite(game.hero, 0, 46), (WIDTH - 185, y + 2))
-    label(game.screen, game.hero, (WIDTH - 131, y + 15), (26, WHITE))
 
 
 def celebrate(game: Game) -> None:
