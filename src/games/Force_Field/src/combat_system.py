@@ -67,6 +67,8 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             from .targeting import align
 
             align(self.game)
+        self.player.last_fired = weapon_name
+        self.player.alt_shot = int(weapon_data["cooldown"]) if is_secondary else 0
         # Recoil Effect
         if self.player.zoomed:
             recoil_amount = 0.5

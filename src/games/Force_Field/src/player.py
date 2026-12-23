@@ -57,6 +57,8 @@ class Player(PlayerBase):
         self.respawn_delay = 0
         self.respawning = False
         self.field_lock = 0
+        self.alt_shot = 0
+        self.last_fired = self.current_weapon
         self.elevation = self.vertical_speed = self.duck_depth = 0.0
         self.crouched = False
         self.zoomed = False
@@ -233,6 +235,7 @@ class Player(PlayerBase):
     def update(self) -> None:
         """Update player state (timers, etc)"""
         self.field_lock = max(0, self.field_lock - 1)
+        self.alt_shot = max(0, self.alt_shot - 1)
         self._update_height()
         self.update_timers()
         self._update_bob_and_sway()

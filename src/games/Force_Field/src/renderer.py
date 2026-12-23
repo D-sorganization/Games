@@ -62,7 +62,9 @@ class GameRenderer:
             camera.draw(game)
         else:
             breach_ui.viewmodel(game)
+        from .motion import field
 
+        field(game)
         self._render_hud_layer(game)
         game.sector.overlay(game)
         crew.badge(game)
@@ -138,26 +140,8 @@ class GameRenderer:
         """Dispatch each particle to its type-specific sub-renderer."""
         ox, oy = offset
         for p in particles:
-            if p.ptype == "laser":
-                self._render_laser_particle(p, ox, oy)
-            elif p.ptype == "normal":
+            if p.ptype == "normal":
                 self._render_normal_particle(p, ox, oy)
-
-    def _render_laser_particle(self, p: Any, ox: int, oy: int) -> None:
-        """Draw a laser beam with fanned spread lines."""
-        alpha = int(255 * (p.timer / C.LASER_DURATION))
-        start = (p.start_pos[0] + ox, p.start_pos[1] + oy)
-        end = (p.end_pos[0] + ox, p.end_pos[1] + oy)
-        pygame.draw.line(self.effects_surface, (*p.color, alpha), start, end, p.width)
-        for i in range(5):
-            target_end = (end[0] + (i - 2) * 20, end[1])
-            pygame.draw.line(
-                self.effects_surface,
-                (*p.color, max(0, alpha - 50)),
-                start,
-                target_end,
-                max(1, p.width // 2),
-            )
 
     def _render_normal_particle(self, p: Any, ox: int, oy: int) -> None:
         """Draw a fading circular explosion particle."""

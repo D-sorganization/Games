@@ -166,12 +166,12 @@ def draw(
     x, y = center
     r = radius
     if shot.weapon_type == "hive":
-        for i in range(-2, 3):
-            width = r * (4 - abs(i) * 0.65)
-            box = pg.Rect(x - width / 2, y + i * r * 0.63 - r / 2, width, r)
-            pg.draw.ellipse(screen, "#91411b", box)
-            pg.draw.ellipse(screen, AMBER, box, max(1, r // 4))
-        pg.draw.circle(screen, "#46281c", (x, y + r // 2), max(2, r // 2))
+        from .breach import art
+
+        source = art("gear").subsurface(1024, 660, 512, 364)
+        size = min(200, max(35, r * 6))
+        sprite = pg.transform.smoothscale(source, (size, round(size * 0.71)))
+        screen.blit(sprite, sprite.get_rect(center=center))
         return
     from .wildfire import bee
 

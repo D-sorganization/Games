@@ -68,27 +68,17 @@ def draw(game: Game) -> None:
         sway = round(math.sin(p.bob_phase) * 5)
     else:
         runner, sway = crew.actor(game)
-    kick = 5 if p.shooting else 0
+    from . import motion
+
+    kick = round(motion.kick(p) * 0.25)
     x = WIDTH // 2 - 165 + sway
     y = HEIGHT + (52 if game.hero == "Claire" else 8) - round(p.elevation * 147) + kick
-    if p.shield_active:
-        pg.draw.ellipse(
-            game.screen,
-            "#5af7ff",
-            (x - 155, y - runner.get_height() - 28, 310, runner.get_height() + 60),
-            4,
-        )
     from .armory import shoulder
 
     shoulder(game, x, y, runner.get_height())
     game.screen.blit(runner, runner.get_rect(midbottom=(x, y)))
-    if kick:
-        muzzle = (
-            x + int(0.39 * runner.get_height()),
-            y - int(0.89 * runner.get_height()),
-        )
-        pg.draw.circle(game.screen, "#ff9225", muzzle, 15)
-        pg.draw.circle(game.screen, "#ffffbf", muzzle, 8)
+    if p.shield_active:
+        motion.bubble(game, x, y, runner.get_height())
 
 
 def button(game: Game, bounds: pg.Rect) -> None:
