@@ -58,6 +58,7 @@ class GameRenderer:
         else:
             self._render_world(scene, bob_offset, shake_y)
         game.sector.draw_rift(scene)
+        game.sector.scouts.draw(scene)
         self._render_effects_layer(game, shake_x, shake_y)
         self._render_portal(game.portal, scene.player)  # type: ignore
         game.combat_system.gas.draw(scene)

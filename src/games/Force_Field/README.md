@@ -56,6 +56,10 @@ Try F9 if the frame rate dips. Movement, reloads and combat run on a fixed
 Press L in setup to select it again from the same working directory. A new run
 generates a fresh map.
 
+When Dieter deploys, Pixel, Jarvis and Friday scout ahead. Look for amber
+markers above nearby enemies. The cats can knock back smaller attackers
+and regroup after a warp. They never block a shot or take damage.
+
 ## Field tools
 
 | Key | Weapon | Primary | Secondary |
