@@ -2,7 +2,7 @@
 
 A Jasper Production
 
-![Breach and Classic](../../../docs/force-field/breach-title-1280.png)
+![Breach and Classic](../../../docs/force-field/hd-title-1280.png)
 
 Choose **Breach** for the illustrated sci-fi arena or **Classic** for the original
 night sky, retro weapons and status bars. Both editions share the same campaign.
@@ -20,8 +20,10 @@ On Windows you can also open **Play Games.bat** and select Force Field.
 Watch the intro or press Space to skip. Select an edition with the mouse or
 arrow keys, then press Enter. Adjust the mission settings and press Enter again.
 
-Clear every hostile and enter the cyan portal. You start with a pistol and
-one random weapon. Pick up gear to expand your arsenal. Losing a life respawns
+Click weapon slots or use Tab, arrows and Space to pack or remove gear.
+The first selection starts equipped, with a pistol for backup. Clear the maze
+and defeat the guardian to open the cyan portal. Watch for jump and duck cues.
+Pick up gear to expand your arsenal. Losing a life respawns
 you with brief protection. With no lives left, Space starts a fresh run.
 
 ## Default controls
@@ -36,13 +38,28 @@ you with brief protection. With no lives left, Space starts a fresh run.
 | Shield | Hold X. Release to recharge |
 | Jump and crouch | Space and left Ctrl. On a pad use A and left stick click, with Y to shield |
 | Melee and bomb | Q and F |
+| Escape portal | G to warp. Press again within six seconds to return |
+| View | V or click the view setting in setup or pause. Zoom returns to first person |
 | Map and render quality | M and F9 |
 | Pause and rebind | Esc, then Controls |
 
 Try F9 if the frame rate dips. Movement, reloads and combat run on a fixed
 60 Hz simulation with bounded catch-up. Save Level remembers the sector number.
 Press L in setup to select it again from the same working directory. A new run
-generates a fresh map and loadout.
+generates a fresh map.
+
+## Field tools
+
+| Key | Weapon | Primary | Secondary |
+| --- | --- | --- | --- |
+| J | Slimer | Immobilize for five seconds | Ignite with flame or shoot the gel with a gun |
+| K | C4 | Stick charges on walls or moving targets | Detonate planted charges |
+| U | Backpack blower | Blast a crowd back | Propel yourself backward |
+| I | Pole saw | Cut at extended reach | Sweep at close range |
+| B | Boozer | Release a lingering toxic cloud | Strike a match to ignite the gas |
+
+Gas hurts you too. Escape it or ignite it. The match and C4 detonator raise
+your field automatically. If it needs to recharge, the charge or gas stays put.
 
 ## Build a standalone copy
 

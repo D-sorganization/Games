@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
+from . import camera
 from . import constants as cfg
 from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label
+from .input_manager import TOOL_KEYS
 
 if TYPE_CHECKING:
     from .game import Game
@@ -57,6 +59,11 @@ def toggle(game: Game, index: int) -> None:
 
 
 def keyboard(game: Game, key: int) -> bool:
+    if hasattr(game, "input_manager") and key == game.input_manager.bindings.get(
+        "camera"
+    ):
+        game.third_person = not game.third_person
+        return True
     index = getattr(game, "arsenal_index", None)
     if key == pg.K_TAB:
         game.arsenal_index = 0 if index is None else None
@@ -76,6 +83,9 @@ def keyboard(game: Game, key: int) -> bool:
 
 
 def pointer(game: Game, pos: tuple[int, int]) -> bool:
+    if camera.SETUP_VIEW.collidepoint(pos):
+        game.third_person = not game.third_person
+        return True
     for index in range(len(cfg.WEAPONS)):
         if slot(index).collidepoint(pos):
             game.arsenal_index = index
@@ -124,6 +134,7 @@ def draw(game: Game) -> None:
         (x + 24, 414),
         (21, AMBER),
     )
+    camera.button(game, camera.SETUP_VIEW)
     label(screen, "Loadout", (x + 398, 69), (48, WHITE))
     count = len(game.loadout) + 1
     label(screen, f"{count:02}  PACKED", (x + 820, 81), (21, ICE))
@@ -144,9 +155,12 @@ def draw(game: Game) -> None:
             pg.draw.rect(screen, AMBER, cell, 3, border_radius=5)
         color = DARK if packed else WHITE
         label(screen, item["name"], (cell.x + 9, cell.y + 12), (22, color))
+        key = (
+            game.input_manager.get_key_name(name) if name in TOOL_KEYS else item["key"]
+        )
         label(
             screen,
-            "+" if not packed else "•",
+            key if len(key) <= 2 else "+",
             (cell.right - 21, cell.y + 10),
             (26, color),
         )

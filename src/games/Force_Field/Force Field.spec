@@ -8,7 +8,7 @@ a = Analysis(
     ['force_field.py'],
     pathex=[str(Path(SPECPATH).resolve().parents[1])],
     binaries=[],
-    datas=[(folder, f"games/Force_Field/{folder}") for folder in ("assets", "pics")],
+    datas=[(folder, f"games/Force_Field/{folder}") for folder in ("assets", "pics")] + [("force_field_icon.png", "games/Force_Field")],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

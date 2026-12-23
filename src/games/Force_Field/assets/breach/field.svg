@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+ <defs>
+  <radialGradient id="orb" cx=".48" cy=".47" r=".54">
+   <stop stop-color="#fff"/><stop offset=".19" stop-color="#fffaff"/>
+   <stop offset=".34" stop-color="#eaabff"/><stop offset=".5" stop-color="#a42cff"/>
+   <stop offset=".74" stop-color="#5213da"/><stop offset=".89" stop-color="#231369"/>
+   <stop offset="1" stop-color="#6159ff"/>
+  </radialGradient>
+  <linearGradient id="ice" x2=".25" y2="1">
+   <stop stop-color="white"/><stop offset=".3" stop-color="#66ffff"/>
+   <stop offset=".75" stop-color="#00bfff"/><stop offset="1" stop-color="#92ffff"/>
+  </linearGradient>
+  <path id="spark" d="M128 38L135 95 161 74 149 106 195 103 152 126 166 137 129 142Z" fill="#ffdfff" opacity=".46"/>
+ </defs>
+ <circle cx="128" cy="128" r="122" fill="#151339"/>
+ <circle cx="128" cy="128" r="113" fill="url(#orb)" stroke="url(#ice)" stroke-width="11"/>
+ <circle cx="128" cy="128" r="101" fill="none" stroke="#64baff" stroke-width="3"/>
+ <g fill="none" stroke-linecap="round">
+  <path d="M41 142A89 89 0 0 1 152 42M215 115A89 89 0 0 1 99 211" stroke="#ab7aff" stroke-width="5"/>
+  <ellipse cx="128" cy="128" rx="131" ry="53" transform="rotate(-32 128 128)" stroke="url(#ice)" stroke-width="6"/>
+  <path d="M75 144A55 55 0 0 1 120 73M145 182A57 57 0 0 0 182 110" stroke="#ffa6ff" stroke-width="6"/>
+ </g>
+ <use href="#spark"/><use href="#spark" transform="rotate(180 128 128)"/>
+ <circle cx="128" cy="128" r="35" fill="white"/>
+ <path d="M195 34L201 59 223 66 201 72 195 96 188 72 165 66 188 59Z" fill="white"/>
+</svg>

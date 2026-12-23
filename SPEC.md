@@ -138,6 +138,7 @@ Force Field uses bounded 60 Hz simulation steps, normalized keyboard movement
 and distinct enemy spawn cells, with the safest cells preferred.
 
 Boozer clouds linger for six seconds. Ignition and remote blasts require field energy.
+Force Field supports first-person and wall-aware shoulder views with V or the view button in setup and pause.
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
 Force Field offers Classic and Breach from a shared title screen. Breach uses
 the original collision map and ray distances with shaded panels, a perspective
