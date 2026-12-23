@@ -119,7 +119,14 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name == "lightning":
+        if name in ("magnet", "prism"):
+            from .poles import discharge
+
+            target, _, _ = self._find_closest_bot(
+                self.player.angle, C.WEAPONS[name]["range"]
+            )
+            discharge(self.game, name, target, secondary)
+        elif name == "lightning":
             from .storm import strike
 
             target, _, _ = self._find_closest_bot(
@@ -555,6 +562,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             bot, distance, weapon_range, base_damage
         )
         self.player.impact_ticks = 9
+        previous = bot.health
         bot.take_damage(final_damage, is_headshot=is_headshot)
 
         if self.game.show_damage:
@@ -562,7 +570,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 {
                     "x": C.SCREEN_WIDTH // 2 + random.randint(-20, 20),
                     "y": C.SCREEN_HEIGHT // 2 - 50,
-                    "text": str(final_damage) + ("!" if is_headshot else ""),
+                    "text": str(previous - bot.health) + ("!" if is_headshot else ""),
                     "color": C.RED if is_headshot else C.DAMAGE_TEXT_COLOR,
                     "timer": 60,
                     "vy": -1.0,

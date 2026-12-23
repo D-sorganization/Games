@@ -65,6 +65,7 @@ def test_cats_warn_and_stagger_visible_enemy_only(game):
     assert first.gust > 0
     assert blocked not in game.sector.scouts.marked
     assert blocked.gust == 0
+    assert first.scent == 360 and blocked.scent == 0
 
 
 def test_cats_explore_off_camera(game):
@@ -81,3 +82,18 @@ def test_every_weapon_has_a_model():
 
     assert set(MOUNTS) == set(WEAPONS)
     assert len(set(MOUNTS.values())) == len(WEAPONS)
+
+
+def test_prowl_accelerates_turns_then_stops(game):
+    from games.Force_Field.src.scouts import Scout
+
+    cat = Scout("Friday", 5.5, 5.5)
+    cat.prowl(game.game_map, (9, 5.5))
+    initial = cat.velocity
+    cat.prowl(game.game_map, (9, 5.5))
+    assert 0 < initial < cat.velocity < 0.15
+    cat.prowl(game.game_map, (6, 9))
+    assert 0 < cat.angle < math.pi / 4
+    for _ in range(120):
+        cat.prowl(game.game_map, (6, 9))
+    assert not cat.moving and math.dist((cat.x, cat.y), (6, 9)) < 0.3

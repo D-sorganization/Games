@@ -310,5 +310,29 @@
         "damage_mult": 4.0,
         "scale": 4.0,
         "visual_style": "cyber_demon"
+    },
+    "shardback": {
+        "color": [
+            228,
+            87,
+            32
+        ],
+        "health_mult": 2.7,
+        "speed_mult": 0.6,
+        "damage_mult": 1.4,
+        "scale": 1.35,
+        "visual_style": "monster"
+    },
+    "manta": {
+        "color": [
+            138,
+            75,
+            224
+        ],
+        "health_mult": 1.4,
+        "speed_mult": 1.2,
+        "damage_mult": 0.8,
+        "scale": 1.12,
+        "visual_style": "monster"
     }
 }

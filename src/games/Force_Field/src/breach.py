@@ -58,6 +58,15 @@ def art(name: str) -> pg.Surface:
     return pg.image.load(root / "assets" / "breach" / f"{name}.png").convert_alpha()
 
 
+@lru_cache(maxsize=4)
+def artifact(name: str) -> pg.Surface:
+    """Select the requested enemy or weapon from the two-row atlas."""
+    sheet = art("menagerie")
+    w = sheet.get_width() // 2
+    row, col = divmod(("shardback", "manta", "magnet", "prism").index(name), 2)
+    return sheet.subsurface(col * w, row * w, w, w)
+
+
 @lru_cache(maxsize=16)
 def model(sheet: str, index: int) -> pg.Surface:
     """Extract a single cell of a two-row atlas."""
@@ -276,13 +285,16 @@ class Breach(Raycaster):
             min(pos.unit, 1000) * self.above(bot.x, bot.y)
             + math.sin(bot.walk_animation) * size * 0.025
         )
-        pad = 0 if game.enhanced else max(4, size // 5)
+        modern = game.enhanced or bot.enemy_type in ("shardback", "manta")
+        pad = 0 if modern else max(4, size // 5)
         bounds = pg.Rect(pos.x - size // 2, feet - size, size, size).inflate(
             2 * pad, 2 * pad
         )
         if not self.cover.visible(bounds, pos.depth):
             return
-        if game.enhanced:
+        if bot.enemy_type == "manta":
+            bounds.y -= round((0.15 + 0.07 * math.sin(bot.orbit * 0.1)) * size)
+        if modern:
             sprite = self._specimen_frame(bot, size)
         else:
             sprite = pg.Surface(bounds.size, pg.SRCALPHA)
@@ -311,7 +323,9 @@ class Breach(Raycaster):
 
     @staticmethod
     def _specimen_frame(bot: Bot, size: int) -> pg.Surface:
-        if bot.variant >= 0:
+        if bot.enemy_type in ("shardback", "manta"):
+            frame = artifact(bot.enemy_type)
+        elif bot.variant >= 0:
             frame = model("titans", bot.variant)
         elif bot.enemy_type in ("raider", "sniper", "minigunner"):
             frame = model("titans", 3)

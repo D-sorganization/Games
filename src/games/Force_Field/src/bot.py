@@ -29,6 +29,8 @@ class Bot(BotBehaviorMixin):
     health: int
     max_health: int
     variant: int = -1
+    scent = 0
+    orbit = 0
     speed: float
     alive: bool
     attack_timer: int
@@ -141,6 +143,7 @@ class Bot(BotBehaviorMixin):
     ) -> Projectile | None:
         """Update bot AI"""
         if self.alive:
+            self.scent = max(0, self.scent - 1)
             self.burning = max(0, self.burning - 1)
             if self.gel:
                 self.gel -= 1
@@ -178,6 +181,8 @@ class Bot(BotBehaviorMixin):
                 self._update_default_movement(game_map, player, other_bots)
             return None
 
+        if self.enemy_type in ("shardback", "manta"):
+            return self._hunt(game_map, player, dist_sq, other_bots)
         # Dispatch to type-specific behavior
         handler_name = self._BEHAVIOR_DISPATCH.get(self.enemy_type)
         if handler_name is not None:
@@ -186,6 +191,36 @@ class Bot(BotBehaviorMixin):
 
         # Default behavior for types without a dedicated handler
         return self._update_behavior_standard(game_map, player, dist_sq, other_bots)
+
+    def _hunt(
+        self, arena: Map, p: Player, d2: float, others: list[Bot]
+    ) -> Projectile | None:
+        flying = self.enemy_type == "manta"
+        self.orbit += 1
+        if d2 > (65 if flying else 8) or not self.has_line_of_sight(arena, p):
+            self._update_default_movement(arena, p, others)
+        else:
+            self.attack_timer = max(0, self.attack_timer - 1)
+            if flying:
+                side = 0.058 if self.orbit % 120 < 60 else -0.058
+                x = self.x - side * math.sin(self.angle)
+                y = self.y + side * math.cos(self.angle)
+                if not arena.is_wall(x, y):
+                    self.x, self.y = x, y
+        shot = self._try_attack(
+            arena,
+            p,
+            d2,
+            attack_range_sq=144,
+            damage=self.damage,
+            speed=0.32 if flying else 0.14,
+            cooldown=66 if flying else 105,
+            color=(166, 98, 255) if flying else (255, 120, 40),
+            size=0.19 if flying else 0.39,
+        )
+        if shot:
+            shot.z = 0.68 if flying else 0.21
+        return shot
 
     def _check_status_effects(self) -> bool:
         """Check pain, frozen, and death states.
@@ -406,7 +441,12 @@ class Bot(BotBehaviorMixin):
         if self.dead or self.is_item:
             return False
 
-        self.health -= damage * (3 if is_headshot else 1)
+        amount = damage * (3 if is_headshot else 1)
+        if self.scent:
+            amount = (amount * 3 + 1) // 2
+        elif self.enemy_type == "shardback" and not (is_headshot or self.frozen):
+            amount = (amount * 2 + 2) // 3
+        self.health -= amount
         if self.gel and not self.saturated and damage > 0:
             self.gel = 0
             self.burning = 35

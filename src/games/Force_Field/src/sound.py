@@ -49,6 +49,8 @@ class SoundManager(SoundManagerBase):
         "cough": "cough.wav",
         "shoot_snot": "stream-sounds-sample-420906.mp3",
         "shoot_lightning": "bfg-laser-89662.mp3",
+        "shoot_magnet": "bfg-laser-89662.mp3",
+        "shoot_prism": "sci-fi-weapon-laser-shot-04-316416.mp3",
         "shoot_bands": "pistol-shot-233473.mp3",
         "shoot_diaper": "poot.wav",
         "shoot_slimer": "stream-sounds-sample-420906.mp3",

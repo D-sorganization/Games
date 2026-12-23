@@ -80,6 +80,8 @@ generates a fresh map.
 When Dieter deploys, Pixel, Jarvis and Friday scout ahead. Look for amber
 markers above nearby enemies. The cats can knock back smaller attackers
 and regroup after a warp. They never block a shot or take damage.
+At close range they spray monsters. Watch for **+50%** and focus fire for six seconds.
+A mark also bypasses Shardback armour. Beware strafing mantas overhead.
 
 ## Field tools
 
@@ -94,6 +96,8 @@ and regroup after a warp. They never block a shot or take damage.
 | P | Diaper Cannon | Lob a diaper that releases a toxic spell on impact | Ignite your diaper clouds inside the field |
 | L | Lightning Bottle | Zap one target | Call a shielded lightning storm within six metres of impact |
 | Y | Band Crank | Snap a rubber band | Fan out nine bands at once |
+| O | Flux Driver | Knock a target back | Pull a group towards you |
+| C | Ice Prism | Freeze one enemy | Shatter nearby frozen enemies |
 
 Gas hurts you too. Escape it or ignite it. The match and C4 detonator raise
 your field automatically. If it needs to recharge, the charge or gas stays put.

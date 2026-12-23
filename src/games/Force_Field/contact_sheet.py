@@ -22,6 +22,8 @@ KIT = (
     "diaper",
     "lightning",
     "bands",
+    "magnet",
+    "prism",
 )
 ACTIONS = (
     "crouch",
