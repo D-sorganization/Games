@@ -8,6 +8,7 @@ from games.shared.constants import COMBO_TIMER_FRAMES, PICKUP_RADIUS_SQ
 from games.shared.spatial_grid import SpatialGrid
 
 from . import constants as C  # noqa: N812
+from . import hive
 from .projectile import Projectile
 
 if TYPE_CHECKING:
@@ -153,6 +154,9 @@ class EntityManager:
     def _advance(
         self, projectile: Projectile, game_map: Map, player: Player, game: Game
     ) -> None:
+        if projectile.weapon_type in ("bee", "hive"):
+            hive.advance(game, projectile)
+            return
         was_alive = projectile.alive
         projectile.update(game_map)
         if was_alive and not projectile.alive:

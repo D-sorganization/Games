@@ -26,6 +26,10 @@ and defeat the guardian to open the cyan portal. Watch for jump and duck cues.
 Pick up gear to expand your arsenal. Losing a life respawns
 you with brief protection. With no lives left, Space starts a fresh run.
 
+**Hive Launcher (H)** fires seeking bee drones. Hold fire for a stream of stings.
+Right-click to lob a hive that bursts into nine drones when it lands or hits
+a wall or enemy. The launch raises the field and requires shield energy.
+
 ## Default controls
 
 | Action | Input |

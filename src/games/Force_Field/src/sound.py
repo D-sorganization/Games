@@ -14,6 +14,8 @@ class SoundManager(SoundManagerBase):
 
     # Map logical names to filenames
     SOUND_FILES = {
+        "buzz": "buzz.wav",
+        "swarm": "swarm.wav",
         "poot": "poot.wav",
         "cough": "cough.wav",
         "shoot_slimer": "stream-sounds-sample-420906.mp3",

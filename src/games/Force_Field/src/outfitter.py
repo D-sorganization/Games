@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .game import Game
 
 DETAILS = {
+    "hive": "Fire a seeking bee. Right-click to lob a swarm.",
     "boozer": "Left releases gas. Right strikes a match inside the field.",
     "slimer": "Root targets in gel. Ignite with fire or gunshots.",
     "c4": "Stick a charge. Right-click to detonate all.",
