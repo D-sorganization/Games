@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .game import Game
 
 logger = logging.getLogger(__name__)
+_SHAKE = random.Random()
 
 
 class GameRenderer:
@@ -84,8 +85,8 @@ class GameRenderer:
         shake_x = 0
         shake_y = 0
         if game.screen_shake > 0:
-            shake_x = int(random.uniform(-game.screen_shake, game.screen_shake))
-            shake_y = int(random.uniform(-game.screen_shake, game.screen_shake))
+            shake_x = int(_SHAKE.uniform(-game.screen_shake, game.screen_shake))
+            shake_y = int(_SHAKE.uniform(-game.screen_shake, game.screen_shake))
 
         return bob_offset, shake_x, shake_y
 

@@ -17,7 +17,16 @@ class Map(MapBase):
             size: Map size (default: DEFAULT_MAP_SIZE)
         """
         super().__init__(size, generate=False)
+        self.ceilings: dict[tuple[int, int], float] = {}
         self._create_validated_map()
+
+    def headroom(self, x: float, y: float) -> float:
+        """World units above the floor. Unroofed cells have unlimited clearance."""
+        return min(
+            self.ceilings.get((int(x + i), int(y + j)), float("inf"))
+            for i in (-0.16, 0.16)
+            for j in (-0.16, 0.16)
+        )
 
     def _create_validated_map(self) -> None:
         """Create map with quality validation (retry up to 20 times)."""

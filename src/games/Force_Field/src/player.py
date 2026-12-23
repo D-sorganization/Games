@@ -56,6 +56,7 @@ class Player(PlayerBase):
         self.invincibility_timer = 300
         self.respawn_delay = 0
         self.respawning = False
+        self.headroom = float("inf")
         self.field_lock = 0
         self.alt_shot = 0
         self.last_fired = self.current_weapon
@@ -118,6 +119,10 @@ class Player(PlayerBase):
                 or game_map.is_wall(self.x, self.y + math.copysign(0.16, dy))
             ):
                 self.y = y
+            self.check_clearance(game_map)
+            if self.headroom < self.elevation + 0.8 - self.duck_depth:
+                self.x, self.y = x, y
+                self.check_clearance(game_map)
 
     def arm_field(self) -> bool:
         """Require sufficient energy for the entire automatic shield pulse."""
@@ -131,19 +136,37 @@ class Player(PlayerBase):
     def set_shield(self, active: bool) -> None:
         super().set_shield(active or self.field_lock > 0)
 
-    def jump(self) -> bool:
+    def check_clearance(self, arena: Map) -> None:
+        if isinstance(getattr(arena, "ceilings", None), dict):
+            self.headroom = arena.headroom(self.x, self.y)
+
+    def jump(self, arena: Map | None = None) -> bool:
         """A grounded takeoff always leaves the crouched stance."""
-        if not self.alive or self.elevation > 0 or self.vertical_speed > 0:
+        if arena is not None:
+            self.check_clearance(arena)
+        if (
+            self.headroom <= 0.8
+            or not self.alive
+            or self.elevation > 0
+            or self.vertical_speed > 0
+        ):
             return False
         self.crouched = False
         self.vertical_speed = 0.076
         return True
 
     def duck(self, held: bool) -> None:
-        self.crouched = held and self.elevation == 0 and self.vertical_speed == 0
+        self.crouched = (
+            (held or self.headroom < 0.8)
+            and self.elevation == 0
+            and self.vertical_speed == 0
+        )
 
     def _update_height(self) -> None:
         self.elevation = max(0.0, self.elevation + self.vertical_speed)
+        if self.elevation + 0.8 > self.headroom:
+            self.elevation = max(0.0, self.headroom - 0.8)
+            self.vertical_speed = min(0.0, self.vertical_speed)
         self.vertical_speed = self.vertical_speed - 0.0045 if self.elevation else 0
         self.duck_depth = max(
             0.0, min(0.36, self.duck_depth + (0.06 if self.crouched else -0.06))

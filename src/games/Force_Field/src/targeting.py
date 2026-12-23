@@ -50,7 +50,7 @@ def align(game: Game) -> None:
 
 
 def reticle(game: Game, scene: Game) -> None:
-    target = game.lock_target = acquire(game)
+    target = acquire(game)
     if not target or game.paused:
         return
     pos = project(scene, target.x, target.y)

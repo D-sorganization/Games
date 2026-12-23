@@ -136,6 +136,7 @@ Games/
 
 Force Field uses bounded 60 Hz simulation steps, normalized keyboard movement
 and distinct enemy spawn cells, with the safest cells preferred.
+The replay verifies dash, shield, six-second return, shot occlusion and optional low ceiling clearance against per-tick hashes across display refresh rates.
 
 Boozer clouds linger for six seconds. Ignition and remote blasts require field energy.
 Force Field supports first-person and wall-aware shoulder views with V or the view button in setup and pause.
