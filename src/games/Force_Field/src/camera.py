@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from . import crew, rig
+from . import crew
 from .breach import HEIGHT, WIDTH
 
 if TYPE_CHECKING:
@@ -52,19 +52,16 @@ def draw(game: Game) -> None:
     from .armory import shoulder
 
     p = game.player
-    runner, sway = crew.actor(game)
-    pose = rig.select(p)
-    fx, fy = rig.mount(game.hero, pose, p.current_weapon).foot
+    runner, sway, mount = crew.actor(game)
+    fx, fy = mount.foot
     x = WIDTH // 2 - 252 + sway - fx
     y = HEIGHT - 3 - round(p.elevation * 147)
     y -= fy
     if p.shield_active:
         motion.bubble(game, x, y, runner.get_height())
-    if pose == "shield":
-        shoulder(game, x, y)
+    if p.alive:
+        shoulder(game, x, y, mount)
     game.screen.blit(runner, runner.get_rect(midbottom=(x, y)))
-    if p.alive and pose != "shield":
-        shoulder(game, x, y)
 
 
 def button(game: Game, bounds: pg.Rect) -> None:

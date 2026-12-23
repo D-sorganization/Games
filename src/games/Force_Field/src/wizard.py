@@ -27,6 +27,7 @@ GUIDE = (
 )
 MOVE = ("move_forward", "move_backward", "strafe_left", "strafe_right")
 ROWS = 14
+PICKUP = pg.Rect(757, 591, 444, 46)
 SETUP = pg.Rect(160, 600, 210, 70)
 TOOLS = ("Space / X    Quick setup", "R    Reset", "Esc / B    Back")
 
@@ -125,7 +126,21 @@ def draw(game: Any, screen: pg.Surface) -> None:
     if game.binding_action:
         action = game.binding_action.replace("_", " ").upper()
         hint = f"{TABS[index]}    Press {action}    Esc / D-pad down to stop"
-    label(screen, hint, (82, 606), (25, AMBER))
+    label(screen, hint, (82, 606), (22, AMBER))
+    if not game.binding_action:
+        manager = game.input_manager
+        mode = manager.PICKUPS[manager.pickup_mode]
+        pg.draw.rect(
+            screen,
+            "#204a60" if PICKUP.collidepoint(mouse) else "#183750",
+            PICKUP,
+            border_radius=6,
+        )
+        label(screen, f"P / RB    On pickup     <  {mode}  >", (772, 596), (23, ICE))
+        note = "Better means higher base damage per hit"
+        if getattr(game, "pickup_unsaved", False):
+            note = "Session only. Could not save this setting."
+        label(screen, note, (772, 619), (18, WHITE))
     pg.display.flip()
 
 
@@ -170,6 +185,20 @@ def handle(game: Any) -> None:
             return
         if game.binding_action:
             capture(game, event)
+            continue
+        if (
+            (event.type == pg.KEYDOWN and event.key == ord("p"))
+            or (event.type == pg.JOYBUTTONDOWN and event.button == 5)
+            or (
+                event.type == pg.MOUSEBUTTONDOWN
+                and getattr(event, "button", 1) == 1
+                and PICKUP.collidepoint(event.pos)
+            )
+        ):
+            manager = game.input_manager
+            modes = list(manager.PICKUPS)
+            mode = modes[(modes.index(manager.pickup_mode) + 1) % len(modes)]
+            game.pickup_unsaved = not manager.set_pickup(mode)
             continue
         game.steps = []
         key = None

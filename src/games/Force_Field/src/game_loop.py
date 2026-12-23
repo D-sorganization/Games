@@ -67,7 +67,10 @@ def run_frame(game: Game) -> None:
         _run_playing_frame(game)
     elif game.state == GameState.LEVEL_COMPLETE:
         game.handle_level_complete_events()
-        game.ui_renderer.render_level_complete(game)
+        from . import transit
+
+        if game.state == GameState.LEVEL_COMPLETE and not transit.draw(game):
+            game.ui_renderer.render_level_complete(game)
     elif game.state == GameState.GAME_OVER:
         game.handle_game_over_events()
         game.ui_renderer.render_game_over(game)

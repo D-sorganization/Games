@@ -86,6 +86,7 @@ class Game(FPSGameBase):
         self.voice_ticks = 0
         self._set_icon()
         self.pending_ticks = 1
+        self.exit_started: int | None = None
 
         # Slider interaction state
         self.dragging_speed_slider = False

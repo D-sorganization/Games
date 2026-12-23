@@ -117,6 +117,7 @@ def _reset_atmosphere(game: Game) -> None:
 
 def _reset_level_state(game: Game) -> None:
     """Reset per-level transient state before spawning entities."""
+    game.exit_started = None
     game.combat_system.gas = Gas()
     game.level_start_time = pygame.time.get_ticks()
     game.total_paused_time = 0

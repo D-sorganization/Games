@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import pygame as pg
 
 from . import motion, rig
+from .constants import WEAPONS
 from .crew import NAMES
 
 if TYPE_CHECKING:
@@ -88,13 +90,26 @@ def carry(game: Game, x: int, y: int) -> None:
     )
 
 
-def shoulder(game: Game, x: int, y: int) -> None:
+def shoulder(game: Game, x: int, y: int, a: rig.Mount) -> None:
     player = game.player
-    a = rig.mount(game.hero, rig.select(player), player.current_weapon)
     weapon = pg.transform.flip(
         receiver(player.current_weapon, a.bounds.width), True, False
     )
-    force = motion.kick(player)
-    offset = x - round(force * 0.4), y - round(force * 0.48)
-    game.screen.blit(weapon, a.bounds.move(offset))
-    motion.discharge(game, a.muzzle[0] + offset[0], a.muzzle[1] + offset[1], 0.57)
+    state = player.weapon_state[player.current_weapon]
+    angle = (
+        player.pitch * 0.028
+        + motion.kick(player) * 0.38
+        + 2 * math.sin(player.bob_phase * 2)
+    )
+    if state["reloading"]:
+        length = WEAPONS[player.current_weapon].get("reload_time", 60)
+        angle -= 28 * math.sin(math.pi * state["reload_timer"] / length)
+    # Rotate image and muzzle around the same knuckle, behind the arms.
+    origin = pg.Vector2(x, y) + a.grip
+    center = origin + (
+        pg.Vector2(weapon.get_rect(topleft=a.bounds.topleft).center) - a.grip
+    ).rotate(-angle)
+    muzzle = origin + (pg.Vector2(a.muzzle) - a.grip).rotate(-angle)
+    image = pg.transform.rotozoom(weapon, angle, 1) if angle else weapon
+    game.screen.blit(image, image.get_rect(center=center))
+    motion.discharge(game, round(muzzle.x), round(muzzle.y), 0.57)

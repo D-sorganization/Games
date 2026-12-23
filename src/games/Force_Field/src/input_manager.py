@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import ClassVar
 
 import pygame
@@ -72,6 +73,14 @@ class InputManager(InputManagerBase):
 
     def __init__(self, config_file: str = "force_field_keys.json") -> None:
         super().__init__(config_file)
+        self.pickup_file = Path(str(config_file) + ".pickup")
+        self.pickup_mode = "never"
+        try:
+            value = self.pickup_file.read_text(encoding="ascii").strip()
+            if value in self.PICKUPS:
+                self.pickup_mode = value
+        except (OSError, UnicodeError):
+            pass
         self.pad = Profile(str(config_file) + ".pad", PAD)
         self.keypad = Profile(str(config_file) + ".kp", KEYPAD)
         # Legacy saves predate several bindings. Prefer the saved movement keys.
@@ -85,6 +94,22 @@ class InputManager(InputManagerBase):
                 )
                 self.bindings[action] = key
             seen.add(key)
+
+    PICKUPS = {
+        "never": "Don't switch",
+        "new": "New weapons",
+        "better": "New and better",
+    }
+
+    def set_pickup(self, mode: str) -> bool:
+        if mode not in self.PICKUPS:
+            raise ValueError(mode)
+        self.pickup_mode = mode
+        try:
+            self.pickup_file.write_text(mode, encoding="ascii")
+        except OSError:
+            return False
+        return True
 
     def bind_key(self, action: str, key_code: int) -> None:
         """Swap conflicting actions, leaving each bound to a usable key."""

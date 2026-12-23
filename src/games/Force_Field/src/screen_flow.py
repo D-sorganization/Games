@@ -150,6 +150,9 @@ def handle_level_complete_events(game: Game) -> None:
             game.running = False
         elif event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_SPACE, pygame.K_RETURN):
+                if game.exit_started is not None:
+                    game.exit_started = None
+                    return
                 game.level += 1
                 game.start_level()
                 game.state = GameState.PLAYING
