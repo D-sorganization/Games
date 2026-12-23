@@ -139,6 +139,10 @@ and distinct enemy spawn cells, with the safest cells preferred.
 
 Boozer clouds linger for six seconds. Ignition and remote blasts require field energy.
 Force Field supports first-person and wall-aware shoulder views with V or the view button in setup and pause.
+Breach and Classic show the field lattice and pulse during energy protection. Each weapon has its own recoil curve. Laser beams originate at the visible muzzle.
+Aim assist defaults on and respects cover. A or left stick click toggles it in the briefing.
+Both editions use animated gates and supply art. Explosions and bees move in world space.
+
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses

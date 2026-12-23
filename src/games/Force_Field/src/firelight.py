@@ -93,10 +93,10 @@ def draw(cast: Breach, game: Game) -> None:
             hive.draw(screen, shot, (x, y), radius, p.angle)
             continue
         if shot.weapon_type == "c4":
-            rect = pg.Rect(0, 0, radius * 3, radius * 2)
-            rect.center = (x, y)
-            pg.draw.rect(screen, "#152337", rect)
-            pg.draw.rect(screen, "#ff9b39", rect, 2)
+            from .armory import receiver
+
+            shell = receiver("c4", max(26, radius * 4))
+            screen.blit(shell, shell.get_rect(center=(x, y)))
             flare(screen, x, y, max(2, radius // 3), HOT)
             continue
         color = shot.color if shot.is_player or shot.color != (255, 0, 0) else HOT

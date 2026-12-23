@@ -89,19 +89,15 @@ def viewmodel(game: Game) -> None:
         if state["reloading"]
         else 0
     )
-    kick = min(1.0, player.shoot_timer / cfg.WEAPONS[weapon]["cooldown"])
+
     x = WIDTH // 2 - max(-10, min(10, int(player.sway_amount * 150)))
-    y = HEIGHT - 324 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
+    y = HEIGHT - 324 + int(dip + math.sin(player.bob_phase) * 8)
     from .armory import carry
 
     carry(game, x, y)
     if weapon == "boozer" and game.combat_system.gas.flash > 15:
         pg.draw.line(game.screen, "#ffc27d", (402, HEIGHT), (506, HEIGHT - 235), 6)
         firelight.flare(game.screen, 506, HEIGHT - 235, 16, firelight.HOT)
-    elif player.shooting and kick > 0.65 and not game.paused:
-        firelight.flash(
-            game.screen, x + 32, y + 48, 18, firelight.PAINT.get(weapon, firelight.HOT)
-        )
 
 
 def visor(game: Game) -> None:
@@ -130,8 +126,7 @@ def visor(game: Game) -> None:
         rect.width = int(226 * ratio)
         pg.draw.rect(screen, color, rect)
     if player.shield_active:
-        pg.draw.rect(screen, ICE, (0, 0, WIDTH, HEIGHT), 6)
-        label(screen, "FIELD ACTIVE", (WIDTH // 2 - 60, HEIGHT // 2 + 92), (24, ICE))
+        label(screen, "FIELD ACTIVE", (WIDTH // 2 - 60, 99), (24, ICE))
     weapon = player.current_weapon
     state = player.weapon_state[weapon]
     ammo = str(state["clip"]) if weapon != "plasma" else f'{state["heat"]:.0%} HEAT'
