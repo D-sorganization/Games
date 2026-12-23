@@ -186,7 +186,8 @@ The numeric keypad uses 8/2 to move, 4/6 to strafe, 7/9 to turn, Enter to
 fire, + for secondary, 0 to jump, 1 to crouch and / to pause.
 
 S or LB selects Solo or Squad. T, keypad * or the right stick button cycles
-leaders. F1 through F10 select directly. Health, lives and weapons are shared.
+leaders. F1 through F10 select directly. Each runner owns their health, lives, weapons and ammunition.
+Enemies target the nearest visible runner. Reload beside a downed runner to revive them.
 Nine runners hunt independently by default. Defence holds a perimeter and Regroup follows the leader.
 The live ranking credits the original shooter across swaps and levels, resetting on a new run.
 While paused, select a ranked row or press F1–F10 to transfer control without advancing time.

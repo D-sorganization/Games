@@ -88,6 +88,8 @@ def check_game_over(game: Game) -> bool:
     player = _require_player(game)
     if player.alive:
         return False
+    if getattr(game, "squad_mode", False) is True and game.sector.squad.relief(game):
+        return True
     if game.lives > 1:
         game.lives -= 1
         game.respawn_player()

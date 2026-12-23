@@ -300,7 +300,8 @@ class GameInputHandler:
         elif pressed("next_weapon"):
             self._cycle_weapon(-1)
         elif pressed("reload"):
-            self.player.reload()
+            if not self.game.squad_mode or not self.game.sector.squad.revive(self.game):
+                self.player.reload()
         elif pressed("zoom"):
             self.player.zoomed = not self.player.zoomed
         elif pressed("melee"):

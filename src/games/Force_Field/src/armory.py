@@ -101,11 +101,13 @@ def carry(game: Game, x: int, y: int) -> None:
 
 
 @lru_cache(maxsize=128)
-def support(hero: str, frame: int, size: int) -> tuple[pg.Surface, tuple[int, int]]:
-    """Scale the same braced rifle pose for an ally, retaining the muzzle pixel."""
+def support(
+    hero: str, frame: int, size: int, gun: str = "rifle"
+) -> tuple[pg.Surface, tuple[int, int]]:
+    """Scale the same braced weapon pose for an ally, retaining the muzzle pixel."""
     body = rig.braced(hero, frame)
-    mount = rig.mount(hero, "stride", "rifle", frame)
-    weapon = pg.transform.flip(receiver("rifle", mount.bounds.width), True, False)
+    mount = rig.mount(hero, "stride", gun, frame)
+    weapon = pg.transform.flip(receiver(gun, mount.bounds.width), True, False)
     h = body.get_height()
     radius = max(mount.bounds.right, body.get_width() // 2 + 1)
     top = min(-h, mount.bounds.top)

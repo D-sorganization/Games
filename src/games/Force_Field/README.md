@@ -12,6 +12,11 @@ Press **S / LB** to deploy as a squad. In the briefing or pause menu, **O / righ
 **Regroup** brings everyone back to cover you as you move.
 While paused, click a name, press **F1–F10** or cycle with **C / RB**. Resume when ready.
 Ranks follow kills across sectors, including delayed shots. The function keys stay with each character.
+Each runner keeps their own weapons, ammo, HP and lives. Enemies hunt visible runners.
+If you fall, a teammate takes over. Move within 2.5 m with a clear line of sight and
+press **Reload (R, keypad minus or X)** to revive a fallen teammate at 50 HP.
+After 15 seconds they spend a spare life to return at full health. On their last life
+they remain available for rescue until the team falls.
 
 William waddles and calls out on kills, including delayed hits.
 

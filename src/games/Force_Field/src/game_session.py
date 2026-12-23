@@ -85,10 +85,16 @@ def start_level(game: Game) -> None:
     game.game_map = Map(game.selected_map_size)
     game.raycaster = Breach(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)
+    previous = game.player if getattr(game, "squad_mode", False) is True else None
+    reserves = game.sector.squad.members or game.sector.squad.bench if previous else {}
     _reset_level_state(game)
+    game.sector.squad.bench = reserves
     player_pos = game._get_best_spawn_point()
     previous_ammo, previous_weapon = _previous_loadout(game)
-    game.player = Player(player_pos[0], player_pos[1], player_pos[2])
+    game.player = previous or Player(*player_pos)
+    if previous:
+        previous.x, previous.y, previous.angle = player_pos
+        previous.reset_respawn()
     player = _require_player(game)
     _restore_player_loadout(game, previous_ammo, previous_weapon)
     if previous_ammo is None:

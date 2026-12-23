@@ -63,11 +63,17 @@ class EntityManager:
         for bot in self.bots:
             nearby_bots = self.get_nearby_bots(bot.x, bot.y)
             previous = bot.attack_timer
-            projectile = bot.update(game_map, player, nearby_bots)
+            target = (
+                game.sector.squad.target(game, bot)
+                if getattr(game, "squad_mode", False) is True
+                and bot.type_data.get("visual_style") != "item"
+                else player
+            )
+            projectile = bot.update(game_map, target, nearby_bots)
             if (
                 bot.attack_timer != previous
                 and bot.attack_timer == bot.cue_length
-                and bot.has_line_of_sight(game_map, player)
+                and bot.has_line_of_sight(game_map, target)
             ):
                 game.sound_manager.play_sound("windup")
             if projectile:
@@ -100,7 +106,9 @@ class EntityManager:
         if dx * dx + dy * dy < 0.25 and player.exposed_to(projectile.z):
             old_health = player.health
             player.take_damage(projectile.damage)
-            if player.health < old_health:
+            if player.health < old_health and (
+                getattr(game, "squad_mode", False) is not True or player is game.player
+            ):
                 game.damage_flash_timer = 10
             projectile.alive = False
 
@@ -170,7 +178,15 @@ class EntityManager:
             self._trigger_aoe_on_wall_death(projectile, game)
         if projectile.alive:
             if not projectile.is_player:
-                self._handle_enemy_projectile(projectile, player, game)
+                targets = (
+                    game.sector.squad.nearby(game, projectile.x, projectile.y)
+                    if getattr(game, "squad_mode", False) is True
+                    else [player]
+                )
+                for body in targets:
+                    self._handle_enemy_projectile(projectile, body, game)
+                    if not projectile.alive:
+                        break
             else:
                 self._handle_player_projectile(projectile, player, game)
 

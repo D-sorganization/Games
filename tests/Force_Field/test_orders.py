@@ -67,6 +67,7 @@ def exercise(edition):
     press(pg.K_o)
     assert g.orders == 'Defence'
     press(pg.K_ESCAPE)
+    p=g.player
     anchor = p.x, p.y
     p.x,p.y = (21.5,20.5) if p.x < 10 else (2.5,2.5)
     for _ in range(420): team.tick(g)
