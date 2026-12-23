@@ -71,15 +71,19 @@ def stride(hero: str, phase: float) -> tuple[int, int]:
     )
 
 
-def actor(game: Game) -> tuple[pg.Surface, int]:
+def actor(game: Game) -> tuple[pg.Surface, int, rig.Mount]:
     p = game.player
     hero = game.hero
     step, sway = stride(hero, p.bob_phase) if p.is_moving else (1, 0)
     pose = rig.select(p)
     if pose != "stride":
         step = rig.CELLS[pose]
-    body = sprite(hero, step, rig.dimensions(hero, pose)[1])
-    return body, sway
+    body = (
+        rig.braced(hero, step)
+        if p.alive
+        else sprite(hero, step, rig.dimensions(hero, pose)[1])
+    )
+    return body, sway, rig.mount(hero, pose, p.current_weapon, step)
 
 
 def celebrate(game: Game) -> None:

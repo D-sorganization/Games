@@ -142,6 +142,8 @@ def check_portal_completion(game: Game) -> bool:
         pygame.time.get_ticks() - game.level_start_time - game.total_paused_time
     ) / 1000.0
     game.level_times.append(level_time)
+    game.exit_started = -1  # Start the clock after presenting the first frame.
+    game.sound_manager.play_sound("shoot_plasma")
     game.state = GameState.LEVEL_COMPLETE
     pygame.mouse.set_visible(True)
     pygame.event.set_grab(False)
@@ -467,7 +469,12 @@ def _apply_weapon_pickup(
     player = _require_player(game)
     if weapon_name not in game.unlocked_weapons:
         game.unlocked_weapons.add(weapon_name)
-        player.switch_weapon(weapon_name)
+        mode = game.input_manager.pickup_mode
+        if mode == "new" or (
+            mode == "better"
+            and C.WEAPONS[weapon_name]["damage"] > player.get_current_weapon_damage()
+        ):
+            player.switch_weapon(weapon_name)
         return f"{weapon_name.upper()} ACQUIRED!", C.CYAN
     if weapon_name not in player.ammo:
         return "", C.YELLOW

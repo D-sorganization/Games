@@ -154,6 +154,10 @@ Enemy alerts take priority over crew speech. Hits briefly hold the weapon kick w
 Both editions share the field visor and a six-segment return countdown. Checkpoints read
 legacy sector numbers or version 1 JSON. Run the packaged game with `--smoke-test`
 to exercise both editions in a temporary save directory without opening a window.
+Third-person weapons pivot with the crew member’s grip during movement, reload and recoil.
+In Controls (F2), press P or RB or click On pickup to cycle between Don't switch (default),
+New weapons, and New and better (higher base damage per hit). Duplicates only refill ammo.
+Space or A skips the portal flight to the results screen. Press again to start the next sector.
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses

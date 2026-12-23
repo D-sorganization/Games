@@ -60,6 +60,8 @@ def select(p: Player) -> str:
         return "jump"
     if p.dash_active:
         return "dash"
+    if p.is_moving:
+        return "stride"  # The weapon spring still kicks while the feet run.
     timer = p.alt_shot or p.shoot_timer
     if timer and p.current_weapon == p.last_fired:
         age = WEAPONS[p.current_weapon]["cooldown"] - timer
@@ -67,33 +69,27 @@ def select(p: Player) -> str:
             return "fire" if age < 3 else "recoil"
     if p.shield_active:
         return "shield"
-    return "stride" if p.is_moving else "idle"
+    return "idle"
 
 
 @lru_cache(maxsize=1024)
-def mount(hero: str, pose: str, weapon: str) -> Mount:
+def mount(hero: str, pose: str, weapon: str, index: int = 0) -> Mount:
     if hero not in HEIGHTS or pose not in POSES or weapon not in WEAPONS:
         raise ValueError("Invalid actor mount")
     h = HEIGHTS[hero]
-    frame_w, frame_h = dimensions(hero, pose)
-    shoulder_y = {"Jasper": 0.37, "Jens": 0.39, "William": 0.45}.get(hero, 0.29)
-    # Normalized right-hand marks on the cropped action frames.
-    hx, hy = {
-        "idle": (0.92, 0.65 if hero in ("Jasper", "Jens", "William") else 0.59),
-        "stride": (0.9, 0.51),
-        "crouch": (0.92, 0.77 if hero in ("Claire", "Jasper") else 0.66),
-        "dash": (0.9, 0.37),
-        "jump": (0.94, 0.55),
-        "fire": (0.94, 0.24 if hero in ("Claire", "Dieter") else 0.34),
-        "recoil": (0.91, 0.52),
-        "hit": (0.93, 0.28),
-        "shield": (0.91, 0.27),
-        "death": (0.91, 0.86),
-    }[pose]
-    sx = round(frame_w * 0.24)
-    sy = round(frame_h * (shoulder_y - 1))
-    grip = round((hx - 0.5) * frame_w), round((hy - 1) * frame_h)
-    width = round(h * (0.53 if hero == "William" else 0.48))
+    index = index or CELLS[pose]
+    if pose == "death":
+        w, height = dimensions(hero, pose)
+        grip = round(0.3 * w), -round(0.25 * height)
+    else:
+        body = braced(hero, index)
+        w, height = body.get_size()
+        # Trace the silhouette at the measured grip line and inset to the knuckles.
+        row = round(height * HAND[hero][index - 1])
+        edge = body.subsurface(0, row, w, 1).get_bounding_rect().right
+        grip = edge - w // 2 - round(h * 0.06), row - height
+    sx, sy = grip[0] - round(h * 0.12), grip[1] + round(h * 0.03)
+    width = round(h * (0.55 if hero == "William" else 0.48))
     height = round(width * 0.67)
     gx, gy, mx, my = TOOLS.get(weapon, DEFAULT)
     rect = pg.Rect(
@@ -133,7 +129,7 @@ def warning() -> pg.Surface:
     return fallback
 
 
-CELLS = dict(zip(POSES, (1, 2, 4, 5, 6, 7, 8, 9, 10, 11), strict=True))
+CELLS = dict(zip(POSES, (1, 2, 4, 5, 6, 7, 8, 9, 7, 11), strict=True))
 
 
 def source(hero: str, index: int) -> tuple[str, pg.Rect]:
@@ -167,7 +163,37 @@ def frame(hero: str, index: int) -> pg.Surface:
     return body
 
 
+# Vertical grip positions in each cropped 3x3 ready sheet, in reading order.
+HAND = {
+    "Claire": (0.223, 0.224, 0.218, 0.28, 0.215, 0.28, 0.198, 0.19, 0.185),
+    "Jasper": (0.32, 0.32, 0.32, 0.38, 0.3, 0.32, 0.29, 0.25, 0.25),
+    "Jens": (0.36, 0.36, 0.36, 0.395, 0.38, 0.36, 0.34, 0.32, 0.35),
+    "Dieter": (0.225, 0.23, 0.23, 0.285, 0.21, 0.235, 0.205, 0.195, 0.2),
+    "William": (0.4, 0.4, 0.4, 0.44, 0.39, 0.42, 0.39, 0.36, 0.36),
+}
+
+
+@lru_cache(maxsize=45)
+def braced(hero: str, index: int) -> pg.Surface:
+    if hero not in HAND or not 1 <= index <= 9:
+        raise ValueError("Invalid grip frame")
+    sheet = load(hero.lower() + "_ready")
+    if sheet.get_width() < 312:
+        return warning()
+    w, h = sheet.get_width() // 3, sheet.get_height() // 3
+    row, col = divmod(index - 1, 3)
+    body = cutout(sheet.subsurface(col * w, row * h, w, h))
+    height = round(
+        HEIGHTS[hero] * (1, 0.98, 0.98, 0.74, 0.89, 0.81, 1, 0.99, 0.94)[index - 1]
+    )
+    return pg.transform.smoothscale(
+        body, (round(body.get_width() * height / body.get_height()), height)
+    )
+
+
 def dimensions(hero: str, pose: str) -> tuple[int, int]:
+    if pose != "death":
+        return braced(hero, CELLS[pose]).get_size()
     scale = HEIGHTS[hero] / frame(hero, 1).get_height()
     body = frame(hero, CELLS[pose])
     return round(body.get_width() * scale), round(body.get_height() * scale)

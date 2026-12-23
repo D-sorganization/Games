@@ -25,6 +25,7 @@ WIDTH, HEIGHT = cfg.SCREEN_WIDTH, cfg.SCREEN_HEIGHT
 TILE = 256
 SKY_WIDTH = WIDTH * 2
 SKY_HEIGHT = HEIGHT + 90
+SKY_BAND = 464
 SPECIMENS = {
     "raider": 1,
     "sniper": 1,
@@ -112,7 +113,7 @@ def environment(level: int) -> tuple[pg.Surface, pg.Surface, pg.Surface]:
         tuple(min(185, 75 + c // 2) for c in tint[:3]), special_flags=pg.BLEND_RGB_MULT
     )
     half = pg.Surface((SKY_WIDTH, SKY_HEIGHT))
-    height = 464 if zone else SKY_HEIGHT
+    height = SKY_BAND if zone else SKY_HEIGHT
     strip = pg.transform.smoothscale(sky, (SKY_WIDTH, height))
     if zone:
         half.blit(

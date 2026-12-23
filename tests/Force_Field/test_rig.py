@@ -24,6 +24,13 @@ pg.init()
 pg.display.set_mode((1,1))
 assert rig.validate()==5*10*17
 for name in rig.HEIGHTS:
+    for i in range(1,10):
+        body=rig.braced(name,i)
+        assert body.get_height()>100
+        a=rig.mount(name,"stride","rifle",i)
+        pt=(body.get_width()//2+a.grip[0],body.get_height()+a.grip[1])
+        assert body.get_at(pt).a>128, (name,i,pt)
+        assert a.grip[0]>0 and a.grip[1]<0 and a.muzzle[0]>a.grip[0]
     assert {rig.source(name,i)[0] for i in range(12)} == {name.lower()}
     assert rig.frame(name,4).get_height() < rig.frame(name,1).get_height()
     assert len({pg.image.tobytes(rig.frame(name,i),"RGBA") for i in range(12)}) == 12
@@ -36,6 +43,10 @@ for field,state in (("crouched","crouch"),("dash_active","dash")):
     p.zoomed=False
     assert rig.select(p)==saved==state and p.bob_phase==1.2
     setattr(p,field,False)
+p.is_moving=True
+p.current_weapon=p.last_fired="rifle"
+p.shoot_timer=rig.WEAPONS["rifle"]["cooldown"]
+assert rig.select(p)=="stride"
 from unittest.mock import patch
 with patch.object(rig,"art",side_effect=FileNotFoundError):
     assert rig.load("missing").get_bounding_rect().width>0
