@@ -7,6 +7,12 @@ import pygame
 from games.shared.input_manager_base import InputManagerBase
 from games.shared.input_profiles import FPS_INPUT_PROFILES
 
+from .constants import WEAPONS
+
+TOOL_KEYS = {
+    name: ord(w["key"].lower()) for name, w in WEAPONS.items() if w["key"].isalpha()
+}
+
 
 class InputManager(InputManagerBase):
     """Manages input bindings and state for Force Field."""
@@ -27,6 +33,8 @@ class InputManager(InputManagerBase):
         "shoot_alt": pygame.K_LALT,
         "melee": pygame.K_q,
         "warp": pygame.K_g,
+        "camera": pygame.K_v,
+        **TOOL_KEYS,
         "map": pygame.K_m,
         "bfg": pygame.K_8,
         "flamethrower": pygame.K_9,

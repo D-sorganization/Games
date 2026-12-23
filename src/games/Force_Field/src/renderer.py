@@ -9,7 +9,7 @@ import pygame
 
 from games.shared.interfaces import Portal
 
-from . import breach_ui
+from . import breach_ui, camera
 from . import constants as C  # noqa: N812
 from .weapon_renderer import WeaponRenderer
 
@@ -52,15 +52,18 @@ class GameRenderer:
             raise ValueError("DbC Blocked: Precondition failed.")
 
         bob_offset, shake_x, shake_y = self._compute_camera_offsets(game)
+        scene = camera.perspective(game)
         if game.enhanced:
-            game.raycaster.draw(game, bob_offset + shake_y)
+            game.raycaster.draw(scene, bob_offset + shake_y)
         else:
-            self._render_world(game, bob_offset, shake_y)
-        game.sector.draw_rift(game)
+            self._render_world(scene, bob_offset, shake_y)
+        game.sector.draw_rift(scene)
         self._render_effects_layer(game, shake_x, shake_y)
-        self._render_portal(game.portal, game.player)  # type: ignore
-        game.combat_system.gas.draw(game)
-        if game.enhanced or game.player.current_weapon == "boozer":
+        self._render_portal(game.portal, scene.player)  # type: ignore
+        game.combat_system.gas.draw(scene)
+        if scene is not game:
+            camera.draw(game)
+        elif game.enhanced or game.player.current_weapon == "boozer":
             breach_ui.viewmodel(game)
         else:
             self._render_weapon_layer(game)

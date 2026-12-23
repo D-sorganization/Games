@@ -8,6 +8,8 @@ import pygame
 from games.shared.constants import PLAYER_ROT_SPEED, GameState
 
 from . import constants as C  # noqa: N812
+from .camera import PAUSE_VIEW
+from .input_manager import TOOL_KEYS
 from .projectile import Projectile
 from .screen_flow import menu_events
 from .ui_overlay_views import PAUSE_ITEMS, SLIDER_Y, pause_rect
@@ -243,6 +245,8 @@ class GameInputHandler:
         """Handle standard gameplay keyboard events."""
         if self.input_manager.is_action_just_pressed(event, "pause"):
             self._toggle_pause()
+        elif self.input_manager.is_action_just_pressed(event, "camera"):
+            self.game.third_person = not self.game.third_person
         elif self.game.paused:
             self._pause_key(event.key)
         elif event.key == pygame.K_c and (pygame.key.get_mods() & pygame.KMOD_CTRL):
@@ -263,7 +267,7 @@ class GameInputHandler:
             if pressed(f"weapon_{slot}"):
                 self.game.switch_weapon_with_message(name)
                 return
-        for name in ("minigun", "bfg", "flamethrower", "pulse", "freezer"):
+        for name in ("minigun", "bfg", "flamethrower", "pulse", "freezer", *TOOL_KEYS):
             if pressed("weapon_minigun" if name == "minigun" else name):
                 self.game.switch_weapon_with_message(name)
                 return
@@ -296,6 +300,9 @@ class GameInputHandler:
     def _handle_pause_menu_click(self, event: pygame.event.Event) -> None:
         """Handle clicks in pause menu."""
         mx, my = event.pos
+        if PAUSE_VIEW.collidepoint(event.pos):
+            self.game.third_person = not self.game.third_person
+            return
         for i in range(len(PAUSE_ITEMS)):
             rect = pause_rect(i)
             if rect.collidepoint((mx, my)):

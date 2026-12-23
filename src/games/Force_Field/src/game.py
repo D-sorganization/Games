@@ -56,6 +56,8 @@ class Game(FPSGameBase):
         # Movement speed multiplier (1.0 = default, 0.5 = half, 2.0 = double speed)
         self.movement_speed_multiplier = 1.0
         self.enhanced = True
+        self.third_person = False
+        self._set_icon()
         self.pending_ticks = 1
 
         # Slider interaction state
@@ -81,6 +83,14 @@ class Game(FPSGameBase):
 
         # Raycaster Config
         self.raycaster_config = self._make_raycaster_config()
+
+    @staticmethod
+    def _set_icon() -> None:
+        import pygame
+
+        icon = Path(__file__).resolve().parents[1] / "force_field_icon.png"
+        if hasattr(pygame.display, "set_icon") and icon.is_file():
+            pygame.display.set_icon(pygame.image.load(icon))
 
     def _make_raycaster_config(self) -> RaycasterConfig:
         """Build and return the RaycasterConfig from game constants."""

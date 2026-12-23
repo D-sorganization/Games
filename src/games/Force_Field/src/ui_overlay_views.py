@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 import pygame
 
+from . import camera
 from . import constants as C  # noqa: N812
 from .breach_ui import ICE, WHITE, font, label
 from .screen_flow import _binding_rects
@@ -38,6 +39,7 @@ def render_pause_menu(renderer: UIRenderer, game: Game) -> None:
         (22, ICE),
     )
     _draw_pause_menu_items(renderer, game.pause_row)
+    camera.button(game, camera.PAUSE_VIEW)
     _draw_speed_slider(renderer, game)
 
 
