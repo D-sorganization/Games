@@ -33,7 +33,8 @@ you with brief protection. With no lives left, Space starts a fresh run.
 | Primary and secondary fire | Left and right mouse buttons |
 | Switch weapons | Mouse wheel, Tab or number shortcuts |
 | Reload and zoom | R and Z |
-| Shield | Hold Space. Release to recharge |
+| Shield | Hold X. Release to recharge |
+| Jump and crouch | Space and left Ctrl. On a pad use A and left stick click, with Y to shield |
 | Melee and bomb | Q and F |
 | Map and render quality | M and F9 |
 | Pause and rebind | Esc, then Controls |

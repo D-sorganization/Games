@@ -87,7 +87,7 @@ class EntityManager:
         """Check enemy projectile collision against the player."""
         dx = projectile.x - player.x
         dy = projectile.y - player.y
-        if dx * dx + dy * dy < 0.25:
+        if dx * dx + dy * dy < 0.25 and player.exposed_to(projectile.z):
             old_health = player.health
             player.take_damage(projectile.damage)
             if player.health < old_health:

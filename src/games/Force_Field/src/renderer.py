@@ -71,6 +71,7 @@ class GameRenderer:
         # Use player's bob_phase for consistent movement
         bob_offset = math.sin(game.player.bob_phase) * 10.0
 
+        bob_offset += game.player.eye_offset * C.SCREEN_HEIGHT * 0.28
         shake_x = 0
         shake_y = 0
         if game.screen_shake > 0:

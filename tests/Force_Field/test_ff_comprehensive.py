@@ -150,8 +150,8 @@ class TestFFInputManager:
         """Use the standard sprint modifier."""
         assert InputManager.DEFAULT_BINDINGS["sprint"] == pygame.K_LSHIFT
 
-    def test_shield_is_space(self) -> None:
-        assert InputManager.DEFAULT_BINDINGS["shield"] == pygame.K_SPACE
+    def test_shield_is_x(self) -> None:
+        assert InputManager.DEFAULT_BINDINGS["shield"] == pygame.K_x
 
     def test_weapon_slots(self) -> None:
         for i in range(1, 7):

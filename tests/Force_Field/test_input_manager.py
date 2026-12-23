@@ -9,4 +9,4 @@ def test_input_manager_bindings():
     assert bindings["move_forward"] == pygame.K_w
     assert bindings["sprint"] == pygame.K_LSHIFT
     assert bindings["dash"] == pygame.K_e
-    assert bindings["shield"] == pygame.K_SPACE
+    assert bindings["shield"] == pygame.K_x
