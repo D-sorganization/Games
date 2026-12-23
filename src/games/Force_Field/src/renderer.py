@@ -69,10 +69,14 @@ class GameRenderer:
             breach_ui.viewmodel(game)
         else:
             self._render_weapon_layer(game)
+
         self._render_hud_layer(game)
         game.sector.overlay(game)
         crew.badge(game)
         game.sector.squad.hud(game)
+        from .targeting import reticle
+
+        reticle(game, scene)
 
         pygame.display.flip()
 

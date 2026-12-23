@@ -65,6 +65,8 @@ class Game(FPSGameBase):
         devices.connect(self)
         self.enhanced = True
         self.third_person = False
+        self.aim_assist = True
+        self.lock_target: object | None = None
         self.hero = "Claire"
         self.squad_mode = False
         self.announced = 0

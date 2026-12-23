@@ -34,8 +34,6 @@ def perspective(game: Game) -> Game:
         ):
             break
         reach = length
-    if reach < 0.64:
-        return game
     scene = copy(game)
     eye = scene.player = copy(p)
     eye.x = p.x - reach * (dx + 0.22 * dy)
