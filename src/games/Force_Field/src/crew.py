@@ -8,12 +8,13 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from .breach import HEIGHT, WIDTH, art
+from . import rig
+from .breach import HEIGHT, WIDTH
 
 if TYPE_CHECKING:
     from .game import Game
 
-NAMES = ("Claire", "Jasper", "Jens", "Dieter", "William")
+NAMES = tuple(rig.HEIGHTS)
 ROLES = ("Mechanic", "Explorer", "Strategist", "Cat wrangler", "Tiny tornado")
 LINES = (("bay_bee", "bay bee"), ("wee_oh", "wee oh wee oh wee oh"))
 
@@ -37,19 +38,9 @@ def sprite(name: str, frame: int, height: int) -> pg.Surface:
     """Read a face or a back-facing stride from the bundled four-column sheets."""
     if name not in NAMES or not 0 <= frame < 4 or height <= 0:
         raise ValueError("Invalid crew sprite")
-    if name == "Claire":
-        sheet = art("scouts")
-        region = sheet.subsurface(6, 942, 302, 302)
-    else:
-        sheet = art("crew")
-        row = NAMES.index(name) - 1
-        edges = (0, 316, 626, 944, 1254)
-        region = sheet.subsurface(
-            frame * 313, edges[row], 313, edges[row + 1] - edges[row]
-        )
-        if frame == 0:
-            region = region.subsurface(70, 0, 178, 178)
-    return pg.transform.smoothscale(region, (height, height))
+    region = rig.frame(name, frame)
+    width = max(1, round(region.get_width() * height / region.get_height()))
+    return pg.transform.smoothscale(region, (width, height))
 
 
 def roster(game: Game) -> None:
@@ -82,10 +73,12 @@ def actor(game: Game) -> tuple[pg.Surface, int]:
     p = game.player
     hero = game.hero
     step, sway = stride(hero, p.bob_phase) if p.is_moving else (1, 0)
-    height = {"Jasper": 345, "Jens": 407, "William": 245}.get(hero, 434)
-    if p.crouched:
-        height = round(height * 0.76)
-    return sprite(hero, 2 if p.elevation else step, height), sway
+    pose = rig.select(p)
+    if pose == "jump":
+        step = 2
+    h = rig.HEIGHTS[hero]
+    body = sprite(hero, step, round(h * 0.81) if pose == "crouch" else h)
+    return body, sway
 
 
 def badge(game: Game) -> None:
