@@ -10,7 +10,7 @@ import pygame as pg
 
 from . import constants as cfg
 from . import firelight
-from .breach import HEIGHT, MODELS, WIDTH, art, model
+from .breach import HEIGHT, WIDTH, art
 from .ui_hud_views import render_messages, render_pause_overlay
 
 if TYPE_CHECKING:
@@ -92,31 +92,16 @@ def viewmodel(game: Game) -> None:
     kick = min(1.0, player.shoot_timer / cfg.WEAPONS[weapon]["cooldown"])
     x = WIDTH // 2 - max(-10, min(10, int(player.sway_amount * 150)))
     y = HEIGHT - 324 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
-    if weapon == "hive":
-        from .hive import launcher
+    from .armory import carry
 
-        game.screen.blit(launcher(), (x - 19, y - 24))
-        return
-    if weapon == "boozer":
-        from .gas import companion
-
-        game.screen.blit(companion(), (x - 117, y - 36))
-        if game.combat_system.gas.flash > 15:
-            pg.draw.line(game.screen, "#ffc27d", (402, HEIGHT), (506, HEIGHT - 235), 6)
-            pg.draw.ellipse(game.screen, "#ffad35", (489, HEIGHT - 283, 32, 55))
-            pg.draw.circle(game.screen, WHITE, (505, HEIGHT - 247), 10)
-        return
-    tools = ("slimer", "c4", "blower", "polesaw")
-    if weapon in tools:
-        game.screen.blit(model("implements", tools.index(weapon)), (x, y))
-        return
-    index = MODELS.get(weapon, 3)
-    if player.shooting and kick > 0.65 and not game.paused:
-        muzzle = (x + (194, 98, 96, 96)[index], y + 48)
+    carry(game, x, y)
+    if weapon == "boozer" and game.combat_system.gas.flash > 15:
+        pg.draw.line(game.screen, "#ffc27d", (402, HEIGHT), (506, HEIGHT - 235), 6)
+        firelight.flare(game.screen, 506, HEIGHT - 235, 16, firelight.HOT)
+    elif player.shooting and kick > 0.65 and not game.paused:
         firelight.flash(
-            game.screen, *muzzle, 21, firelight.PAINT.get(weapon, firelight.HOT)
+            game.screen, x + 32, y + 48, 18, firelight.PAINT.get(weapon, firelight.HOT)
         )
-    game.screen.blit(firelight.equipment(weapon), (x, y))
 
 
 def visor(game: Game) -> None:

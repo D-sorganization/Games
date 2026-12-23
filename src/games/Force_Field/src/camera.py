@@ -78,9 +78,15 @@ def draw(game: Game) -> None:
             (x - 155, y - runner.get_height() - 28, 310, runner.get_height() + 60),
             4,
         )
+    from .armory import shoulder
+
+    shoulder(game, x, y, runner.get_height())
     game.screen.blit(runner, runner.get_rect(midbottom=(x, y)))
     if kick:
-        muzzle = (x + 89, y - runner.get_height() * 3 // 4)
+        muzzle = (
+            x + int(0.39 * runner.get_height()),
+            y - int(0.89 * runner.get_height()),
+        )
         pg.draw.circle(game.screen, "#ff9225", muzzle, 15)
         pg.draw.circle(game.screen, "#ffffbf", muzzle, 8)
 

@@ -172,6 +172,7 @@ Four teammates provide covering fire and regroup after a rift.
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The briefing offers five playable characters with a shared first-person badge and animated shoulder view.
+Each character has a matching first-person arm. All seventeen weapons have shoulder models. Dieter’s cats roam independently.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and
 Right adjust mouse sensitivity. The launcher works from a source checkout.

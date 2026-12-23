@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -49,6 +50,9 @@ class Scout:
 class Scouts:
     def __init__(self) -> None:
         self.cats: list[Scout] = []
+        self.routes: dict[str, tuple[float, float]] = {}
+        self.origin: tuple[float, float] | None = None
+        self.random = random.Random()
         self.marked: list[Bot] = []
         self.ticks = 0
 
@@ -63,16 +67,36 @@ class Scouts:
         if not self.cats:
             self.cats = [Scout(n, p.x, p.y) for n in NAMES]
         self.ticks += 1
+        center = p.x, p.y
+        warped = self.origin is not None and math.dist(center, self.origin) > 6
+        self.origin = center
         for i, cat in enumerate(self.cats):
-            if math.hypot(cat.x - p.x, cat.y - p.y) > 5:
-                cat.x, cat.y = p.x, p.y
-            phase = self.ticks * 0.045 + i * 2
-            ahead = 2.7 + 0.45 * math.sin(phase)
-            side = (-1.48, 0.32, 1.45)[i] + 0.25 * math.cos(phase)
-            dx, dy = math.cos(p.angle), math.sin(p.angle)
-            goal = p.x + ahead * dx - side * dy, p.y + ahead * dy + side * dx
-            if not has_line_of_sight(cat.x, cat.y, *goal, game.game_map):
-                goal = p.x, p.y
+            if warped or math.dist((cat.x, cat.y), center) > 10:
+                cat.x, cat.y = center
+                self.routes.pop(cat.name, None)
+            if cat.name not in self.routes or (self.ticks + i * 47) % 161 == 0:
+                # Three broad arcs around the leader with independent pauses.
+                for attempt in range(12):
+                    angle = (
+                        p.angle
+                        + (i + 1) * math.pi / 2
+                        + self.random.uniform(-0.56, 0.56)
+                    )
+                    if attempt >= 6:
+                        angle = self.random.uniform(0, math.tau)
+                    radius = self.random.uniform(4.2, 7.8) - attempt * 0.27
+                    dest = (
+                        p.x + math.cos(angle) * radius,
+                        p.y + math.sin(angle) * radius,
+                    )
+                    if has_line_of_sight(
+                        *center, *dest, game.game_map
+                    ) and not game.game_map.is_wall(*dest):
+                        self.routes[cat.name] = dest
+                        break
+            goal = self.routes.get(cat.name, center)
+            if not has_line_of_sight(cat.x, cat.y, goal[0], goal[1], game.game_map):
+                goal = center
             cat.follow(game.game_map, goal)
         if self.ticks % 10 == 1:
             self.scan(game)
