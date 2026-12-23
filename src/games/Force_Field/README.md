@@ -19,6 +19,10 @@ After 15 seconds they spend a spare life to return at full health. On their last
 they remain available for rescue until the team falls.
 
 William waddles and calls out on kills, including delayed hits.
+He starts with the Snot Rocket and Diaper Cannon. Toggle either in his briefing to
+change his defaults. As a squadmate he alternates both when he has the pair.
+Snot keeps monsters pinned through poison damage. Wait for the purple diamonds
+to appear, then use alternate fire on the cannon to set off the diapers.
 
 Choose **Breach** for the illustrated sci-fi arena or **Classic** for the original
 night sky, retro weapons and status bars. Both editions share the same campaign.
@@ -81,6 +85,8 @@ and regroup after a warp. They never block a shot or take damage.
 | U | Backpack blower | Blast a crowd back | Propel yourself backward |
 | I | Pole saw | Cut at extended reach | Sweep at close range |
 | B | Boozer | Release a lingering toxic cloud | Strike a match to ignite the gas |
+| N | Snot Rocket | Soak a group and pin it for six seconds | Fire three rockets in a fan |
+| P | Diaper Cannon | Lob a diaper that releases a toxic spell on impact | Ignite your diaper clouds inside the field |
 
 Gas hurts you too. Escape it or ignite it. The match and C4 detonator raise
 your field automatically. If it needs to recharge, the charge or gas stays put.

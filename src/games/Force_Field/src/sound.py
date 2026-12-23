@@ -47,6 +47,8 @@ class SoundManager(SoundManagerBase):
         "swarm": "swarm.wav",
         "poot": "poot.wav",
         "cough": "cough.wav",
+        "shoot_snot": "stream-sounds-sample-420906.mp3",
+        "shoot_diaper": "poot.wav",
         "shoot_slimer": "stream-sounds-sample-420906.mp3",
         "shoot_c4": "gun-reload-2-395177.mp3",
         "shoot": "shoot.wav",

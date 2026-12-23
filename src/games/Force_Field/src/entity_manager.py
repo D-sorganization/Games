@@ -86,7 +86,18 @@ class EntityManager:
     def _trigger_aoe_on_wall_death(self, projectile: Projectile, game: Game) -> None:
         """Trigger AoE effects when a projectile dies by hitting a wall."""
         w_type = getattr(projectile, "weapon_type", "normal")
-        if w_type == "plasma":
+        if w_type == "diaper":
+            game.combat_system.gas.land(projectile.x, projectile.y, projectile.shooter)
+            game.sound_manager.play_sound("poot")
+        elif w_type == "snot":
+            from .gas import Cloud
+
+            splash = Cloud(projectile.x, projectile.y)
+            for bot in self.get_active_enemies():
+                if splash.covers(game, bot.x, bot.y, 2.6):
+                    bot.gel, bot.saturated, bot.gust = 360, True, 0
+            game.particle_system.blast(splash.x, splash.y, "snot")
+        elif w_type == "plasma":
             game.combat_system.explode_plasma(projectile)
         elif w_type == "rocket":
             game.combat_system.explode_rocket(projectile)
@@ -130,7 +141,12 @@ class EntityManager:
                     projectile.planted = True
                     game.sound_manager.play_sound("reload_pistol")
                     return
+                if projectile.weapon_type in ("diaper", "snot"):
+                    projectile.alive = False
+                    self._trigger_aoe_on_wall_death(projectile, game)
+                    return
                 if projectile.weapon_type == "slimer":
+                    bot.saturated = False
                     bot.gel = 300
                     bot.gust = 0
                     projectile.alive = False

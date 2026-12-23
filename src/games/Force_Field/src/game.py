@@ -95,6 +95,7 @@ class Game(FPSGameBase):
         self.dragging_speed_slider = False
         self.setup_row = 0
         self.arsenal_index: int | None = None
+        self.william_kit = list(game_session.SIGNATURE)
         self.loadout: list[str] = [
             name
             for name in ("rifle", "slimer", "c4", "blower", "polesaw", "boozer", "hive")

@@ -23,6 +23,10 @@ class Projectile(ProjectileBase):
             return
         if self.weapon_type != "c4":
             super().update(game_map)
+            if self.weapon_type in ("snot", "diaper"):
+                self.age += 1
+                if self.z <= 0 or self.age >= 40:
+                    self.alive = False
             return
         if self.attached is not None:
             self.x, self.y = self.attached.x, self.attached.y

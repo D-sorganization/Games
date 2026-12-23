@@ -1,4 +1,4 @@
-"""Boozer's cloud lifetime, exposure, detonation and visor effects."""
+"""Toxic cloud lifetime, exposure, detonation and visor effects."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ class Cloud:
     y: float
     ticks: int = 360
     shooter: str = ""
+    diaper: bool = False
 
     def covers(self, game: Game, x: float, y: float, radius: float) -> bool:
         return math.hypot(self.x - x, self.y - y) < radius and has_line_of_sight(
@@ -63,26 +64,38 @@ class Gas:
             if game.game_map.is_wall(a, b):
                 break
             x, y = a, b
-        self.clouds.append(Cloud(x, y, shooter=game.hero))
-        self.clouds = self.clouds[-5:]
+        self.land(x, y, game.hero, False)
         game.sound_manager.play_sound("poot")
 
+    def land(self, x: float, y: float, shooter: str, diaper: bool = True) -> None:
+        self.clouds.append(Cloud(x, y, shooter=shooter, diaper=diaper))
+        same = [c for c in self.clouds if c.diaper == diaper and c.shooter == shooter]
+        if len(same) > 5:
+            self.clouds.remove(same[0])
+
+    def primed(self, game: Game) -> list[Cloud]:
+        diaper = game.player.current_weapon == "diaper"
+        return [c for c in self.clouds if c.diaper == diaper and c.shooter == game.hero]
+
     def ignite(self, game: Game) -> None:
-        if not self.clouds:
+        charges = self.primed(game)
+        if not charges:
             return
         if not game.player.shield_active:
             raise ValueError("Raise the field before ignition")
         self.flash = 28
         game.screen_shake = 12
         game.sound_manager.play_sound("boom_real")
-        for cloud in self.clouds:
-            game.particle_system.blast(cloud.x, cloud.y, "gas")
+        for cloud in charges:
+            game.particle_system.blast(
+                cloud.x, cloud.y, "diaper" if cloud.diaper else "gas"
+            )
         for bot in game.entity_manager.get_active_enemies():
             if source := next(
-                (c for c in self.clouds if c.covers(game, bot.x, bot.y, 9)), None
+                (c for c in charges if c.covers(game, bot.x, bot.y, 9)), None
             ):
                 game.combat_system.hazard_hit(bot, 520, source.shooter)
-        self.clouds.clear()
+        self.clouds = [c for c in self.clouds if c not in charges]
         self.dizzy = 0
 
     def tick(self, game: Game) -> None:
@@ -96,7 +109,8 @@ class Gas:
             cloud.ticks -= 1
         self.clouds = [c for c in self.clouds if c.ticks > 0]
         if not p.shield_active and any(
-            c.covers(game, p.x, p.y, 5) for c in self.clouds
+            (not c.diaper or c.shooter == game.hero) and c.covers(game, p.x, p.y, 5)
+            for c in self.clouds
         ):
             self.dizzy = 45
             if self.pulse in (1, 43):
@@ -132,6 +146,9 @@ class Gas:
             if not game.raycaster.cover.visible(box, depth):
                 continue
             puff = pg.transform.scale(haze(), (size, size))
+            if c.diaper:
+                puff.fill((106, 67, 244), special_flags=pg.BLEND_RGB_ADD)
+                puff.fill((189, 103, 255), special_flags=pg.BLEND_RGB_MULT)
             if c.ticks < 43:
                 puff.set_alpha(c.ticks * 6)
             with game.raycaster.cover.overlay(screen, depth, box):
@@ -142,6 +159,17 @@ class Gas:
                         cy + size * math.sin(i + t / 2) * 0.3,
                     )
                     screen.blit(puff, puff.get_rect(center=center))
+                    if c.diaper:
+                        r = max(2, round(size * 0.037))
+                        u, v = center
+                        pg.draw.lines(
+                            screen,
+                            "#df9aff",
+                            True,
+                            [(u - r, v), (u, v - 2 * r), (u + r, v), (u, v + 2 * r)],
+                            max(1, r // 3),
+                        )
+                        pg.draw.circle(screen, "#ffef91", center, max(1, r // 3))
         if self.dizzy:
             smear = screen.copy()
             smear.set_alpha(72)

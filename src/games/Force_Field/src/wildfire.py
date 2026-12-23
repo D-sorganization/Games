@@ -30,7 +30,7 @@ def bee(size: int, down: bool, left: bool) -> pg.Surface:
 def cloud(size: int, smoke: bool, kind: str) -> pg.Surface:
     region = art("wildfire").subsurface(627 * int(smoke), 555, 627, 699)
     sprite = pg.transform.smoothscale(region, (size, size))
-    if kind in ("plasma", "pulse", "freezer", "laser"):
+    if kind in ("plasma", "pulse", "freezer", "laser", "snot"):
         sprite.fill((65, 65, 65), special_flags=pg.BLEND_RGB_MULT)
         sprite.fill(PAINT.get(kind, (45, 139, 250)), special_flags=pg.BLEND_RGB_ADD)
     # Feather the turbulent cloud before compositing it over the horizon.
@@ -60,7 +60,7 @@ class Blast:
         t = self.age / 40
         y -= round(unit * (0.42 + t * 0.33))
         color = PAINT.get(self.kind, HOT)
-        scale = 2.35 if self.kind in ("bomb", "c4", "gas") else 1.48
+        scale = 2.35 if self.kind in ("bomb", "c4", "gas", "diaper") else 1.48
         radius = int(min(310, unit * scale * 0.5))
         size = max(16, 16 * round(radius * (0.62 + 1.6 * (1 - math.exp(-5 * t))) / 16))
         extent = max(
@@ -86,6 +86,31 @@ class Blast:
                 dx, dy = math.cos(a) * dist, math.sin(a) * dist
                 tip = x + dx, y + dy + radius * t * t
                 start = tip[0] - dx * (1 - t) * 0.16, tip[1] - dy * (1 - t) * 0.16
+                if self.kind == "diaper":
+                    # Ballistic clumps with a lit rim and tiny satellite droplets.
+                    r = max(
+                        1, round(min(22, radius * 0.13) * (1 - t) * (1 + i % 3 * 0.35))
+                    )
+                    u, v = round(tip[0]), round(tip[1])
+                    pg.draw.circle(screen, "#643214", (u + r, v - r), max(1, r // 2))
+                    pg.draw.circle(screen, "#3c1b12", (u, v), r + 1)
+                    pg.draw.circle(screen, "#975324", (u, v), r)
+                    pg.draw.circle(
+                        screen, "#724121", (u - r, v + r // 2), max(1, r * 2 // 3)
+                    )
+                    pg.draw.circle(
+                        screen, "#af602e", (u - r, v + r // 4), max(1, r // 2)
+                    )
+                    pg.draw.circle(
+                        screen, "#6d341b", (u + r // 2, v + r // 3), max(1, r * 2 // 3)
+                    )
+                    pg.draw.circle(
+                        screen, "#ffba6d", (u - r // 3, v - r // 2), max(1, r // 4)
+                    )
+                    pg.draw.circle(
+                        screen, "#73381c", (u - r * 2, v + r), max(1, r // 3)
+                    )
+                    continue
                 pg.draw.aaline(
                     screen, tuple(round(c * (1 - t)) for c in color), start, tip
                 )

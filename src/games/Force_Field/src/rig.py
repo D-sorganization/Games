@@ -27,7 +27,7 @@ HEIGHTS = {
     "Ezri": 274,
     "Zac": 434,
 }
-SEPARATE_READY = {"Jasper", "Jens", "Dieter", "William"}
+SEPARATE_READY = {"Jens", "Dieter", "William"}
 POSES = (
     "idle",
     "stride",
@@ -42,6 +42,8 @@ POSES = (
 )
 # Per-weapon grip and muzzle relative to the mirrored receiver.
 TOOLS = {
+    "snot": (0.39, 0.64, 0.93, 0.22),
+    "diaper": (0.43, 0.65, 0.93, 0.17),
     "pistol": (0.35, 0.66, 0.76, 0.28),
     "c4": (0.38, 0.7, 0.78, 0.25),
     "boozer": (0.37, 0.68, 0.9, 0.29),
@@ -170,7 +172,7 @@ def frame(hero: str, index: int) -> pg.Surface:
     if load(sheet).get_width() < 312:
         return warning()
     body = cutout(region(sheet, rect))
-    if index == 3 and hero in {"Jasper", "Jens"}:
+    if index == 3 and hero == "Jens":
         return pg.transform.flip(body, True, False)
     return body
 
@@ -183,7 +185,7 @@ HAND = {
     "Opa": (0.19, 0.19, 0.19, 0.26, 0.18, 0.245, 0.185, 0.2, 0.177),
     "Oma": (0.195, 0.2, 0.2, 0.245, 0.19, 0.25, 0.175, 0.21, 0.177),
     "Ezri": (0.335, 0.33, 0.33, 0.4, 0.3, 0.4, 0.324, 0.32, 0.29),
-    "Jasper": (0.32, 0.32, 0.32, 0.38, 0.3, 0.32, 0.29, 0.25, 0.25),
+    "Jasper": (0.19, 0.20, 0.20, 0.25, 0.18, 0.25, 0.19, 0.18, 0.18),
     "Jens": (0.36, 0.36, 0.36, 0.395, 0.38, 0.36, 0.34, 0.32, 0.35),
     "Dieter": (0.225, 0.23, 0.23, 0.285, 0.21, 0.235, 0.205, 0.195, 0.2),
     "William": (0.4, 0.4, 0.4, 0.44, 0.39, 0.42, 0.39, 0.36, 0.36),

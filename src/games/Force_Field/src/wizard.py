@@ -26,7 +26,7 @@ GUIDE = (
     "pause",
 )
 MOVE = ("move_forward", "move_backward", "strafe_left", "strafe_right")
-ROWS = 14
+ROWS = 15
 PICKUP = pg.Rect(757, 591, 444, 46)
 SETUP = pg.Rect(160, 600, 210, 70)
 TOOLS = ("Space / X    Quick setup", "R    Reset", "Esc / B    Back")
@@ -41,7 +41,7 @@ def tool(i: int) -> pg.Rect:
 
 
 def row(i: int) -> pg.Rect:
-    return pg.Rect(78 + i // ROWS * 380, 81 + i % ROWS * 36, 363, 33)
+    return pg.Rect(78 + i // ROWS * 380, 81 + i % ROWS * 34, 363, 31)
 
 
 def launch(game: Any) -> None:

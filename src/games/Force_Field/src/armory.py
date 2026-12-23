@@ -36,6 +36,8 @@ MOUNTS = {
             "polesaw",
             "boozer",
             "hive",
+            "snot",
+            "diaper",
         )
     )
 }
@@ -50,6 +52,11 @@ def receiver(name: str, width: int) -> pg.Surface:
             rig.cutout(rig.load(name)), (width, round(width * 2 / 3))
         )
     index = MOUNTS[name]
+    if name in ("snot", "diaper"):
+        sheet = rig.load("nursery")
+        w, h = sheet.get_width(), sheet.get_height() // 2
+        item = rig.region("nursery", pg.Rect(0, h * int(name == "diaper"), w, h))
+        return pg.transform.smoothscale(item, (width, round(width * 2 / 3)))
     source = "rails" if index < 9 else "gear"
     col = index % 3
     row = index % 9 // 3
@@ -96,7 +103,10 @@ def carry(game: Game, x: int, y: int) -> None:
         image = pg.transform.rotozoom(image, -force * 0.32, 1 + force * 0.0015)
     game.screen.blit(image, image.get_rect(center=(x + width // 2, y + width // 3)))
     motion.discharge(
-        game, x + (132 if name == "pistol" else 36), y + 46 - int(force * 1.5), 1
+        game,
+        x + (132 if name == "pistol" else 36),
+        y + {"snot": 81, "diaper": 62}.get(name, 46) - int(force * 1.5),
+        1,
     )
 
 

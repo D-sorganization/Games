@@ -265,6 +265,22 @@ class Breach(Raycaster):
             sprite.fill((shade,) * 3, special_flags=pg.BLEND_RGB_MULT)
             if bot.frozen:
                 sprite.fill((150, 200, 255), special_flags=pg.BLEND_RGB_MULT)
+        if bot.saturated and size > 6:
+            sprite.fill((5, 74, 0), special_flags=pg.BLEND_RGB_ADD)
+            for i in range(16):
+                x = pad + round(size * (0.5 + 0.31 * math.sin(i * 8)))
+                y = pad + round(size * (0.19 + ((i * 91 - bot.gel) % 260) / 475))
+                if sprite.get_at((x, y)).a < 150:
+                    continue
+                r = max(1, size // (40 + i % 4 * 8))
+                v = y + (3 + i % 5) * r
+                pg.draw.line(sprite, "#82c916", (x, y), (x, v), r)
+                for cy in (y, v):
+                    pg.draw.circle(sprite, "#449825", (x, cy), r + 1)
+                    pg.draw.circle(sprite, "#a7ef16", (x, cy), r)
+                    pg.draw.circle(
+                        sprite, "#f6ffbb", (x - r // 3, cy - r // 3), max(1, r // 3)
+                    )
         self.cover.actor(game.screen, sprite, bounds, pos.depth)
 
     @staticmethod
@@ -276,7 +292,7 @@ class Breach(Raycaster):
         else:
             frame = model("enemies", SPECIMENS.get(bot.enemy_type, 0))
         sprite = pg.transform.smoothscale(frame, (size, size))
-        if bot.gel or bot.burning:
+        if not bot.saturated and (bot.gel or bot.burning):
             color = (70, 255, 30) if bot.gel else (255, 101, 6)
             sprite.fill(
                 (color[0] // 2, color[1] // 2, 0), special_flags=pg.BLEND_RGB_ADD

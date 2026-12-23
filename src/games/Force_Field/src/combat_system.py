@@ -59,7 +59,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         "rocket": 5.0,
     }
 
-    UNSHIELDED = ("slimer", "blower", "polesaw")
+    UNSHIELDED = ("snot", "slimer", "blower", "polesaw")
 
     def secondary_blocker(self) -> str:
         """Shared read-only detonation prerequisites for the trigger and visor."""
@@ -69,8 +69,10 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             for c in self.game.entity_manager.projectiles
         ):
             return "Plant a charge first"
-        if name == "boozer" and not self.gas.clouds:
-            return "Release a cloud first"
+        if name in ("boozer", "diaper") and not self.gas.primed(self.game):
+            return (
+                "Land a diaper first" if name == "diaper" else "Release a cloud first"
+            )
         if name not in self.UNSHIELDED and not self.player.can_arm_field():
             return "Field recharging"
         return ""
@@ -113,7 +115,11 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name == "hive":
+        if name == "diaper" and secondary:
+            self.gas.ignite(self.game)
+        elif name in ("snot", "diaper"):
+            self.launch_payload(self.player, self.game.hero, secondary)
+        elif name == "hive":
             hive.launch(self.game, secondary)
         elif name == "boozer":
             if secondary:
@@ -131,6 +137,29 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         else:
             return False
         return True
+
+    def launch_payload(self, actor: Player, shooter: str, spread: bool) -> None:
+        name = actor.current_weapon
+        if name not in ("snot", "diaper") or (spread and name != "snot"):
+            raise ValueError("Unknown payload")
+        data = C.WEAPONS[name]
+        self.game.sound_manager.play_sound(f"shoot_{name}")
+        for offset in ((-0.18, 0, 0.18) if spread else (0,)):
+            shot = Projectile(
+                actor.x,
+                actor.y,
+                actor.angle + offset,
+                data["damage"],
+                float(data["projectile_speed"]),
+                True,
+                data["projectile_color"],
+                0.28,
+                name,
+            )
+            shot.shooter = shooter
+            if name == "diaper":
+                shot.vz, shot.gravity = 0.065, 0.006
+            self.game.entity_manager.add_projectile(shot)
 
     def hazard_hit(self, bot: Bot, damage: int, shooter: str = "") -> None:
         if bot.take_damage(damage):
