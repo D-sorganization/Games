@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 
 WIDTH, HEIGHT = cfg.SCREEN_WIDTH, cfg.SCREEN_HEIGHT
 TILE = 256
-SKY_WIDTH = WIDTH + WIDTH // 3
-SKY_HEIGHT = 385
+SKY_WIDTH = WIDTH * 2
+SKY_HEIGHT = HEIGHT + 90
 SPECIMENS = {
     "raider": 1,
     "sniper": 1,
@@ -66,14 +66,14 @@ def model(sheet: str, index: int) -> pg.Surface:
     top = index // columns * height
     if sheet in ("guns", "implements"):
         return pg.transform.smoothscale(
-            atlas.subsurface(left, top, width, height), (525, 288)
+            atlas.subsurface(left, top, width, height), (650, 350)
         )
     if not top:
         height = 463
     else:
         top, height = 463, 561
     region = atlas.subsurface(left, top, width, height)
-    return pg.transform.smoothscale(region, (300, 300))
+    return pg.transform.smoothscale(region, (460, 460))
 
 
 @lru_cache(maxsize=1)
@@ -102,7 +102,7 @@ def materials() -> tuple[Any, Any]:
                 (shade, shade, min(255, shade + 22)), special_flags=pg.BLEND_RGB_MULT
             )
             layers.append(pg.surfarray.array2d(layer))
-        return np.stack(layers)
+        return np.stack(layers).view(np.uint32)
 
     return shades(panel), shades(deck)
 
@@ -128,6 +128,8 @@ class Breach(Raycaster):
         items = [
             bot for bot in game.bots if bot.type_data.get("visual_style") == "item"
         ]
+        if not items and not game.projectiles:
+            return
         self._render_sprites(player, items, game.projectiles, [], self.half, offset)
         self._blit_view_to_screen(game.screen)
 
@@ -150,12 +152,15 @@ class Breach(Raycaster):
         rays = self.deltas_zoomed if player.zoomed else self.deltas
         rows = np.arange(max(1, 1 - self.horizon), HEIGHT - self.horizon + 1, 2)
         dist = HEIGHT * self.zoom * 0.5 / rows
-        forward = dist[None, :] / np.cos(rays[:, None])
-        angles = player.angle + rays[:, None]
-        u = ((player.x + forward * np.cos(angles)) * TILE).astype(np.int32) % TILE
-        v = ((player.y + forward * np.sin(angles)) * TILE).astype(np.int32) % TILE
+        forward = dist.astype(np.float32)[None, :] / np.cos(rays[:, None]).astype(
+            np.float32
+        )
+        angles = (player.angle + rays[:, None]).astype(np.float32)
+        u = ((player.x + forward * np.cos(angles)) * TILE).astype(np.int32) & (TILE - 1)
+        v = ((player.y + forward * np.sin(angles)) * TILE).astype(np.int32) & (TILE - 1)
         light = np.clip(12 - dist, 0, 12).astype(int)
-        pixels = materials()[1][light, u, v]
+        addresses = (light.astype(np.int32) * TILE + u) * TILE + v
+        pixels = materials()[1].ravel()[addresses]
         surface = pg.Surface(pixels.shape, depth=32)
         pg.surfarray.blit_array(surface, pixels)
         screen.blit(pg.transform.scale(surface, (WIDTH, depth)), (0, HEIGHT - depth))
@@ -168,17 +173,25 @@ class Breach(Raycaster):
         top, bottom = max(0, self.horizon - span), min(HEIGHT, self.horizon + span)
         if bottom <= top:
             return
-        rows = np.arange(top, bottom)
-        vertical = (rows - self.horizon) / heights[:, None] + 0.5
-        cols, lines = np.nonzero((vertical >= 0) & (vertical < 1))
-        light = np.clip(12 - distances * 0.45 - side * 3, 0, 12).astype(int)
-        u = (hits * TILE).astype(int)
-        v = (vertical[cols, lines] * TILE).astype(int)
+        # Pack each lit column contiguously and gather once, without sparse
+        # coordinate lists or an extra full-frame alpha compositing pass.
+        rows = np.arange(top, bottom, dtype=np.float32) - self.horizon
+        vertical = (
+            rows[None, :] * (TILE / heights.astype(np.float32))[:, None] + TILE / 2
+        )
+        valid = (vertical >= 0) & (vertical < TILE)
+        light = np.clip(12 - distances * 0.45 - side * 3, 0, 12).astype(np.int32)
+        u = np.clip(hits * TILE, 0, TILE - 1).astype(np.int32)
+        offsets = ((light * TILE + u) * TILE)[:, None] + vertical.astype(np.int32)
+        colors = np.take(materials()[0], offsets, mode="clip")
+        if self.render_scale == 1:
+            pixels = pg.surfarray.pixels2d(screen)
+            np.copyto(pixels[:, top:bottom], colors, where=valid)
+            del pixels
+            return
         self.view_surface.fill((0, 0, 0, 0))
         pixels = pg.surfarray.pixels2d(self.view_surface)
-        pixels[cols, lines + top] = materials()[0][light[cols], u[cols], v] | np.uint32(
-            0xFF000000
-        )
+        pixels[:, top:bottom] = np.where(valid, colors | np.uint32(0xFF000000), 0)
         del pixels
         self._blit_view_to_screen(screen)
 
@@ -214,7 +227,7 @@ class Breach(Raycaster):
         if not runs:
             return
         frame = model("enemies", SPECIMENS.get(bot.enemy_type, 0))
-        sprite = pg.transform.scale(frame, (size, size))
+        sprite = pg.transform.smoothscale(frame, (size, size))
         if bot.gel or bot.burning:
             color = (70, 255, 30) if bot.gel else (255, 101, 6)
             sprite.fill(

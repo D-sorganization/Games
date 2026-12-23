@@ -9,7 +9,7 @@ from .breach_ui import ICE, WHITE, font, label
 from .screen_flow import _binding_rects
 
 PAUSE_ITEMS = ("RESUME", "SAVE LEVEL", "ENTER CHEAT", "CONTROLS", "QUIT TO MENU")
-SLIDER_Y = 524
+SLIDER_Y = 595
 
 
 def pause_rect(index: int) -> pygame.Rect:
@@ -34,7 +34,7 @@ def render_pause_menu(renderer: UIRenderer, game: Game) -> None:
     label(
         renderer.screen,
         f"<   Mouse sensitivity   {sensitivity:.1f}x   >",
-        (385, 112),
+        (C.SCREEN_WIDTH // 2 - 127, 112),
         (22, ICE),
     )
     _draw_pause_menu_items(renderer, game.pause_row)
@@ -145,7 +145,7 @@ def _render_binding_rows(renderer: UIRenderer, game: Any) -> None:
             else game.input_manager.get_key_name(action)
         )
 
-        name_surface = font(21).render(f"{action_name}", True, WHITE)
+        name_surface = font(24).render(f"{action_name}", True, WHITE)
         key_surface = font(22).render(key_text, True, color)
 
         renderer.screen.blit(name_surface, (x_pos - 162, y_pos))

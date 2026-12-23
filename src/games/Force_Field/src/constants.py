@@ -8,8 +8,9 @@ from .custom_types import EnemyData, LevelTheme, WeaponData
 # Constants (shared values pulled from shared constants)
 globals().update(FPS_SHARED_CONSTANTS)
 
-SCREEN_WIDTH = 1024
-SCREEN_HEIGHT = 600
+SCREEN_WIDTH = 1280
+SCREEN_HEIGHT = 720
+DEFAULT_RENDER_SCALE = 1
 
 PLAYER_SPEED = 0.19
 PLAYER_SPRINT_SPEED = 0.29
