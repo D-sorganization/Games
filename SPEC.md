@@ -382,6 +382,8 @@ workflow may call the retired entrypoint. Offline workflow-contract tests enforc
 these constraints and preserve the primary CI push/PR triggers. Other Jules
 workflows are outside this retirement slice; the cleanup hold remains in force.
 
+The Jules Issue Mention Handler is retired (#891): @jules issue comments no longer launch Jules sessions.
+
 ## 9. Dependencies
 
 ### Runtime Dependencies
