@@ -18,6 +18,7 @@ from games.shared.utils import has_line_of_sight
 
 from . import constants as C
 from . import hive
+from .combat_actions import credit
 from .combat_system_explosions import _CombatSystemExplosionsMixin
 from .gas import Gas
 from .projectile import Projectile
@@ -131,9 +132,9 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             return False
         return True
 
-    def hazard_hit(self, bot: Bot, damage: int) -> None:
+    def hazard_hit(self, bot: Bot, damage: int, shooter: str = "") -> None:
         if bot.take_damage(damage):
-            self._handle_kill(bot)
+            self._handle_kill(bot, shooter)
 
     def _detonate(self) -> None:
         for charge in self.game.entity_manager.projectiles:
@@ -148,7 +149,9 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 if distance < 5 and has_line_of_sight(
                     charge.x, charge.y, bot.x, bot.y, self.game.game_map
                 ):
-                    self.hazard_hit(bot, int(charge.damage * (1 - distance / 5)))
+                    self.hazard_hit(
+                        bot, int(charge.damage * (1 - distance / 5)), charge.shooter
+                    )
 
     def _sweep(self, name: str, secondary: bool) -> None:
         player = self.player
@@ -207,7 +210,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.3,
             weapon_type=weapon_name,
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_spread(self, weapon_data: dict, weapon_name: str) -> None:
         """Fire multiple pellets with spread."""
@@ -225,6 +228,10 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         """Fire a burst of fast projectiles via minigun handler."""
         self._fire_minigun()
 
+    def _launch(self, p: Projectile) -> None:
+        p.shooter = self.game.hero
+        self.game.entity_manager.add_projectile(p)
+
     def _fire_plasma(self) -> None:
         p = Projectile(
             self.player.x,
@@ -237,7 +244,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.225,
             weapon_type="plasma",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_pulse(self) -> None:
         p = Projectile(
@@ -251,7 +258,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.3,
             weapon_type="pulse",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_rocket(self) -> None:
         p = Projectile(
@@ -265,7 +272,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.6,
             weapon_type="rocket",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_flamethrower(self) -> None:
         damage = self.player.get_current_weapon_damage()
@@ -289,7 +296,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 size=0.4,
                 weapon_type="flamethrower",
             )
-            self.game.entity_manager.add_projectile(p)
+            self._launch(p)
 
     def _fire_freezer(self) -> None:
         damage = self.player.get_current_weapon_damage()
@@ -308,7 +315,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.25,
             weapon_type="freezer",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_minigun(self) -> None:
         damage = self.player.get_current_weapon_damage()
@@ -328,7 +335,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 size=0.1,
                 weapon_type="minigun",
             )
-            self.game.entity_manager.add_projectile(p)
+            self._launch(p)
 
         self.game.particle_system.add_explosion(
             C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT // 2, count=8, color=(255, 255, 0)
@@ -531,8 +538,8 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         accuracy_factor = max(0.5, 1.0 - (angle_diff / 0.15))
         return int(base_damage * range_factor * accuracy_factor)
 
-    def _handle_kill(self, bot: Bot) -> None:  # type: ignore
-        self.game.kills += 1
+    def _handle_kill(self, bot: Bot, shooter: str = "") -> None:  # type: ignore
+        credit(self.game, shooter)
         self.game.kill_combo_count += 1
         self.game.kill_combo_timer = COMBO_TIMER_FRAMES
         self.game.last_death_pos = (bot.x, bot.y)

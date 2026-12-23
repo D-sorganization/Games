@@ -44,6 +44,7 @@ def launch(game: Game, lob: bool) -> None:
     else:
         shot = drone(p.x, p.y, p.angle)
         game.sound_manager.play_sound("buzz")
+    shot.shooter = game.hero
     game.entity_manager.add_projectile(shot)
 
 
@@ -59,6 +60,7 @@ def burst(game: Game, shot: Projectile) -> None:
     game.sound_manager.play_sound("swarm")
     for i in range(SWARM):
         bee = drone(shot.x, shot.y, math.tau * i / SWARM)
+        bee.shooter = shot.shooter
         bee.z = 0.22 + i * 0.065
         bee.speed += 0.008 * (i % 4)
         game.entity_manager.add_projectile(bee)
@@ -131,7 +133,7 @@ def advance(game: Game, shot: Projectile) -> None:
         clear = has_line_of_sight(shot.x, shot.y, tx, ty, arena)
         distance = math.hypot(tx - shot.x, ty - shot.y)
         if clear and shot.age > 4 and distance < 0.44:
-            game.combat_system.hazard_hit(target, shot.damage)
+            game.combat_system.hazard_hit(target, shot.damage, shot.shooter)
             shot.alive = False
             return
         if not clear:

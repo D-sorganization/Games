@@ -14,6 +14,7 @@ class Projectile(ProjectileBase):
     """Projectile shot by bots or player."""
 
     attached: Bot | None = None
+    shooter = ""
     planted = False
     age = 0
 

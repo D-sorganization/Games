@@ -21,6 +21,7 @@ from . import (
     game_session,
     gameplay_runtime,
     screen_flow,
+    squad,
 )
 from . import constants as C  # noqa: N812
 from .combat_system import CombatSystem
@@ -82,6 +83,8 @@ class Game(FPSGameBase):
         self.lock_target: object | None = None
         self.hero = "Dayna"
         self.squad_mode = False
+        self.orders = squad.ORDERS[0]
+        self.tally: dict[str, int] = {}
         self.announced = 0
         self.voice_ticks = 0
         self._set_icon()

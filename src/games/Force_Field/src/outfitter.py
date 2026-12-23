@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from . import camera, crew
+from . import camera, crew, squad
 from . import constants as cfg
 from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label, panel
 from .input_manager import TOOL_KEYS
@@ -14,6 +14,7 @@ from .input_manager import TOOL_KEYS
 if TYPE_CHECKING:
     from .game import Game
 
+COMMAND = pg.Rect(182, 376, 328, 32)
 ASSIST = pg.Rect(182, 329, 328, 43)
 MODE = pg.Rect(910, 600, 210, 70)
 DETAILS = {
@@ -62,6 +63,9 @@ def toggle(game: Game, index: int) -> None:
 
 
 def keyboard(game: Game, key: int) -> bool:
+    if key == pg.K_o and game.squad_mode:
+        squad.cycle(game)
+        return True
     if key == ord("a"):
         game.aim_assist = not game.aim_assist
         return True
@@ -95,6 +99,8 @@ def keyboard(game: Game, key: int) -> bool:
 
 
 def pointer(game: Game, pos: tuple[int, int]) -> bool:
+    if COMMAND.collidepoint(pos) and game.squad_mode:
+        return keyboard(game, pg.K_o)
     if ASSIST.collidepoint(pos):
         return keyboard(game, ord("a"))
     if MODE.collidepoint(pos):
@@ -163,12 +169,16 @@ def draw(game: Game) -> None:
         (x + 208, 341),
         (24, ICE if game.aim_assist else AMBER),
     )
-    label(
-        screen,
-        "Clear the maze. Hunt the guardian.",
-        (x + 24, 384),
-        (21, WHITE),
-    )
+    if game.squad_mode:
+        pg.draw.rect(screen, "#13404c", COMMAND, border_radius=5)
+        label(
+            screen,
+            f"O / RS    Orders     ‹  {game.orders}  ›",
+            (x + 35, 384),
+            (22, ICE),
+        )
+    else:
+        label(screen, "Clear the maze. Hunt the guardian.", (x + 24, 384), (21, WHITE))
     label(
         screen,
         "L    Load sector   " + game.checkpoint_status,

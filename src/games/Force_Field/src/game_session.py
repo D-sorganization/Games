@@ -9,6 +9,7 @@ import pygame
 
 from . import constants as cfg
 from .breach import Breach
+from .crew import NAMES
 from .gas import Gas
 from .map import Map
 from .player import Player
@@ -59,6 +60,7 @@ def start_game(game: Game) -> None:
     game.level = game.selected_start_level
     game.lives = game.selected_lives
     game.kills = 0
+    game.tally = dict.fromkeys(NAMES, 0)
     game.announced = 0
     game.voice_ticks = 0
     game.level_times = []

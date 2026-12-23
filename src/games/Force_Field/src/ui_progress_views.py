@@ -35,6 +35,8 @@ def render_level_complete(renderer: UIRenderer, game: Game) -> None:
         ("Press ESC for menu", C.WHITE),
     ]
     render_stats_lines(renderer, stats, 250)
+    if getattr(game, "squad_mode", False) is True:
+        game.sector.squad.hud(game, results=True)
     pygame.display.flip()
 
 
@@ -95,6 +97,8 @@ def render_game_over(renderer: UIRenderer, game: Game) -> None:
         ("Press ESC for menu", C.WHITE),
     ]
     render_stats_lines(renderer, stats, 250)
+    if getattr(game, "squad_mode", False) is True:
+        game.sector.squad.hud(game, results=True)
     pygame.display.flip()
 
 

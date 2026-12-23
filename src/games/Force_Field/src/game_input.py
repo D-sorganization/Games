@@ -8,7 +8,7 @@ import pygame
 from games.shared.constants import PLAYER_ROT_SPEED, GameState
 
 from . import constants as C  # noqa: N812
-from . import crew, devices
+from . import crew, devices, squad
 from .camera import PAUSE_VIEW
 from .input_manager import TOOL_KEYS
 from .projectile import Projectile
@@ -143,6 +143,7 @@ class GameInputHandler:
                 vz=0.15,
                 gravity=0.015,
             )
+            bomb.shooter = self.game.hero
             self.entity_manager.add_projectile(bomb)
 
     def _toggle_pause(self) -> None:
@@ -209,7 +210,13 @@ class GameInputHandler:
 
     def _pause_key(self, key: int) -> None:
         game = self.game
-        if key in (pygame.K_UP, pygame.K_DOWN):
+        if game.squad_mode and key == pygame.K_o:
+            squad.cycle(game)
+        elif game.squad_mode and key == pygame.K_c:
+            game.sector.squad.switch(game)
+        elif game.squad_mode and pygame.K_F1 <= key <= pygame.K_F10:
+            game.sector.squad.switch(game, crew.NAMES[key - pygame.K_F1])
+        elif key in (pygame.K_UP, pygame.K_DOWN):
             step = 1 if key == pygame.K_DOWN else -1
             game.pause_row = (game.pause_row + step) % len(PAUSE_ITEMS)
         elif key == pygame.K_RETURN:
@@ -317,6 +324,8 @@ class GameInputHandler:
     def _handle_pause_menu_click(self, event: pygame.event.Event) -> None:
         """Handle clicks in pause menu."""
         mx, my = event.pos
+        if self.game.squad_mode is True and squad.click(self.game, event.pos):
+            return
         if PAUSE_VIEW.collidepoint(event.pos):
             self.game.third_person = not self.game.third_person
             return

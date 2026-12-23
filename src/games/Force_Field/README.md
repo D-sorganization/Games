@@ -7,6 +7,12 @@ A Jasper Production
 Click a crew portrait in the briefing or press C (right bumper on a controller)
 to choose Dayna, Jasper, Jens, Dieter, William, Claire, Opa, Oma, Ezri or Zac.
 In Squad, F1 through F10 take control in that order. T cycles the leader. V shows their walk cycles.
+Press **S / LB** to deploy as a squad. In the briefing or pause menu, **O / right stick click** cycles orders.
+**Seek and destroy** splits the crew across enemies. **Defence** holds the position where you resume.
+**Regroup** brings everyone back to cover you as you move.
+While paused, click a name, press **F1–F10** or cycle with **C / RB**. Resume when ready.
+Ranks follow kills across sectors, including delayed shots. The function keys stay with each character.
+
 William waddles and calls out on kills, including delayed hits.
 
 Choose **Breach** for the illustrated sci-fi arena or **Classic** for the original
