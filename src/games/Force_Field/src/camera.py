@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
+from . import crew
 from .breach import HEIGHT, WIDTH, art
 
 if TYPE_CHECKING:
@@ -64,10 +65,14 @@ def draw(game: Game) -> None:
     step = (1, 2, 3, 0)[int(p.bob_phase * 2 / math.pi) % 4] if p.is_moving else 0
     if p.elevation:
         step = 1
-    runner = pose(step, p.crouched)
+    if game.hero == "Claire":
+        runner = pose(step, p.crouched)
+        sway = round(math.sin(p.bob_phase) * 5)
+    else:
+        runner, sway = crew.actor(game)
     kick = 5 if p.shooting else 0
-    x = WIDTH // 2 - 165 + round(math.sin(p.bob_phase) * 5)
-    y = HEIGHT + 52 - round(p.elevation * 147) + kick
+    x = WIDTH // 2 - 165 + sway
+    y = HEIGHT + (52 if game.hero == "Claire" else 8) - round(p.elevation * 147) + kick
     if p.shield_active:
         pg.draw.ellipse(
             game.screen,

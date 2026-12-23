@@ -14,6 +14,8 @@ class SoundManager(SoundManagerBase):
 
     # Map logical names to filenames
     SOUND_FILES = {
+        "bay_bee": "bay_bee.wav",
+        "wee_oh": "wee_oh.wav",
         "buzz": "buzz.wav",
         "swarm": "swarm.wav",
         "poot": "poot.wav",

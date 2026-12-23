@@ -293,6 +293,12 @@ def update_atmosphere(game: Game) -> None:
 
 def check_kill_combo(game: Game) -> None:
     """Expire kill combos and surface their celebratory HUD message."""
+    if getattr(game, "hero", None) == "William":
+        from .crew import celebrate
+
+        celebrate(game)
+        game.kill_combo_count = game.kill_combo_timer = 0
+        return
     if game.kill_combo_timer <= 0:
         return
     game.kill_combo_timer -= 1

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from . import camera
+from . import camera, crew
 from . import constants as cfg
 from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label
 from .input_manager import TOOL_KEYS
@@ -60,6 +60,9 @@ def toggle(game: Game, index: int) -> None:
 
 
 def keyboard(game: Game, key: int) -> bool:
+    if key == pg.K_c:
+        game.hero = crew.NAMES[(crew.NAMES.index(game.hero) + 1) % len(crew.NAMES)]
+        return True
     if hasattr(game, "input_manager") and key == game.input_manager.bindings.get(
         "camera"
     ):
@@ -84,6 +87,8 @@ def keyboard(game: Game, key: int) -> bool:
 
 
 def pointer(game: Game, pos: tuple[int, int]) -> bool:
+    if crew.choose(game, pos):
+        return True
     if camera.SETUP_VIEW.collidepoint(pos):
         game.third_person = not game.third_person
         return True
@@ -171,6 +176,7 @@ def draw(game: Game) -> None:
         else "First pick starts equipped. Pistol always included."
     )
     label(screen, hint, (x + 400, 470), (23, ICE))
+    crew.roster(game)
     ready = pg.Rect(cfg.SCREEN_WIDTH // 2 - 250, cfg.SCREEN_HEIGHT - 120, 500, 70)
     pg.draw.rect(
         screen,

@@ -57,6 +57,9 @@ class Game(FPSGameBase):
         self.movement_speed_multiplier = 1.0
         self.enhanced = True
         self.third_person = False
+        self.hero = "Claire"
+        self.announced = 0
+        self.voice_ticks = 0
         self._set_icon()
         self.pending_ticks = 1
 

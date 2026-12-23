@@ -4,6 +4,10 @@ A Jasper Production
 
 ![Breach and Classic](../../../docs/force-field/hd-title-1280.png)
 
+Click a crew portrait in the briefing or press C (right bumper on a controller)
+to choose Claire, Jasper, Jens, Dieter or William. V shows their walk cycles.
+William waddles and calls out on kills, including delayed hits.
+
 Choose **Breach** for the illustrated sci-fi arena or **Classic** for the original
 night sky, retro weapons and status bars. Both editions share the same campaign.
 
