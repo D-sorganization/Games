@@ -194,7 +194,7 @@ While paused, select a ranked row or press F1–F10 to transfer control without 
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The briefing offers ten playable characters with individual portraits and animated shoulder view.
-Each character has a matching first-person arm. All seventeen weapons have shoulder models. Dieter’s cats roam independently.
+Each character has a matching first-person arm. All nineteen weapons have shoulder models. Dieter’s cats roam independently.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and
 Right adjust mouse sensitivity. The launcher works from a source checkout.
@@ -208,6 +208,8 @@ on the next damaging hit, remotely triggered sticky charges, a blower and a pole
 Dieter’s three scouts mark visible threats and periodically repel nearby enemies. Scouts are nonblocking.
 Each Force Field sector ends with a guardian barrage. G drops an escape rift with a six-second return window.
 The Hive Launcher fires seekers or a ballistic hive that releases nine drones on impact.
+William defaults to the Snot Rocket and Diaper Cannon. Snot immobilizes groups through toxic damage.
+Alternate fire ignites the shooter’s landed diapers under field protection.
 Both editions generate a fresh maze per sector. The first thirteen pair distinct panoramas and walls. Later sectors remix the architecture, light and surface materials.
 
 Force Field falls back to a connected loop maze after twenty rejected layouts. Blocked rifts preserve their charge.

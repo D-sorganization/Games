@@ -131,6 +131,7 @@ class Bot(BotBehaviorMixin):
         self.pain_timer = 0
         self.frozen = False
         self.frozen_timer = 0
+        self.saturated = False
         self.gel = self.burning = 0
         self.gust = 0.0
         self.gust_angle = 0.0
@@ -143,6 +144,8 @@ class Bot(BotBehaviorMixin):
             self.burning = max(0, self.burning - 1)
             if self.gel:
                 self.gel -= 1
+                if not self.gel:
+                    self.saturated = False
                 return None
             if self.gust > 0.04:
                 for _ in range(3):
@@ -404,7 +407,7 @@ class Bot(BotBehaviorMixin):
             return False
 
         self.health -= damage * (3 if is_headshot else 1)
-        if self.gel and damage > 0:
+        if self.gel and not self.saturated and damage > 0:
             self.gel = 0
             self.burning = 35
             self.health -= 165

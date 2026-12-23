@@ -145,7 +145,17 @@ def draw(cast: Breach, game: Game) -> None:
             flare(screen, x, y, radius, color)
             if not shot.is_player:
                 pg.draw.circle(screen, color, (x, y), round(radius * 1.65), 2)
-            elif shot.weapon_type == "slimer":
+            elif shot.weapon_type == "diaper":
+                roll = pg.Rect(0, 0, 3 * radius, 2 * radius)
+                roll.center = x, y
+                pg.draw.rect(screen, "#fff8dc", roll, border_radius=radius)
+                pg.draw.ellipse(
+                    screen, "#89cbea", roll.inflate(-radius, 0), max(1, radius // 4)
+                )
+                pg.draw.ellipse(
+                    screen, "#79598e", roll.inflate(-2 * radius, -radius), 2
+                )
+            elif shot.weapon_type in ("slimer", "snot"):
                 for i in range(3):
                     offset = (
                         x + int(math.sin(i * 4 + shot.x) * radius),
@@ -155,6 +165,8 @@ def draw(cast: Breach, game: Game) -> None:
 
 
 PAINT = {
+    "snot": (139, 255, 44),
+    "diaper": (205, 86, 255),
     "freezer": (80, 220, 255),
     "bfg": (137, 255, 55),
     "pulse": (177, 92, 255),

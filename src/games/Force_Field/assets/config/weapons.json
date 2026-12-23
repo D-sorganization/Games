@@ -276,5 +276,33 @@
         "key": "H",
         "fire_mode": "projectile",
         "projectile_color": [255, 186, 31]
+    },
+    "snot": {
+        "name": "Snot Rocket",
+        "damage": 0,
+        "range": 16,
+        "ammo": 64,
+        "cooldown": 26,
+        "clip_size": 8,
+        "reload_time": 70,
+        "automatic": false,
+        "key": "N",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.4,
+        "projectile_color": [154, 255, 29]
+    },
+    "diaper": {
+        "name": "Diaper Cannon",
+        "damage": 13,
+        "range": 10,
+        "ammo": 32,
+        "cooldown": 31,
+        "clip_size": 4,
+        "reload_time": 72,
+        "automatic": false,
+        "key": "P",
+        "fire_mode": "projectile",
+        "projectile_speed": 0.32,
+        "projectile_color": [204, 95, 255]
     }
 }

@@ -33,6 +33,8 @@ IMPULSE = {
     "c4": 18,
     "boozer": 6,
     "hive": 13,
+    "snot": 19,
+    "diaper": 28,
 }
 
 

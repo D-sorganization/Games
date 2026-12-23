@@ -9,6 +9,7 @@ import pygame as pg
 from . import camera, crew, squad
 from . import constants as cfg
 from .breach_ui import AMBER, DARK, ICE, WHITE, backdrop, label, panel
+from .game_session import SIGNATURE, kit
 from .input_manager import TOOL_KEYS
 
 if TYPE_CHECKING:
@@ -18,6 +19,8 @@ COMMAND = pg.Rect(182, 376, 328, 32)
 ASSIST = pg.Rect(182, 329, 328, 43)
 MODE = pg.Rect(910, 600, 210, 70)
 DETAILS = {
+    "snot": "Pin a group. Alt fires a three-way spray.",
+    "diaper": "Lob toxic diapers. Alt ignites their clouds.",
     "hive": "Fire a seeking bee. Right-click to lob a swarm.",
     "boozer": "Left releases gas. Right strikes a match inside the field.",
     "slimer": "Root targets in gel. Ignite with fire or gunshots.",
@@ -45,7 +48,7 @@ def left() -> int:
 def slot(index: int) -> pg.Rect:
     if not 0 <= index < len(cfg.WEAPONS):
         raise ValueError("Invalid weapon slot")
-    return pg.Rect(left() + 398 + index % 3 * 184, 155 + index // 3 * 48, 177, 42)
+    return pg.Rect(left() + 398 + index % 3 * 184, 149 + index // 3 * 42, 177, 38)
 
 
 def setting(row: int) -> pg.Rect:
@@ -56,10 +59,15 @@ def toggle(game: Game, index: int) -> None:
     name = list(cfg.WEAPONS)[index]
     if name == "pistol":
         return
-    if name in game.loadout:
-        game.loadout.remove(name)
+    bag = (
+        game.william_kit
+        if name in SIGNATURE and game.hero == "William"
+        else game.loadout
+    )
+    if name in bag:
+        bag.remove(name)
     else:
-        game.loadout.append(name)
+        bag.append(name)
 
 
 def keyboard(game: Game, key: int) -> bool:
@@ -188,7 +196,8 @@ def draw(game: Game) -> None:
     camera.button(game, camera.SETUP_VIEW)
     label(screen, "WEAPONS", (x + 400, 46), (22, AMBER))
     label(screen, "Loadout", (x + 398, 74), (49, WHITE))
-    count = len(game.loadout) + 1
+    weapons = kit(game)
+    count = len(weapons)
     label(screen, f"{count:02}  PACKED", (x + 820, 81), (21, ICE))
     label(
         screen,
@@ -201,7 +210,7 @@ def draw(game: Game) -> None:
         cell = slot(i)
         if game.arsenal_index is None and cell.collidepoint(pointer_pos):
             inspect = i
-        packed = name == "pistol" or name in game.loadout
+        packed = name in weapons
         pg.draw.rect(screen, "#123e49" if packed else "#122336", cell, border_radius=6)
         if packed:
             pg.draw.rect(screen, ICE, (cell.x, cell.y + 9, 3, 24))
@@ -210,7 +219,7 @@ def draw(game: Game) -> None:
         elif cell.collidepoint(pointer_pos):
             pg.draw.rect(screen, WHITE, cell, 1, border_radius=5)
         color = ICE if packed else WHITE
-        label(screen, item["name"], (cell.x + 9, cell.y + 12), (22, color))
+        label(screen, item["name"], (cell.x + 9, cell.y + 10), (22, color))
         key = (
             game.input_manager.get_key_name(name) if name in TOOL_KEYS else item["key"]
         )
@@ -227,11 +236,7 @@ def draw(game: Game) -> None:
     )
     from .armory import receiver
 
-    choice = (
-        list(cfg.WEAPONS)[inspect]
-        if inspect is not None
-        else (game.loadout or ["pistol"])[0]
-    )
+    choice = list(cfg.WEAPONS)[inspect] if inspect is not None else weapons[0]
     screen.blit(receiver(choice, 86), (x + 850, 443))
     label(screen, hint, (x + 400, 465), (21, ICE))
     from .wizard import SETUP

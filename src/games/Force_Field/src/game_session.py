@@ -44,11 +44,19 @@ LEVEL_MUSIC_TRACKS = (
 )
 
 
-def kit(game: Game) -> list[str]:
+SIGNATURE = ("snot", "diaper")
+
+
+def kit(game: Game, hero: str | None = None) -> list[str]:
     """Deduplicate known selections without losing preferred starting order."""
     chosen = getattr(game, "loadout", None)
     if not isinstance(chosen, list):
         return [random.choice(STARTER_WEAPONS), "pistol"]
+    if (hero or getattr(game, "hero", None)) == "William":
+        chosen = [
+            *(n for n in SIGNATURE if n in getattr(game, "william_kit", SIGNATURE)),
+            *(n for n in chosen if n not in SIGNATURE),
+        ]
     return list(
         dict.fromkeys(name for name in [*chosen, "pistol"] if name in cfg.WEAPONS)
     )

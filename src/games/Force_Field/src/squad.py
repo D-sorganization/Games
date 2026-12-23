@@ -59,6 +59,8 @@ class Wing(Scout):
     gear: set[str] = field(default_factory=set)
     lives: int = 1
     remaining: int = 900
+    follow_up: bool = False
+    fired_gun: str = ""
 
     def __post_init__(self) -> None:
         self.body = Player(self.x, self.y, self.angle)
@@ -77,9 +79,21 @@ class Wing(Scout):
     @property
     def gun(self) -> str:
         selected = self.body.current_weapon
+        if self.follow_up and selected == "snot" and "diaper" in self.gear:
+            return "diaper"
         return (
             selected
-            if selected in ("rifle", "shotgun", "laser", "pulse", "plasma", "freezer")
+            if selected
+            in (
+                "rifle",
+                "shotgun",
+                "laser",
+                "pulse",
+                "plasma",
+                "freezer",
+                "snot",
+                "diaper",
+            )
             else "pistol"
         )
 
@@ -113,15 +127,27 @@ class Wing(Scout):
             if not has_line_of_sight(self.x, self.y, enemy.x, enemy.y, game.game_map):
                 continue
             selected = self.body.current_weapon
-            self.body.current_weapon = self.gun
-            fired = self.body.shoot()
-            damage = self.body.get_current_weapon_damage()
-            self.body.current_weapon = selected
-            if not fired:
-                return
-            self.flash = 7
-            self.aim = enemy.x, enemy.y
-            game.combat_system.hazard_hit(enemy, min(24, 4 + damage // 8), self.name)
+            gun = self.gun
+            self.body.current_weapon = gun
+            try:
+                if not self.body.shoot():
+                    return
+                self.flash = 7
+                self.fired_gun = gun
+                self.aim = enemy.x, enemy.y
+                self.body.angle = self.angle = math.atan2(
+                    enemy.y - self.y, enemy.x - self.x
+                )
+                if gun in ("snot", "diaper"):
+                    game.combat_system.launch_payload(self.body, self.name, False)
+                    self.follow_up = not self.follow_up
+                else:
+                    power = self.body.get_current_weapon_damage()
+                    game.combat_system.hazard_hit(
+                        enemy, min(24, 4 + power // 8), self.name
+                    )
+            finally:
+                self.body.current_weapon = selected
             return
 
 
@@ -155,17 +181,18 @@ class Squad:
                 if name == game.hero:
                     continue
                 if name not in self.members:
+                    from .game_session import kit
+
+                    guns = kit(game, name)
                     wing = Wing(
                         name,
                         p.x,
                         p.y,
-                        gear=game.unlocked_weapons.copy(),
+                        gear=set(guns),
                         lives=game.lives,
                     )
                     wing.body.switch_weapon(
-                        game.loadout[i % len(game.loadout)]
-                        if game.loadout
-                        else "pistol"
+                        guns[0] if name == "William" else guns[i % len(guns)]
                     )
                     self.members[name] = wing
                 mate = self.members[name]
@@ -352,7 +379,12 @@ class Squad:
             if mate.flash and mate.body.alive:
                 frame = 7 if mate.flash >= 5 else 8
             if mate.body.alive:
-                sprite, tip = armory.support(mate.name, frame, size, mate.gun)
+                sprite, tip = armory.support(
+                    mate.name,
+                    frame,
+                    size,
+                    mate.fired_gun if mate.flash and mate.fired_gun else mate.gun,
+                )
             else:
                 sprite = crew.sprite(mate.name, rig.CELLS["death"], round(size * 0.34))
                 tip = (0, 0)
