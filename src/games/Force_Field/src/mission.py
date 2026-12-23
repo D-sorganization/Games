@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 def center(screen: pg.Surface, text: str, y: int, style: tuple[int, str]) -> None:
     size, color = style
     glyph = font(size).render(text, True, color)
-    screen.blit(glyph, glyph.get_rect(center=(512, y)))
+    screen.blit(glyph, glyph.get_rect(center=(screen.get_width() // 2, y)))
 
 
 def briefing(renderer: UIRenderer, phase: int, step: int, elapsed: int) -> None:
@@ -35,9 +35,19 @@ def briefing(renderer: UIRenderer, phase: int, step: int, elapsed: int) -> None:
         (40, 32),
         (19, ICE),
     )
-    label(screen, "SPACE    Skip", (861, 548), (22, WHITE))
+    label(
+        screen,
+        "SPACE    Skip",
+        (screen.get_width() - 165, screen.get_height() - 50),
+        (22, WHITE),
+    )
     if phase == 0:
-        center(screen, renderer.INTRO_PRODUCTION_TEXT, 291, (68, WHITE))
+        center(
+            screen,
+            renderer.INTRO_PRODUCTION_TEXT,
+            screen.get_height() // 2,
+            (68, WHITE),
+        )
     elif phase == 1:
         center(screen, renderer.INTRO_SUBTITLE, 76, (23, WHITE))
         center(screen, renderer.INTRO_TITLE, 116, (58, ICE))
@@ -64,7 +74,11 @@ def story(renderer: UIRenderer, step: int, elapsed: int) -> None:
         center(screen, card["text"], 282, (82, WHITE if step == 3 else AMBER))
         center(screen, card.get("sub", ""), 347, (33, ICE))
     length = int(768 * min(1, elapsed / card["duration"]))
-    pg.draw.rect(screen, ICE, (128, 503, length, 3))
+    pg.draw.rect(
+        screen,
+        ICE,
+        (screen.get_width() // 2 - 384, screen.get_height() - 96, length, 3),
+    )
 
 
 def setup(game: Game) -> None:
@@ -82,7 +96,7 @@ def setup(game: Game) -> None:
     ]
     for row, (name, value) in enumerate(settings):
         y = MAP_SELECT_TOP + row * MAP_SELECT_ROW_HEIGHT
-        rect = pg.Rect(262, y, 500, 46)
+        rect = pg.Rect(screen.get_width() // 2 - 250, y, 500, 46)
         hover = rect.collidepoint(pg.mouse.get_pos())
         active = row == game.setup_row
         pg.draw.rect(screen, "#153c52" if active or hover else "#0d2236", rect)
@@ -118,11 +132,11 @@ def hints(game: Game) -> None:
         (268, 447),
         (21, WHITE),
     )
-    ready = pg.Rect(262, 480, 500, 70)
+    ready = pg.Rect(screen.get_width() // 2 - 250, screen.get_height() - 120, 500, 70)
     pg.draw.rect(
         screen, WHITE if ready.collidepoint(pg.mouse.get_pos()) else ICE, ready
     )
-    center(screen, "ENTER    /    Deploy", 515, (34, DARK))
+    center(screen, "ENTER    /    Deploy", ready.centery, (34, DARK))
     pg.display.flip()
 
 

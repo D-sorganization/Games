@@ -33,6 +33,8 @@ def key(code):
 pg.init()
 random.seed(17)
 game = Game(NullSoundManager())
+assert game.screen.get_size() == (1280,720)
+assert game.render_scale==1
 key(pg.K_SPACE)
 assert game.state == State.MENU
 run_frame(game)

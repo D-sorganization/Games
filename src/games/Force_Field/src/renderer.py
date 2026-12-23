@@ -232,7 +232,7 @@ class GameRenderer:
 
         screen_x = int((0.5 * C.SCREEN_WIDTH) * (1 + a / b * 2.0))
         screen_y = C.SCREEN_HEIGHT // 2
-        base_size = min(C.SCREEN_HEIGHT, int(800 / b))
+        base_size = min(600, int(800 / b))
 
         if not (-base_size < screen_x < C.SCREEN_WIDTH + base_size):
             return None

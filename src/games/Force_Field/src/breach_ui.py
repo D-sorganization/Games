@@ -39,7 +39,7 @@ def label(
 
 @lru_cache(maxsize=1)
 def cover() -> pg.Surface:
-    return pg.transform.smoothscale(art("cover"), (WIDTH, HEIGHT)).convert()
+    return pg.transform.smoothscale(art("salvage"), (WIDTH, HEIGHT)).convert()
 
 
 def backdrop(screen: pg.Surface) -> None:
@@ -89,15 +89,15 @@ def viewmodel(game: Game) -> None:
         else 0
     )
     kick = min(1.0, player.shoot_timer / cfg.WEAPONS[weapon]["cooldown"])
-    x = 510 - max(-10, min(10, int(player.sway_amount * 150)))
-    y = 332 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
+    x = WIDTH // 2 - max(-10, min(10, int(player.sway_amount * 150)))
+    y = HEIGHT - 324 + int(dip + kick * 16 + math.sin(player.bob_phase) * 8)
     tools = ("slimer", "c4", "blower", "polesaw")
     if weapon in tools:
         game.screen.blit(model("implements", tools.index(weapon)), (x, y))
         return
     index = MODELS.get(weapon, 3)
     if player.shooting and kick > 0.65 and not game.paused:
-        muzzle = (x + (158, 80, 78, 78)[index], y + 48)
+        muzzle = (x + (194, 98, 96, 96)[index], y + 48)
         for radius, color in [(38, "#ff8435"), (21, "#ffcf52"), (12, WHITE)]:
             pg.draw.circle(game.screen, color, muzzle, radius)
     game.screen.blit(model("guns", index), (x, y))
@@ -110,12 +110,12 @@ def visor(game: Game) -> None:
     pg.draw.rect(screen, DARK, (22, 22, 282, 42))
     label(screen, f"SECTOR   {game.level:02}", (36, 35), (22, ICE))
     label(screen, objective, (156, 35), (22, WHITE))
-    pg.draw.rect(screen, DARK, (22, 488, 256, 91))
-    label(screen, f"+ {player.health:03}", (34, 497), (42, WHITE))
+    pg.draw.rect(screen, DARK, (22, HEIGHT - 112, 256, 91))
+    label(screen, f"+ {player.health:03}", (34, HEIGHT - 103), (42, WHITE))
     label(
         screen,
         f"{game.lives} LIVES    /    {game.kills} KILLS",
-        (135, 507),
+        (135, HEIGHT - 93),
         (19, AMBER),
     )
     bars = [
@@ -124,27 +124,32 @@ def visor(game: Game) -> None:
         (player.stamina / player.max_stamina, AMBER),
     ]
     for i, (ratio, color) in enumerate(bars):
-        rect = pg.Rect(36, 534 + i * 12, 226, 7)
+        rect = pg.Rect(36, HEIGHT - 66 + i * 12, 226, 7)
         pg.draw.rect(screen, "#23334a", rect)
         rect.width = int(226 * ratio)
         pg.draw.rect(screen, color, rect)
     if player.shield_active:
         pg.draw.rect(screen, ICE, (0, 0, WIDTH, HEIGHT), 6)
-        label(screen, "FIELD ACTIVE", (454, 392), (24, ICE))
+        label(screen, "FIELD ACTIVE", (WIDTH // 2 - 60, HEIGHT // 2 + 92), (24, ICE))
     weapon = player.current_weapon
     state = player.weapon_state[weapon]
     ammo = str(state["clip"]) if weapon != "plasma" else f'{state["heat"]:.0%} HEAT'
     if state["reloading"] or state["overheated"]:
         ammo = "RELOADING" if state["reloading"] else "COOLING"
-    pg.draw.rect(screen, DARK, (797, 504, 205, 75))
-    label(screen, cfg.WEAPONS[weapon]["name"].upper(), (812, 515), (23, ICE))
-    label(screen, ammo, (812, 537), (38, WHITE))
+    pg.draw.rect(screen, DARK, (WIDTH - 250, HEIGHT - 96, 228, 75))
+    label(
+        screen,
+        cfg.WEAPONS[weapon]["name"].upper(),
+        (WIDTH - 234, HEIGHT - 85),
+        (23, ICE),
+    )
+    label(screen, ammo, (WIDTH - 234, HEIGHT - 63), (38, WHITE))
     for dx, dy in [(0, 1), (0, -1), (-1, 0), (1, 0)]:
-        start = (512 + dx * 6, 300 + dy * 6)
-        end = (512 + dx * 16, 300 + dy * 16)
+        start = (WIDTH // 2 + dx * 6, HEIGHT // 2 + dy * 6)
+        end = (WIDTH // 2 + dx * 16, HEIGHT // 2 + dy * 16)
         pg.draw.line(screen, DARK, start, end, 5)
         pg.draw.line(screen, WHITE, start, end, 2)
-    pg.draw.circle(screen, ICE, (512, 300), 2)
+    pg.draw.circle(screen, ICE, (WIDTH // 2, HEIGHT // 2), 2)
     render_messages(game.ui_renderer, game)
     if game.paused:
         render_pause_overlay(game.ui_renderer, game)
