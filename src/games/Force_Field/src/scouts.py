@@ -10,10 +10,9 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.constants import HALF_FOV
 from games.shared.utils import has_line_of_sight
 
-from . import constants as cfg
+from .visibility import place
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -145,44 +144,37 @@ class Scouts:
                 scene.screen, COLORS[0], [(x - 8, y), (x + 8, y), (x, y + 8)]
             )
         for i, cat in enumerate(self.cats):
-            pos = project(scene, cat.x, cat.y)
+            pos = place(scene, cat.x, cat.y)
             if pos is None:
                 continue
-            x, y, scale = pos
+            x, y, scale, depth = pos
             size = round(max(36, min(162, scale * 0.56)))
             direction = math.remainder(cat.angle - p.angle, math.tau)
             frame = 0
             if cat.moving:
                 frame = 3 if abs(direction) < 0.5 else 1 + (self.ticks // 6) % 2
-            sprite = tile(i, frame, size, direction < 0)
-            if cat.moving:
-                y -= round(4 * abs(math.sin(self.ticks * 0.26 + i)))
-            pg.draw.ellipse(
-                scene.screen, "#0a1221", (x - size // 3, y - 7, 2 * size // 3, 10)
-            )
-            scene.screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
-            caption = font(18).render(cat.name, True, COLORS[i], DARK)
-            scene.screen.blit(caption, caption.get_rect(midbottom=(x, y - size)))
+            box = pos.bounds(size + 36, size // 2)
+            with scene.raycaster.cover.overlay(scene.screen, depth, box):
+                sprite = tile(i, frame, size, direction < 0)
+                if cat.moving:
+                    y -= round(4 * abs(math.sin(self.ticks * 0.26 + i)))
+                pg.draw.ellipse(
+                    scene.screen, "#0a1221", (x - size // 3, y - 7, 2 * size // 3, 10)
+                )
+                scene.screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
+                caption = font(18).render(cat.name, True, COLORS[i], DARK)
+                pos.label(scene, caption, y - size, size)
 
 
 def project(scene: Game, x: float, y: float) -> tuple[int, int, float] | None:
-    p = scene.player
-    angle = math.remainder(math.atan2(y - p.y, x - p.x) - p.angle, math.tau)
-    half = HALF_FOV / (2 if p.zoomed else 1)
-    dist = math.hypot(x - p.x, y - p.y)
-    if (
-        dist < 0.6
-        or abs(angle) > half
-        or not has_line_of_sight(p.x, p.y, x, y, scene.game_map)
-    ):
+    """Point markers need a visible center, unlike partially covered sprites."""
+    pos = place(scene, x, y)
+    if not pos or not 0 <= pos.x < scene.screen.get_width():
         return None
-    scale = cfg.SCREEN_HEIGHT * (2 if p.zoomed else 1) / dist
-    base = cfg.SCREEN_HEIGHT * (0.5 + p.eye_offset * 0.28) + p.pitch
-    return (
-        round(cfg.SCREEN_WIDTH * 0.5 * (1 + angle / half)),
-        round(base + scale * 0.48),
-        scale,
-    )
+    eye = pos.bounds(1, round(pos.unit * 0.5))
+    if not scene.raycaster.cover.visible(eye, pos.depth - 0.001):
+        return None
+    return pos.x, pos.feet, pos.unit
 
 
 @lru_cache(maxsize=96)

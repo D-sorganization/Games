@@ -13,6 +13,7 @@ from games.shared.utils import has_line_of_sight
 from . import camera, crew
 from .breach_ui import AMBER, DARK, ICE, WHITE, font, label
 from .scouts import Scout, project
+from .visibility import place
 
 if TYPE_CHECKING:
     from .game import Game
@@ -113,10 +114,10 @@ class Squad:
         for mate in sorted(
             self.members.values(), key=lambda m: -math.hypot(m.x - p.x, m.y - p.y)
         ):
-            mark = project(scene, mate.x, mate.y)
+            mark = place(scene, mate.x, mate.y)
             if mark is None:
                 continue
-            x, y, scale = mark
+            x, y, scale, depth = mark
             frame, sway = (
                 crew.stride(mate.name, self.ticks * 0.13) if mate.moving else (1, 0)
             )
@@ -134,24 +135,28 @@ class Squad:
             if abs(x - scene.screen.get_width() // 2) < size * 0.35:
                 sprite = sprite.copy()
                 sprite.set_alpha(85)
-            pg.draw.ellipse(
-                scene.screen, DARK, (x - size // 5, y - 6, size * 2 // 5, 10)
-            )
-            scene.screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
-            tag = font(18).render(mate.name, True, ICE, DARK)
-            scene.screen.blit(tag, tag.get_rect(midbottom=(x, y - size)))
-            if mate.flash:
-                start = (x + size // 6, y - size * 2 // 3)
-                pg.draw.circle(scene.screen, AMBER, start, 6)
-                aim = project(scene, *mate.aim)
-                if aim:
-                    pg.draw.line(
-                        scene.screen,
-                        ICE,
-                        start,
-                        (aim[0], round(aim[1] - 0.5 * aim[2])),
-                        2,
-                    )
+            box = mark.bounds(size + 42, size // 2)
+            aim = project(scene, *mate.aim) if mate.flash else None
+            if aim:
+                box.union_ip(pg.Rect(aim[0] - 3, scene.raycaster.horizon - 3, 7, 7))
+            with scene.raycaster.cover.overlay(scene.screen, depth, box):
+                pg.draw.ellipse(
+                    scene.screen, DARK, (x - size // 5, y - 6, size * 2 // 5, 10)
+                )
+                scene.screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
+                tag = font(18).render(mate.name, True, ICE, DARK)
+                mark.label(scene, tag, y - size, size // 2)
+                if mate.flash:
+                    start = (x + size // 6, y - size * 2 // 3)
+                    pg.draw.circle(scene.screen, AMBER, start, 6)
+                    if aim:
+                        pg.draw.line(
+                            scene.screen,
+                            ICE,
+                            start,
+                            (aim[0], round(aim[1] - 0.5 * aim[2])),
+                            2,
+                        )
 
     def hud(self, game: Game) -> None:
         if not self.members or game.paused:

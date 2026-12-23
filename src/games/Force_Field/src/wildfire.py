@@ -11,7 +11,7 @@ import pygame as pg
 
 from .breach import art
 from .firelight import HOT, PAINT, glow
-from .scouts import project
+from .visibility import place
 
 if TYPE_CHECKING:
     from .game import Game
@@ -52,10 +52,10 @@ class Blast:
     age: int = 0
 
     def draw(self, scene: Game) -> None:
-        pos = project(scene, self.x, self.y)
+        pos = place(scene, self.x, self.y)
         if not pos:
             return
-        x, y, unit = pos
+        x, y, unit, depth = pos
         screen = scene.screen
         t = self.age / 40
         y -= round(unit * (0.42 + t * 0.33))
@@ -63,20 +63,29 @@ class Blast:
         scale = 2.35 if self.kind in ("bomb", "c4", "gas") else 1.48
         radius = int(min(310, unit * scale * 0.5))
         size = max(16, 16 * round(radius * (0.62 + 1.6 * (1 - math.exp(-5 * t))) / 16))
-        for smoke, alpha in ((False, 1 - 1.8 * t), (True, min(t * 3, 1) * (1 - t))):
-            if alpha > 0:
-                sprite = cloud(size, smoke, self.kind)
-                sprite.set_alpha(max(0, min(255, round(255 * alpha))))
-                screen.blit(sprite, sprite.get_rect(center=(x, y)))
-        if t < 0.35:
-            light = glow(color, min(160, 8 * round(radius * (0.35 - t) / 2) + 8))
-            screen.blit(
-                light, light.get_rect(center=(x, y)), special_flags=pg.BLEND_RGB_ADD
-            )
-        for i in range(26):
-            a = i * 2.4
-            dist = radius * (0.4 + 2.1 * t) * (1 + i % 5 * 0.13)
-            dx, dy = math.cos(a) * dist, math.sin(a) * dist
-            tip = x + dx, y + dy + radius * t * t
-            start = tip[0] - dx * (1 - t) * 0.16, tip[1] - dy * (1 - t) * 0.16
-            pg.draw.aaline(screen, tuple(round(c * (1 - t)) for c in color), start, tip)
+        extent = max(
+            size // 2 + 4,
+            round(radius * (0.7 + 3.3 * t + t * t)),
+            min(160, radius * 2 + 8),
+        )
+        box = pos.bounds(extent, pos.feet - y)
+        with scene.raycaster.cover.overlay(screen, depth, box):
+            for smoke, alpha in ((False, 1 - 1.8 * t), (True, min(t * 3, 1) * (1 - t))):
+                if alpha > 0:
+                    sprite = cloud(size, smoke, self.kind)
+                    sprite.set_alpha(max(0, min(255, round(255 * alpha))))
+                    screen.blit(sprite, sprite.get_rect(center=(x, y)))
+            if t < 0.35:
+                light = glow(color, min(160, 8 * round(radius * (0.35 - t) / 2) + 8))
+                screen.blit(
+                    light, light.get_rect(center=(x, y)), special_flags=pg.BLEND_RGB_ADD
+                )
+            for i in range(26):
+                a = i * 2.4
+                dist = radius * (0.4 + 2.1 * t) * (1 + i % 5 * 0.13)
+                dx, dy = math.cos(a) * dist, math.sin(a) * dist
+                tip = x + dx, y + dy + radius * t * t
+                start = tip[0] - dx * (1 - t) * 0.16, tip[1] - dy * (1 - t) * 0.16
+                pg.draw.aaline(
+                    screen, tuple(round(c * (1 - t)) for c in color), start, tip
+                )

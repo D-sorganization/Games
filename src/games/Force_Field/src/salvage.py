@@ -12,7 +12,7 @@ from . import firelight
 from .breach import art
 from .breach_ui import DARK, font
 from .constants import WEAPONS
-from .scouts import project
+from .visibility import place
 
 if TYPE_CHECKING:
     from .game import Game
@@ -62,24 +62,28 @@ def drops(scene: Game) -> None:
     for bot in scene.bots:
         if not bot.alive or bot.type_data.get("visual_style") != "item":
             continue
-        spot = project(scene, bot.x, bot.y)
+        spot = place(scene, bot.x, bot.y)
         if not spot:
             continue
-        x, y, unit = spot
+        x, y, unit, depth = spot
         name = bot.enemy_type
         text, color = item(name)
         size = 4 * int(max(4, min(58, unit * (0.11 if name in SUPPLIES else 0.15))))
-        sprite = pickup(name, size)
-        pulse = math.sin(tick + bot.x)
-        ring = pg.Rect(0, 0, size * 1.3, size * 0.26)
-        ring.center = (x, y)
-        pg.draw.ellipse(screen, DARK, ring)
-        pg.draw.ellipse(screen, color, ring, 2)
-        y -= round(size * (0.12 + 0.05 * pulse))
-        screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
-        if unit > 95:
-            tag = font(19).render(text, True, color, DARK)
-            screen.blit(tag, tag.get_rect(midbottom=(x, y - sprite.get_height() - 4)))
+        box = spot.bounds(size + 68, size // 2)
+        if not scene.raycaster.cover.visible(box, depth):
+            continue
+        with scene.raycaster.cover.overlay(screen, depth, box):
+            sprite = pickup(name, size)
+            pulse = math.sin(tick + bot.x)
+            ring = pg.Rect(0, 0, size * 1.3, size * 0.26)
+            ring.center = (x, y)
+            pg.draw.ellipse(screen, DARK, ring)
+            pg.draw.ellipse(screen, color, ring, 2)
+            y -= round(size * (0.12 + 0.05 * pulse))
+            screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
+            if unit > 95:
+                tag = font(19).render(text, True, color, DARK)
+                spot.label(scene, tag, y - sprite.get_height() - 4, size)
 
 
 @lru_cache(maxsize=1)
@@ -96,35 +100,39 @@ def diameter(unit: float) -> int:
 
 
 def gate(scene: Game, x: float, y: float, anchor: bool = False) -> None:
-    spot = project(scene, x, y)
+    spot = place(scene, x, y)
     if not spot:
         return
-    cx, ground, unit = spot
+    cx, ground, unit, depth = spot
     size = diameter(unit)
     cy = round(ground - unit * 0.55)
     clock = pg.time.get_ticks() / 1000
     screen = scene.screen
-    color = (255, 162, 56) if anchor else CYAN
-    ring = pg.Rect(0, 0, size, size // 6)
-    ring.center = (cx, ground)
-    pg.draw.ellipse(screen, color, ring, 2)
-    for source, angle, factor in (
-        (part(0), -clock * 9, 1),
-        (vortex(), clock * 54, 0.61),
-    ):
-        layer = pg.transform.rotozoom(source, angle, size * factor / source.get_width())
-        if anchor:
-            layer.fill((255, 160, 130), special_flags=pg.BLEND_RGB_MULT)
-        screen.blit(layer, layer.get_rect(center=(cx, cy)))
-    for i in range(12):
-        angle = i * math.tau / 12 + clock * 0.65
-        r = size * (0.42 + 0.07 * math.sin(i + clock * 4))
-        firelight.flare(
-            screen,
-            round(cx + r * math.cos(angle)),
-            round(cy + r * math.sin(angle)),
-            max(2, size // 70),
-            color,
-        )
-    tag = font(23).render("RETURN" if anchor else "EXIT", True, color, DARK)
-    screen.blit(tag, tag.get_rect(midbottom=(cx, max(50, cy - size // 2 - 4))))
+    box = spot.bounds(round(size * 0.75) + 45, ground - cy)
+    with scene.raycaster.cover.overlay(screen, depth, box):
+        color = (255, 162, 56) if anchor else CYAN
+        ring = pg.Rect(0, 0, size, size // 6)
+        ring.center = (cx, ground)
+        pg.draw.ellipse(screen, color, ring, 2)
+        for source, angle, factor in (
+            (part(0), -clock * 9, 1),
+            (vortex(), clock * 54, 0.61),
+        ):
+            layer = pg.transform.rotozoom(
+                source, angle, size * factor / source.get_width()
+            )
+            if anchor:
+                layer.fill((255, 160, 130), special_flags=pg.BLEND_RGB_MULT)
+            screen.blit(layer, layer.get_rect(center=(cx, cy)))
+        for i in range(12):
+            angle = i * math.tau / 12 + clock * 0.65
+            r = size * (0.42 + 0.07 * math.sin(i + clock * 4))
+            firelight.flare(
+                screen,
+                round(cx + r * math.cos(angle)),
+                round(cy + r * math.sin(angle)),
+                max(2, size // 70),
+                color,
+            )
+        tag = font(23).render("RETURN" if anchor else "EXIT", True, color, DARK)
+        spot.label(scene, tag, max(50, cy - size // 2 - 4), size)

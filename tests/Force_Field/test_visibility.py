@@ -81,4 +81,83 @@ assert project(cast,p,11.5,8.9,0.5) is None
 assert project(cast,p,11.5,8.9,2) is not None
 # A projectile off-axis stays aligned with the floor and monsters.
 assert project(cast,p,11.5,11.5,0.5)[2] == 720/7
+
+# At this corner a prop can straddle the wall with its origin on either side.
+from games.Force_Field.src import salvage
+from games.Force_Field.src.gas import Cloud
+from games.Force_Field.src.scouts import Scout
+from games.Force_Field.src.squad import Wing
+from games.Force_Field.src.wildfire import Blast
+
+game.entity_manager.reset()
+game.game_map.grid = cast.np_grid.tolist()
+for quality in (1,8):
+    cast.set_render_scale(quality)
+    for y in (9.02, 8.98):
+        x = 11.5
+        game.entity_manager.reset()
+        game.entity_manager.add_bot(Bot(x,y,1,"health_pack"))
+        game.sector.scouts.cats = [Scout("Pixel",x,y)]
+        game.sector.squad.members = {"Claire": Wing("Claire",x,y)}
+        game.combat_system.gas.clouds = [Cloud(x,y)]
+        layers = {
+            "gate": lambda: salvage.gate(game,x,y),
+            "drop": lambda: salvage.drops(game),
+            "squad": lambda: game.sector.squad.draw(game),
+            "cat": lambda: game.sector.scouts.draw(game),
+            "gas": lambda: game.combat_system.gas.draw(game),
+            "burst": lambda: Blast(x,y,"rocket",8).draw(game),
+        }
+        cast.draw(game, 11)
+        bg = game.screen.copy()
+        for name, draw in layers.items():
+            game.screen.blit(bg,(0,0))
+            draw()
+            diff = pg.surfarray.array2d(game.screen) != pg.surfarray.array2d(bg)
+            assert not diff[520:638,275:460].any(), (name, "leak", y)
+            assert diff[643:715,275:460].any(), (name, "missing", y)
+            assert not game.screen.get_locked()
+            assert game.screen.get_rect() == game.screen.get_clip()
+
+# A label near a wall must fit completely on an exposed part of the gate.
+from unittest.mock import patch
+
+tag = pg.Surface((36,14))
+tag.fill((231,17,89))
+game.screen.blit(bg,(0,0))
+with patch.object(salvage,"font") as font:
+    font.return_value.render.return_value = tag
+    salvage.gate(game,9,9.02)
+pixels = pg.surfarray.array3d(game.screen)
+assert np.count_nonzero((pixels == [231,17,89]).all(axis=2)) == 36*14
+
+# Switching to a shoulder view must use the shifted eye, not the player origin.
+from games.Force_Field.src import camera, visibility
+game.third_person = True
+game.entity_manager.reset()
+view = camera.perspective(game)
+assert view.player.x < game.player.x
+for eye in (view,game):
+    for eye.player.zoomed in (True,False):
+        eye.player.pitch = 19
+        cast.draw(eye,12)
+        point = visibility.place(eye,11.5,9.05)
+        assert point.feet == round(391 + point.unit/2)
+        assert point.unit == 720*cast.zoom/point.depth
+        assert point.depth >= 7
+        assert visibility.place(eye,1,9) is None
+
+# A newly uncovered column must not keep the previous frame's depth.
+p.zoomed = False
+p.pitch = 0
+cast.np_grid[8:10,8]=1
+cast.draw(game,0)
+bg = pg.surfarray.array2d(game.screen)
+salvage.gate(game,11.5,9.0)
+assert np.array_equal(bg,pg.surfarray.array2d(game.screen))
+cast.np_grid[8:10,8]=0
+cast.draw(game,0)
+bg = pg.surfarray.array2d(game.screen)
+salvage.gate(game,11.5,9.0)
+assert not np.array_equal(bg,pg.surfarray.array2d(game.screen))
 """
