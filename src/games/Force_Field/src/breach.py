@@ -14,6 +14,7 @@ from games.shared.raycaster import Raycaster
 from games.shared.raycaster_rendering import collect_visible_runs
 
 from . import constants as cfg
+from . import firelight
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -49,7 +50,7 @@ MODELS = {
 }
 
 
-@lru_cache(maxsize=5)
+@lru_cache(maxsize=12)
 def art(name: str) -> pg.Surface:
     """Load each bundled atlas once after display initialization."""
     root = Path(__file__).resolve().parents[1]
@@ -132,9 +133,10 @@ class Breach(Raycaster):
         items = [
             bot for bot in game.bots if bot.type_data.get("visual_style") == "item"
         ]
-        if not items and not game.projectiles:
+        firelight.draw(self, game)
+        if not items:
             return
-        self._render_sprites(player, items, game.projectiles, [], self.half, offset)
+        self._render_sprites(player, items, [], [], self.half, offset)
         self._blit_view_to_screen(game.screen)
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:
@@ -246,7 +248,7 @@ class Breach(Raycaster):
                 x = int(size * (0.5 + 0.26 * math.sin(i * 3.5)))
                 y = int(size * (0.15 + ((i * 13 + bot.gel + bot.burning) % 70) / 100))
                 pg.draw.circle(sprite, color, (x, y), max(1, size // 28))
-        elif bot.frozen or bot.pain_timer or bot.shoot_animation:
+        elif bot.frozen or bot.pain_timer:
             tint = (10, 90, 170) if bot.frozen else (125, 35, 15)
             sprite.fill(tint, special_flags=pg.BLEND_RGB_ADD)
         feet = self.horizon + int(

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pygame as pg
 
 from . import constants as cfg
+from . import firelight
 from .breach import HEIGHT, MODELS, WIDTH, art, model
 from .ui_hud_views import render_messages, render_pause_overlay
 
@@ -107,9 +108,10 @@ def viewmodel(game: Game) -> None:
     index = MODELS.get(weapon, 3)
     if player.shooting and kick > 0.65 and not game.paused:
         muzzle = (x + (194, 98, 96, 96)[index], y + 48)
-        for radius, color in [(38, "#ff8435"), (21, "#ffcf52"), (12, WHITE)]:
-            pg.draw.circle(game.screen, color, muzzle, radius)
-    game.screen.blit(model("guns", index), (x, y))
+        firelight.flash(
+            game.screen, *muzzle, 21, firelight.PAINT.get(weapon, firelight.HOT)
+        )
+    game.screen.blit(firelight.equipment(weapon), (x, y))
 
 
 def visor(game: Game) -> None:

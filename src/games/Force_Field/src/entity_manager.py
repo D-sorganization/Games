@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import TYPE_CHECKING
 
 from games.shared.constants import COMBO_TIMER_FRAMES, PICKUP_RADIUS_SQ
@@ -134,19 +135,33 @@ class EntityManager:
     def update_projectiles(self, game_map: Map, player: Player, game: Game) -> None:
         """Update all projectiles."""
         for projectile in self.projectiles[:]:
-            was_alive = projectile.alive
-            projectile.update(game_map)
-
-            if was_alive and not projectile.alive:
-                self._trigger_aoe_on_wall_death(projectile, game)
-
-            if projectile.alive:
-                if not projectile.is_player:
-                    self._handle_enemy_projectile(projectile, player, game)
-                else:
-                    self._handle_player_projectile(projectile, player, game)
-
+            if projectile.weapon_type == "minigun" and projectile.speed > 0.45:
+                speed = projectile.speed
+                steps = math.ceil(speed / 0.45)
+                projectile.speed = speed / steps
+                try:
+                    for _ in range(steps):
+                        self._advance(projectile, game_map, player, game)
+                        if not projectile.alive:
+                            break
+                finally:
+                    projectile.speed = speed
+            else:
+                self._advance(projectile, game_map, player, game)
         self.projectiles = [p for p in self.projectiles if p.alive]
+
+    def _advance(
+        self, projectile: Projectile, game_map: Map, player: Player, game: Game
+    ) -> None:
+        was_alive = projectile.alive
+        projectile.update(game_map)
+        if was_alive and not projectile.alive:
+            self._trigger_aoe_on_wall_death(projectile, game)
+        if projectile.alive:
+            if not projectile.is_player:
+                self._handle_enemy_projectile(projectile, player, game)
+            else:
+                self._handle_player_projectile(projectile, player, game)
 
     def cleanup_dead_bots(self) -> None:
         """Remove fully disintegrated bots."""

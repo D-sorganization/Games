@@ -139,6 +139,7 @@ and distinct enemy spawn cells, with the safest cells preferred.
 
 Boozer clouds linger for six seconds. Ignition and remote blasts require field energy.
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
+Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses
 the original collision map and ray distances with shaded panels, a perspective
 deck, panoramic sky, animated weapon artwork and a combat HUD. Both modes
