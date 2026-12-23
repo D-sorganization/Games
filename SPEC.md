@@ -175,6 +175,7 @@ on the next damaging hit, remotely triggered sticky charges, a blower and a pole
 
 Each Force Field sector ends with a guardian barrage. G drops an escape rift with a six-second return window.
 The Hive Launcher fires seekers or a ballistic hive that releases nine drones on impact.
+Force Field falls back to a connected loop maze after twenty rejected layouts. Blocked rifts preserve their charge.
 
 ### API / Interface Contract
 

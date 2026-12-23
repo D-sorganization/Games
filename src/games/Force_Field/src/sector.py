@@ -54,6 +54,7 @@ class Sector:
         cells = connected(game.game_map, p.x, p.y)
         targets = game.entity_manager.get_active_enemies()
         options = []
+        fallback = []
         for x, y in cells:
             a, b = x + 0.5, y + 0.5
             dist = math.hypot(a - p.x, b - p.y)
@@ -64,6 +65,8 @@ class Sector:
                     (math.hypot(a - t.x, b - t.y) for t in targets), default=6
                 )
                 if clearance < 2:
+                    if clearance >= 0.85:
+                        fallback.append((clearance, dist, a, b))
                     continue
                 score = min(clearance, 6) + dist
             else:
@@ -72,7 +75,10 @@ class Sector:
                     score += 20
             options.append((score, a, b))
         if not options:
-            return None
+            if not fallback:
+                return None
+            _, _, ax, ay = max(fallback)
+            return ax, ay
         _, ax, ay = random.choice(sorted(options, reverse=True)[:5])
         return ax, ay
 
@@ -87,6 +93,9 @@ class Sector:
         else:
             target = self.destination(game, True)
             if target is None:
+                game.add_message(
+                    "No clear landing. Try another passage.", (255, 186, 60)
+                )
                 return False
             self.anchor = (p.x, p.y)
             self.cooldown = 900

@@ -27,8 +27,19 @@ class Map(MapBase):
 
             # Validate map quality
             if self._is_valid_map():
-                break
-        # If all attempts fail, keep the last generated map
+                return
+        # Keep connected loops around islands of cover if the generator stalls.
+        last = self.size - 1
+        for y, row in enumerate(self.grid):
+            for x in range(self.size):
+                edge = x in (0, last) or y in (0, last)
+                cover = (
+                    2 < x < last - 2
+                    and 2 < y < last - 2
+                    and x % 6 in (3, 4, 5)
+                    and y % 6 in (3, 4, 5)
+                )
+                row[x] = 1 if edge else 2 if cover else 0
 
     def _is_valid_map(self) -> bool:
         """Check if map meets quality criteria (15% walkable area)."""
