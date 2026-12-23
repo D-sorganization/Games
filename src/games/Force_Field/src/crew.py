@@ -101,7 +101,7 @@ def celebrate(game: Game) -> None:
         return
     # A volley may take out several enemies on the same tick. Avoid stacking voices.
     sound, text = LINES[game.announced % 2]
-    game.announced += 1
+    game.announced = game.kills
     game.voice_ticks = 100 if sound == "bay_bee" else 174
     game.sound_manager.play_sound(sound)
     game.add_message(text, (255, 207, 95))

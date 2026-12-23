@@ -51,7 +51,7 @@ class Scouts:
         self.cats: list[Scout] = []
         self.routes: dict[str, tuple[float, float]] = {}
         self.origin: tuple[float, float] | None = None
-        self.random = random.Random()
+        self.random = random.Random(712)
         self.marked: list[Bot] = []
         self.ticks = 0
 

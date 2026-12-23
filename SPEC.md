@@ -149,6 +149,8 @@ Gates, supplies, companions and effects follow the same horizon and respect fore
 Crew poses use a shared foot pivot and weapon mount. Zoom preserves movement phase.
 Each crew atlas includes a portrait, two strides and nine other body poses.
 Run `PYTHONPATH=src python -m games.Force_Field.contact_sheet` to inspect all five rigs.
+Secondary fire recovers after 45 ticks. Shielded detonations still require 36 ticks of energy.
+Enemy alerts take priority over crew speech. Hits briefly hold the weapon kick without pausing play.
 Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses

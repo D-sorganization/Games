@@ -73,7 +73,9 @@ def draw(cast: Breach, game: Game) -> None:
     p = game.player
     screen = game.screen
     for b in game.entity_manager.get_active_enemies():
-        if b.shoot_animation <= 0.3:
+        timer = game.sector.timer if b is game.sector.guard else b.attack_timer
+        charge = b.winding_up(timer) and b.has_line_of_sight(game.game_map, p)
+        if not charge and b.shoot_animation <= 0:
             continue
         center = project(cast, p, b.x, b.y, 0.56)
         if center:
@@ -82,6 +84,18 @@ def draw(cast: Breach, game: Game) -> None:
             with cast.cover.overlay(
                 screen, cfg.SCREEN_HEIGHT * cast.zoom / unit, bounds
             ):
+                if charge:
+                    r = max(
+                        9, min(80, round(unit * (0.09 + 0.19 * timer / b.cue_length)))
+                    )
+                    pg.draw.circle(screen, "#ff8640", (x, y), r, 3)
+                    flare(screen, x, y, round(r * 0.43), HOT)
+                    continue
+                if b.shoot_animation <= 0.3:
+                    pg.draw.circle(
+                        screen, "#7fb2cb", (x, y), max(4, min(25, int(unit * 0.08))), 2
+                    )
+                    continue
                 flash(
                     screen,
                     x,

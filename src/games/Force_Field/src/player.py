@@ -59,6 +59,7 @@ class Player(PlayerBase):
         self.headroom = float("inf")
         self.field_lock = 0
         self.alt_shot = 0
+        self.impact_ticks = 0
         self.last_fired = self.current_weapon
         self.elevation = self.vertical_speed = self.duck_depth = 0.0
         self.crouched = False
@@ -124,11 +125,16 @@ class Player(PlayerBase):
                 self.x, self.y = x, y
                 self.check_clearance(game_map)
 
+    FIELD_PULSE = 36
+
+    def can_arm_field(self) -> bool:
+        return self.shield_timer >= self.FIELD_PULSE
+
     def arm_field(self) -> bool:
         """Require sufficient energy for the entire automatic shield pulse."""
-        if self.shield_timer < 36:
+        if not self.can_arm_field():
             return False
-        self.field_lock = 36
+        self.field_lock = self.FIELD_PULSE
         self.shield_recharge_delay = 0
         self.shield_active = True
         return True
@@ -258,6 +264,7 @@ class Player(PlayerBase):
     def update(self) -> None:
         """Update player state (timers, etc)"""
         self.field_lock = max(0, self.field_lock - 1)
+        self.impact_ticks = max(0, self.impact_ticks - 1)
         self.alt_shot = max(0, self.alt_shot - 1)
         self._update_height()
         self.update_timers()

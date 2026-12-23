@@ -153,6 +153,8 @@ class Sector:
             return
         self.lost = 0
         self.timer -= 1
+        if self.timer == guard.cue_length:
+            game.sound_manager.play_sound("windup")
         if self.timer > 0:
             return
         self.volley += 1
