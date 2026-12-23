@@ -278,9 +278,13 @@ class GameInputHandler:
                 return
         if pressed("swap"):
             self.game.sector.squad.switch(self.game)
-        elif event.key not in self.input_manager.bindings.values() and getattr(
-            pygame, "K_F1", 999999999
-        ) <= event.key <= getattr(pygame, "K_F5", -1):
+        elif (
+            self.game.squad_mode
+            and event.key not in self.input_manager.bindings.values()
+            and getattr(pygame, "K_F1", 999999999)
+            <= event.key
+            <= getattr(pygame, "K_F10", -1)
+        ):
             self.game.sector.squad.switch(
                 self.game, crew.NAMES[event.key - pygame.K_F1]
             )
@@ -307,7 +311,7 @@ class GameInputHandler:
             self.game.show_minimap = not self.game.show_minimap
         elif pressed("dash"):
             self.player.dash()
-        elif event.key == pygame.K_F9:
+        elif event.key in (pygame.K_F9, getattr(pygame, "K_F11", -1)):
             self.game.cycle_render_scale()
 
     def _handle_pause_menu_click(self, event: pygame.event.Event) -> None:

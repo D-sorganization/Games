@@ -35,7 +35,7 @@ g.start_game()
 g.state=GameState.PLAYING
 run_frame(g)
 team=g.sector.squad
-assert len(team.members)==4 and len(g.sector.scouts.cats)==3
+assert g.hero=='Dayna' and len(team.members)==9 and len(g.sector.scouts.cats)==3
 g.entity_manager.reset()
 p=g.player
 p.health=64
@@ -45,8 +45,17 @@ j=team.members["Jasper"]
 spot=(j.x,j.y)
 g.sector.guard=None
 press(pg.K_t)
-assert g.hero=="Jasper" and "Claire" in team.members
+assert g.hero=="Jasper" and "Dayna" in team.members
 assert p.health==64 and (p.x,p.y)==spot
+initial_scale=g.render_scale
+for key,name in [(pg.K_F6,"Claire"),(pg.K_F7,"Opa"),(pg.K_F8,"Oma"),(pg.K_F9,"Ezri"),
+    (pg.K_F10,"Zac")]:
+    press(key)
+    assert g.hero==name and name not in team.members and len(team.members)==9
+    assert p.health==64
+assert g.render_scale==initial_scale
+press(pg.K_F11)
+assert g.render_scale!=initial_scale
 press(pg.K_F5)
 assert g.hero=="William"
 press(pg.K_ESCAPE)
@@ -78,3 +87,26 @@ def test_cover_stops_assists():
     game.game_map.grid[2][4] = 0
     wing.assist(game)
     game.combat_system.hazard_hit.assert_called_once_with(enemy, 9)
+
+
+def test_regrouping_does_not_stack_bodies_on_the_leader():
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from games.Force_Field.src.squad import Squad, Wing
+
+    team = Squad()
+    game = SimpleNamespace(
+        player=SimpleNamespace(x=4.0, y=6.0, alive=True, angle=0.0),
+        squad_mode=True,
+        game_map=None,
+        hero="Dayna",
+    )
+    with patch.object(Wing, "advance"):
+        team.tick(game)
+    with patch("games.Force_Field.src.squad.place", return_value=None) as project:
+        team.draw(game)
+        project.assert_not_called()
+        team.members["Oma"].x += 2
+        team.draw(game)
+        project.assert_called_once()

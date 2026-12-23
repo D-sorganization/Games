@@ -61,11 +61,21 @@ def receiver(name: str, width: int) -> pg.Surface:
     return result
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=len(NAMES))
 def sleeve(hero: str) -> pg.Surface:
-    index = NAMES.index(hero)
+    family = ("Claire", "Opa", "Oma", "Ezri")
+    source, index = (
+        ("family_sleeves", family.index(hero))
+        if hero in family
+        else (
+            "sleeves",
+            ("Dayna", "Jasper", "Jens", "Dieter", "William", "Zac").index(hero),
+        )
+    )
+    atlas = rig.load(source)
+    w, h = atlas.get_width() // 3, atlas.get_height() // 2
     region = rig.region(
-        "sleeves", pg.Rect(index % 3 * 418 + 3, index // 3 * 627, 412, 622)
+        source, pg.Rect(index % 3 * w + 3, index // 3 * h, w - 6, h - 5)
     )
     return pg.transform.smoothscale(region, (246, 363))
 
@@ -87,6 +97,30 @@ def carry(game: Game, x: int, y: int) -> None:
     game.screen.blit(image, image.get_rect(center=(x + width // 2, y + width // 3)))
     motion.discharge(
         game, x + (132 if name == "pistol" else 36), y + 46 - int(force * 1.5), 1
+    )
+
+
+@lru_cache(maxsize=128)
+def support(hero: str, frame: int, size: int) -> tuple[pg.Surface, tuple[int, int]]:
+    """Scale the same braced rifle pose for an ally, retaining the muzzle pixel."""
+    body = rig.braced(hero, frame)
+    mount = rig.mount(hero, "stride", "rifle", frame)
+    weapon = pg.transform.flip(receiver("rifle", mount.bounds.width), True, False)
+    h = body.get_height()
+    radius = max(mount.bounds.right, body.get_width() // 2 + 1)
+    top = min(-h, mount.bounds.top)
+    sprite = pg.Surface((radius * 2, -top), pg.SRCALPHA)
+    sprite.blit(weapon, mount.bounds.move(radius, -top))
+    sprite.blit(body, body.get_rect(midbottom=(radius, -top)))
+    scale = size / h
+    tip = round((mount.muzzle[0] + radius) * scale), round(
+        (mount.muzzle[1] - top) * scale
+    )
+    return (
+        pg.transform.smoothscale(
+            sprite, (round(2 * radius * scale), round(-top * scale))
+        ),
+        tip,
     )
 
 

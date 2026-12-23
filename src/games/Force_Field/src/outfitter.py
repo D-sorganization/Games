@@ -256,13 +256,18 @@ def draw(game: Game) -> None:
         2,
         border_radius=6,
     )
-    label(screen, "SQUAD   /   5" if squad else "SOLO   /   1", (926, 612), (30, WHITE))
+    label(
+        screen,
+        f"SQUAD   /   {len(crew.NAMES)}" if squad else "SOLO   /   1",
+        (926, 612),
+        (30, WHITE),
+    )
     label(screen, "S  or  LB    Switch mode", (926, 644), (20, ICE))
     if squad:
         label(
             screen,
-            "Shared health and gear    /    F1 - F5   Take point",
-            (808, 683),
+            f"F1 - F{len(crew.NAMES)}   Take point    /    F11   Quality",
+            (866, 683),
             (18, ICE),
         )
     pg.display.flip()

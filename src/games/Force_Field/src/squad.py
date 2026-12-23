@@ -1,4 +1,4 @@
-"""A shared field suit can hand off control between five friendly runners."""
+"""A shared field suit can hand off control between the friendly runners."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pygame as pg
 
 from games.shared.utils import has_line_of_sight
 
-from . import crew
+from . import armory, crew, rig
 from .breach_ui import AMBER, DARK, ICE, WHITE, font, label
 from .scouts import Scout, project
 from .visibility import place
@@ -69,6 +69,7 @@ class Squad:
     def __init__(self) -> None:
         self.members: dict[str, Wing] = {}
         self.ticks = 0
+        self.leader: tuple[float, float] | None = None
 
     def tick(self, game: Game) -> None:
         if getattr(game, "squad_mode", False) is not True or not game.player.alive:
@@ -79,14 +80,19 @@ class Squad:
                 name: Wing(name, p.x, p.y) for name in crew.NAMES if name != game.hero
             }
         self.ticks += 1
+        self.leader = p.x, p.y
         for i, mate in enumerate(self.members.values()):
             mate.flash = max(0, mate.flash - 1)
             # Fan out on both sides of the firing line.
-            angle = p.angle + (-0.39, 0.39, -0.78, 0.78)[i]
-            reach = 3.6 if i < 2 else 2.3
+            rank = i // 2
+            angle = (
+                p.angle
+                + (-1 if i % 2 == 0 else 1) * (0.39, 0.78, 1.73, 2.48, math.pi)[rank]
+            )
+            reach = (3.6, 2.3, 2.6, 3.2, 3.7)[rank]
             goal = p.x + reach * math.cos(angle), p.y + reach * math.sin(angle)
             mate.advance(game.game_map, (p.x, p.y), goal)
-            if (self.ticks + 19 * i) % 76 == 0:
+            if (self.ticks + 19 * i) % (19 * len(self.members)) == 0:
                 mate.assist(game)
 
     def switch(self, game: Game, target: str | None = None) -> None:
@@ -106,6 +112,7 @@ class Squad:
         ):
             p.x, p.y = mate.x, mate.y
         game.hero = target
+        self.leader = p.x, p.y
         game.announced = game.kills
         game.add_message(f"{target}  /  Taking point", (104, 248, 255))
 
@@ -114,6 +121,11 @@ class Squad:
         for mate in sorted(
             self.members.values(), key=lambda m: -math.hypot(m.x - p.x, m.y - p.y)
         ):
+            if (
+                self.leader is not None
+                and math.dist((mate.x, mate.y), self.leader) < 0.75
+            ):
+                continue
             mark = place(scene, mate.x, mate.y)
             if mark is None:
                 continue
@@ -122,27 +134,36 @@ class Squad:
                 crew.stride(mate.name, self.ticks * 0.13) if mate.moving else (1, 0)
             )
             size = round(
-                min(scale, 310) * {"William": 0.52, "Jasper": 0.72}.get(mate.name, 0.88)
+                min(scale, 310)
+                * 0.88
+                * rig.HEIGHTS[mate.name]
+                / max(rig.HEIGHTS.values())
             )
             size = max(32, 8 * (size // 8))
-            sprite = crew.sprite(mate.name, frame, size)
+            if mate.flash:
+                frame = 7 if mate.flash >= 5 else 8
+            sprite, tip = armory.support(mate.name, frame, size)
             x += round(sway * size / 360)
             if abs(x - scene.screen.get_width() // 2) < size * 0.35:
                 sprite = sprite.copy()
                 sprite.set_alpha(85)
             box = mark.bounds(size + 42, size // 2)
             aim = project(scene, *mate.aim) if mate.flash else None
+            if aim and aim[0] < x:
+                sprite = pg.transform.flip(sprite, True, False)
+                tip = (sprite.get_width() - 1 - tip[0], tip[1])
             if aim:
                 box.union_ip(pg.Rect(aim[0] - 3, scene.raycaster.horizon - 3, 7, 7))
             with scene.raycaster.cover.overlay(scene.screen, depth, box):
                 pg.draw.ellipse(
                     scene.screen, DARK, (x - size // 5, y - 6, size * 2 // 5, 10)
                 )
-                scene.screen.blit(sprite, sprite.get_rect(midbottom=(x, y)))
+                rect = sprite.get_rect(midbottom=(x, y))
+                scene.screen.blit(sprite, rect)
                 tag = font(18).render(mate.name, True, ICE, DARK)
-                mark.label(scene, tag, y - size, size // 2)
+                mark.label(scene, tag, rect.top, size // 2)
                 if mate.flash:
-                    start = (x + size // 6, y - size * 2 // 3)
+                    start = rect.left + tip[0], rect.top + tip[1]
                     pg.draw.circle(scene.screen, AMBER, start, 6)
                     if aim:
                         pg.draw.line(
@@ -157,7 +178,7 @@ class Squad:
         if not self.members or game.paused:
             return
         s = game.screen
-        pg.draw.rect(s, DARK, (22, 82, 154, 196), border_radius=6)
+        pg.draw.rect(s, DARK, (22, 82, 154, 36 + 32 * len(crew.NAMES)), border_radius=6)
         key = game.input_manager.get_key_name("swap")
         label(s, f"{key}   /   NEXT", (32, 91), (21, AMBER))
         for i, name in enumerate(crew.NAMES):

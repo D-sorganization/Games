@@ -5,7 +5,8 @@ A Jasper Production
 ![Breach and Classic](../../../docs/force-field/hd-title-1280.png)
 
 Click a crew portrait in the briefing or press C (right bumper on a controller)
-to choose Claire, Jasper, Jens, Dieter or William. V shows their walk cycles.
+to choose Dayna, Jasper, Jens, Dieter, William, Claire, Opa, Oma, Ezri or Zac.
+In Squad, F1 through F10 take control in that order. T cycles the leader. V shows their walk cycles.
 William waddles and calls out on kills, including delayed hits.
 
 Choose **Breach** for the illustrated sci-fi arena or **Classic** for the original
@@ -48,10 +49,10 @@ a wall or enemy. The launch raises the field and requires shield energy.
 | Melee and bomb | Q and F |
 | Escape portal | G or mouse thumb button to warp. Press again within six seconds to return |
 | View | V or click the view setting in setup or pause. Zoom returns to first person |
-| Map and render quality | M and F9 |
+| Map and render quality | M and F11 |
 | Pause and rebind | Esc, then Controls |
 
-Try F9 if the frame rate dips. Movement, reloads and combat run on a fixed
+Try F11 if the frame rate dips. Movement, reloads and combat run on a fixed
 60 Hz simulation with bounded catch-up. Save Level remembers the sector number.
 Press L in setup to select it again from the same working directory. A new run
 generates a fresh map.

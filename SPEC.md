@@ -148,7 +148,7 @@ Both editions clip enemies and weapon effects against the visible wall height at
 Gates, supplies, companions and effects follow the same horizon and respect foreground cover. World labels shift onto visible sections or hide when obstructed.
 Crew poses use a shared foot pivot and weapon mount. Zoom preserves movement phase.
 Each crew atlas includes a portrait, two strides and nine other body poses.
-Run `PYTHONPATH=src python -m games.Force_Field.contact_sheet` to inspect all five rigs.
+Run `PYTHONPATH=src python -m games.Force_Field.contact_sheet` to inspect all ten rigs.
 Secondary fire recovers after 45 ticks. Shielded detonations still require 36 ticks of energy.
 Enemy alerts take priority over crew speech. Hits briefly hold the weapon kick without pausing play.
 Both editions share the field visor and a six-segment return countdown. Checkpoints read
@@ -158,7 +158,7 @@ Third-person weapons pivot with the crew member’s grip during movement, reload
 In Controls (F2), press P or RB or click On pickup to cycle between Don't switch (default),
 New weapons, and New and better (higher base damage per hit). Duplicates only refill ammo.
 Space or A skips the portal flight to the results screen. Press again to start the next sector.
-Force Field renders at 1280 × 720 with one ray per column by default. F9 adjusts quality.
+Force Field renders at 1280 × 720 with one ray per column by default. F11 adjusts quality in both modes. F9 also works in Solo.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Classic and Breach from a shared title screen. Breach uses
 the original collision rules and ray distances with shaded panels, a perspective
@@ -186,11 +186,11 @@ The numeric keypad uses 8/2 to move, 4/6 to strafe, 7/9 to turn, Enter to
 fire, + for secondary, 0 to jump, 1 to crouch and / to pause.
 
 S or LB selects Solo or Squad. T, keypad * or the right stick button cycles
-leaders. F1 through F5 select directly. Health, lives and weapons are shared.
-Four teammates provide covering fire and regroup after a rift.
+leaders. F1 through F10 select directly. Health, lives and weapons are shared.
+Nine teammates provide covering fire and regroup after a rift.
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
-The briefing offers five playable characters with a shared first-person badge and animated shoulder view.
+The briefing offers ten playable characters with individual portraits and animated shoulder view.
 Each character has a matching first-person arm. All seventeen weapons have shoulder models. Dieter’s cats roam independently.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and

@@ -22,7 +22,9 @@ from games.Force_Field.src import rig
 from games.Force_Field.src.player import Player
 pg.init()
 pg.display.set_mode((1,1))
-assert rig.validate()==5*10*17
+from games.Force_Field.src.armory import sleeve, support
+assert rig.validate()==10*10*17
+assert len({pg.image.tobytes(sleeve(n),"RGBA") for n in rig.HEIGHTS})==10
 for name in rig.HEIGHTS:
     for i in range(1,10):
         body=rig.braced(name,i)
@@ -30,6 +32,8 @@ for name in rig.HEIGHTS:
         a=rig.mount(name,"stride","rifle",i)
         pt=(body.get_width()//2+a.grip[0],body.get_height()+a.grip[1])
         assert body.get_at(pt).a>128, (name,i,pt)
+        ally,tip=support(name,i,120)
+        assert ally.get_rect().collidepoint(tip) and ally.get_bounding_rect().height>95
         assert a.grip[0]>0 and a.grip[1]<0 and a.muzzle[0]>a.grip[0]
     assert {rig.source(name,i)[0] for i in range(12)} == {name.lower()}
     assert rig.frame(name,4).get_height() < rig.frame(name,1).get_height()
