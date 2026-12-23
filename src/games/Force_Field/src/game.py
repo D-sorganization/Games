@@ -84,6 +84,11 @@ class Game(FPSGameBase):
         # Raycaster Config
         self.raycaster_config = self._make_raycaster_config()
 
+    def _get_best_spawn_point(self) -> tuple[float, float, float]:
+        """Spawn in the middle of an open cell, clear of adjoining walls."""
+        x, y, angle = super()._get_best_spawn_point()
+        return int(x) + 0.5, int(y) + 0.5, angle
+
     @staticmethod
     def _set_icon() -> None:
         import pygame

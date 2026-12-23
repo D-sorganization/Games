@@ -34,6 +34,12 @@ INTRO_SLIDE_DURATIONS_MS = (8000, 10000, 4000, 4000)
 def menu_events() -> Iterator[pygame.event.Event]:
     """Translate the pad hat and face buttons into normal menu actions."""
     for event in pygame.event.get():
+        # SDL duplicates wheel turns as mouse button 4/5 plus a wheel event.
+        if event.type == pygame.MOUSEBUTTONDOWN and getattr(event, "button", 1) in (
+            4,
+            5,
+        ):
+            continue
         key = None
         if event.type == pygame.JOYBUTTONDOWN:
             key = {
