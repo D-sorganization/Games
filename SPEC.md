@@ -159,8 +159,16 @@ run locally in Pygame. Arrow keys or Tab select a mode and Enter confirms.
 | F9  | Shared Rendering Infrastructure | ✅     | Common rendering abstractions supporting 2D drawing, sprite management, color/texture handling, and immutable raycaster render contexts |
 
 Force Field uses mouse look, wheel and D-pad weapon selection, E dash, Shift sprint, Tab cycling,
-Space shield and focus-loss pause. Rebindings persist locally. Save Level
+X shield and focus-loss pause. Rebindings persist locally. Save Level
 records a starting sector, restored with L during mission setup.
+Open Controls with F2 or Back during the briefing, or via Pause. Tab or Y
+switches device tabs. Space or X starts guided mapping. R resets that tab.
+The numeric keypad uses 8/2 to move, 4/6 to strafe, 7/9 to turn, Enter to
+fire, + for secondary, 0 to jump, 1 to crouch and / to pause.
+
+S or LB selects Solo or Squad. T, keypad * or the right stick button cycles
+leaders. F1 through F5 select directly. Health, lives and weapons are shared.
+Four teammates provide covering fire and regroup after a rift.
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The briefing offers five playable characters with a shared first-person badge and animated shoulder view.
