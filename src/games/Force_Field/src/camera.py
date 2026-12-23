@@ -58,8 +58,10 @@ def draw(game: Game) -> None:
     x = WIDTH // 2 - 165 + sway - fx
     y = HEIGHT - 3 - round(p.elevation * 147)
     y -= fy
+    if pose == "shield":
+        shoulder(game, x, y)
     game.screen.blit(runner, runner.get_rect(midbottom=(x, y)))
-    if p.alive:
+    if p.alive and pose != "shield":
         shoulder(game, x, y)
     if p.shield_active:
         motion.bubble(game, x, y, runner.get_height())

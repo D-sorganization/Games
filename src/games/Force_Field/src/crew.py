@@ -36,9 +36,11 @@ def choose(game: Game, pos: tuple[int, int]) -> bool:
 @lru_cache(maxsize=48)
 def sprite(name: str, frame: int, height: int) -> pg.Surface:
     """Read a face or a back-facing stride from the bundled four-column sheets."""
-    if name not in NAMES or not 0 <= frame < 4 or height <= 0:
+    if name not in NAMES or not 0 <= frame < 12 or height <= 0:
         raise ValueError("Invalid crew sprite")
     region = rig.frame(name, frame)
+    if frame == 0:
+        region = region.subsurface(0, 0, region.get_width(), min(region.get_size()))
     width = max(1, round(region.get_width() * height / region.get_height()))
     return pg.transform.smoothscale(region, (width, height))
 
@@ -74,10 +76,9 @@ def actor(game: Game) -> tuple[pg.Surface, int]:
     hero = game.hero
     step, sway = stride(hero, p.bob_phase) if p.is_moving else (1, 0)
     pose = rig.select(p)
-    if pose == "jump":
-        step = 2
-    h = rig.HEIGHTS[hero]
-    body = sprite(hero, step, round(h * 0.81) if pose == "crouch" else h)
+    if pose != "stride":
+        step = rig.CELLS[pose]
+    body = sprite(hero, step, rig.dimensions(hero, pose)[1])
     return body, sway
 
 

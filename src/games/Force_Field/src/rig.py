@@ -32,7 +32,7 @@ POSES = (
 TOOLS = {
     "pistol": (0.35, 0.66, 0.76, 0.28),
     "c4": (0.38, 0.7, 0.78, 0.25),
-    "boozer": (0.35, 0.69, 0.86, 0.45),
+    "boozer": (0.37, 0.68, 0.9, 0.29),
     "hive": (0.32, 0.71, 0.85, 0.17),
     "polesaw": (0.23, 0.77, 0.98, 0.07),
     "blower": (0.38, 0.6, 0.96, 0.18),
@@ -75,21 +75,24 @@ def mount(hero: str, pose: str, weapon: str) -> Mount:
     if hero not in HEIGHTS or pose not in POSES or weapon not in WEAPONS:
         raise ValueError("Invalid actor mount")
     h = HEIGHTS[hero]
-    if pose == "crouch":
-        h = round(h * 0.81)
+    frame_w, frame_h = dimensions(hero, pose)
     shoulder_y = {"Jasper": 0.37, "Jens": 0.39, "William": 0.45}.get(hero, 0.29)
-    dx, dy = {
-        "fire": (0.035, -0.04),
-        "recoil": (-0.025, -0.045),
-        "dash": (0.035, 0.06),
-        "jump": (0.025, -0.02),
-        "hit": (-0.045, 0.045),
-        "shield": (0, -0.03),
-        "death": (0, 0.2),
-    }.get(pose, (0.0, 0.0))
-    sx = round(h * (0.135 + dx))
-    sy = round(h * (shoulder_y + dy - 1))
-    grip = (sx + round(0.058 * h), sy + round(0.087 * h))
+    # Normalized right-hand marks on the cropped action frames.
+    hx, hy = {
+        "idle": (0.92, 0.65 if hero in ("Jasper", "Jens", "William") else 0.59),
+        "stride": (0.9, 0.51),
+        "crouch": (0.92, 0.77 if hero in ("Claire", "Jasper") else 0.66),
+        "dash": (0.9, 0.37),
+        "jump": (0.94, 0.55),
+        "fire": (0.94, 0.24 if hero in ("Claire", "Dieter") else 0.34),
+        "recoil": (0.91, 0.52),
+        "hit": (0.93, 0.28),
+        "shield": (0.91, 0.27),
+        "death": (0.91, 0.86),
+    }[pose]
+    sx = round(frame_w * 0.24)
+    sy = round(frame_h * (shoulder_y - 1))
+    grip = round((hx - 0.5) * frame_w), round((hy - 1) * frame_h)
     width = round(h * (0.53 if hero == "William" else 0.48))
     height = round(width * 0.67)
     gx, gy, mx, my = TOOLS.get(weapon, DEFAULT)
@@ -130,41 +133,60 @@ def warning() -> pg.Surface:
     return fallback
 
 
+CELLS = dict(zip(POSES, (1, 2, 4, 5, 6, 7, 8, 9, 10, 11), strict=True))
+
+
 def source(hero: str, index: int) -> tuple[str, pg.Rect]:
-    if hero not in HEIGHTS or not 0 <= index < 4:
+    if hero not in HEIGHTS or not 0 <= index < 12:
         raise ValueError("Unknown pose")
-    if hero == "Claire":
-        if not index:
-            return "scouts", pg.Rect(6, 942, 302, 302)
-        sheet = load("runner")
-        width, h = sheet.get_size()
-        return "runner", pg.Rect((index - 1) * width // 4, 0, width // 4, h)
-    row = tuple(HEIGHTS).index(hero) - 1
-    edges = (0, 316, 626, 944, 1254)
-    return "crew", (
-        pg.Rect(index * 313, edges[row], 313, edges[row + 1] - edges[row])
-        if index
-        else pg.Rect(70, edges[row], 178, 178)
-    )
+    name = hero.lower()
+    w, h = load(name).get_size()
+    return name, pg.Rect(index % 4 * w // 4, index // 4 * h // 3, w // 4, h // 3)
 
 
+@lru_cache(maxsize=72)
+def cutout(cell: pg.Surface) -> pg.Surface:
+    """Ignore the translucent atlas matte outside the main silhouette."""
+    mask = pg.mask.from_surface(cell, 215).connected_component()
+    bounds = mask.get_bounding_rects()
+    if not bounds:
+        logging.getLogger(__name__).error("Empty art cell")
+        return warning()
+    shape = mask.to_surface(setsurface=cell, unsetcolor=(0, 0, 0, 0))
+    return shape.subsurface(shape.get_bounding_rect()).copy()
+
+
+@lru_cache(maxsize=64)
 def frame(hero: str, index: int) -> pg.Surface:
-    return region(*source(hero, index))
+    sheet, rect = source(hero, index)
+    if load(sheet).get_width() < 312:
+        return warning()
+    body = cutout(region(sheet, rect))
+    if index == 3 and hero in {"Jasper", "Jens"}:
+        return pg.transform.flip(body, True, False)
+    return body
+
+
+def dimensions(hero: str, pose: str) -> tuple[int, int]:
+    scale = HEIGHTS[hero] / frame(hero, 1).get_height()
+    body = frame(hero, CELLS[pose])
+    return round(body.get_width() * scale), round(body.get_height() * scale)
 
 
 def validate() -> int:
     from .armory import receiver
 
     count = 0
-    for hero, h in HEIGHTS.items():
-        for index in range(4):
+    for hero in HEIGHTS:
+        for index in range(12):
             name, rect = source(hero, index)
             if not load(name).get_rect().contains(rect):
                 raise ValueError((hero, index))
         for pose in POSES:
             for weapon in WEAPONS:
                 a = mount(hero, pose, weapon)
-                body = pg.Rect(-h // 2, -h, h, h + 1)
+                w, h = dimensions(hero, pose)
+                body = pg.Rect(-w // 2, -h, w + 1, h + 1)
                 if not all(
                     body.collidepoint(v) for v in (a.foot, a.shoulder, a.grip)
                 ) or not all(a.bounds.collidepoint(v) for v in (a.grip, a.muzzle)):
