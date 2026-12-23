@@ -43,6 +43,10 @@ MOUNTS = {
 def receiver(name: str, width: int) -> pg.Surface:
     if name not in MOUNTS or width < 1:
         raise ValueError("Unknown weapon or invalid scale")
+    if name == "boozer":
+        return pg.transform.smoothscale(
+            rig.cutout(rig.load(name)), (width, round(width * 2 / 3))
+        )
     index = MOUNTS[name]
     source = "rails" if index < 9 else "gear"
     col = index % 3

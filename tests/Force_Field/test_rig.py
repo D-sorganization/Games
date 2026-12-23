@@ -23,6 +23,10 @@ from games.Force_Field.src.player import Player
 pg.init()
 pg.display.set_mode((1,1))
 assert rig.validate()==5*10*17
+for name in rig.HEIGHTS:
+    assert {rig.source(name,i)[0] for i in range(12)} == {name.lower()}
+    assert rig.frame(name,4).get_height() < rig.frame(name,1).get_height()
+    assert len({pg.image.tobytes(rig.frame(name,i),"RGBA") for i in range(12)}) == 12
 p=Player(2,2,0)
 for field,state in (("crouched","crouch"),("dash_active","dash")):
     setattr(p,field,True)
