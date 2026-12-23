@@ -189,7 +189,15 @@ def update_damage_texts(game: Game) -> None:
 def handle_keyboard_movement(game: Game, keys: KeyState) -> None:
     """Apply keyboard movement and look input for the current frame."""
     player = _require_player(game)
-    held = game.input_manager.is_action_pressed
+
+    def held(action: str) -> bool:
+        if (
+            getattr(game, "joystick", None)
+            and game.input_manager.pad.held(game.joystick, action) is True
+        ):
+            return True
+        return bool(game.input_manager.is_action_pressed(action))
+
     forward = int(held("move_forward")) - int(held("move_backward"))
     right = int(held("strafe_right")) - int(held("strafe_left"))
     magnitude = math.hypot(forward, right)
@@ -201,13 +209,13 @@ def handle_keyboard_movement(game: Game, keys: KeyState) -> None:
         if right:
             player.strafe(game_map, game.bots, right=right > 0, speed=speed)
         player.is_moving = True
-    if game.input_manager.is_action_pressed("turn_left"):
+    if held("turn_left"):
         player.rotate(-0.05)
-    if game.input_manager.is_action_pressed("turn_right"):
+    if held("turn_right"):
         player.rotate(0.05)
-    if game.input_manager.is_action_pressed("look_up"):
+    if held("look_up"):
         player.pitch_view(5)
-    if game.input_manager.is_action_pressed("look_down"):
+    if held("look_down"):
         player.pitch_view(-5)
 
 
@@ -400,6 +408,11 @@ def _look_from_joystick(player: Player, joystick: JoystickLike) -> None:
 def _resolve_player_speed(game: Game, player: Player, keys: KeyState) -> float:
     """Return the player's current movement speed based on sprint state."""
     sprint_key = keys[pygame.K_RSHIFT]
+    if (
+        getattr(game, "joystick", None)
+        and game.input_manager.pad.held(game.joystick, "sprint") is True
+    ):
+        sprint_key = True
     is_sprinting = game.input_manager.is_action_pressed("sprint") or sprint_key
     if (
         is_sprinting

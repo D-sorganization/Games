@@ -7,7 +7,6 @@ import pygame
 from . import camera
 from . import constants as C  # noqa: N812
 from .breach_ui import ICE, WHITE, font, label
-from .screen_flow import _binding_rects
 
 PAUSE_ITEMS = ("RESUME", "SAVE LEVEL", "ENTER CHEAT", "CONTROLS", "QUIT TO MENU")
 SLIDER_Y = 595
@@ -113,42 +112,6 @@ def _draw_speed_slider(renderer: UIRenderer, game: Game) -> None:
 
 
 def render_key_config(renderer: UIRenderer, game: Any) -> None:
-    """Render the key-configuration screen."""
-    renderer.screen.fill("#061120")
+    from .wizard import draw
 
-    title = renderer.title_font.render("CONTROLS", True, ICE)
-    renderer.screen.blit(title, title.get_rect(center=(C.SCREEN_WIDTH // 2, 50)))
-
-    _render_binding_rows(renderer, game)
-
-    back_text = font(36).render("BACK", True, C.WHITE)
-    back_rect = back_text.get_rect(center=(C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT - 60))
-    renderer.screen.blit(back_text, back_rect)
-    if back_rect.collidepoint(pygame.mouse.get_pos()):
-        pygame.draw.rect(renderer.screen, C.RED, back_rect, 2)
-
-    pygame.display.flip()
-
-
-def _render_binding_rows(renderer: UIRenderer, game: Any) -> None:
-    """Render each key-binding row in two columns."""
-    bindings = game.input_manager.bindings
-    for index, (action, rect) in enumerate(_binding_rects(bindings).items()):
-        if index == getattr(game, "binding_index", 0) or rect.collidepoint(
-            pygame.mouse.get_pos()
-        ):
-            pygame.draw.rect(renderer.screen, "#174760", rect)
-        x_pos, y_pos = rect.center[0], rect.y
-        action_name = action.replace("_", " ").upper()
-        color = ICE if game.binding_action == action else C.WHITE
-        key_text = (
-            "PRESS KEY"
-            if game.binding_action == action
-            else game.input_manager.get_key_name(action)
-        )
-
-        name_surface = font(24).render(f"{action_name}", True, WHITE)
-        key_surface = font(22).render(key_text, True, color)
-
-        renderer.screen.blit(name_surface, (x_pos - 162, y_pos))
-        renderer.screen.blit(key_surface, (x_pos + 45, y_pos))
+    draw(game, renderer.screen)

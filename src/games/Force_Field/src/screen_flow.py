@@ -10,7 +10,6 @@ import pygame
 from games.shared.constants import DIFFICULTIES, MAP_SIZES, GameState
 
 from . import breach_ui, devices, outfitter
-from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
     from .game import Game
@@ -19,14 +18,6 @@ if TYPE_CHECKING:
 MAP_SELECT_ROW_HEIGHT = 50
 MAP_SELECT_TOP = 150 - MAP_SELECT_ROW_HEIGHT // 2
 MAP_SELECT_ROWS = 4
-KEY_CONFIG_START_Y = 78
-KEY_CONFIG_ROW_HEIGHT = 27
-KEY_CONFIG_COLUMN_LIMIT = 21
-KEY_CONFIG_BIND_WIDTH = 340
-KEY_CONFIG_BIND_HEIGHT = 26
-BACK_BUTTON_WIDTH = 100
-BACK_BUTTON_HEIGHT = 40
-BACK_BUTTON_BOTTOM_OFFSET = 80
 INTRO_PHASE_DURATION_MS = 3000
 INTRO_SLIDE_DURATIONS_MS = (8000, 10000, 4000, 4000)
 
@@ -44,6 +35,7 @@ def menu_events(game: Game | None = None) -> Iterator[pygame.event.Event]:
         if event.type == pygame.JOYBUTTONDOWN:
             key = {
                 0: pygame.K_RETURN,
+                6: pygame.K_F2,
                 1: pygame.K_ESCAPE,
                 2: pygame.K_SPACE,
                 3: pygame.K_TAB,
@@ -110,6 +102,11 @@ def handle_map_select_events(game: Game) -> None:
         if event.type == pygame.QUIT:
             game.running = False
         elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_F2:
+                from .wizard import launch
+
+                launch(game)
+                return
             if outfitter.keyboard(game, event.key):
                 continue
             if event.key == pygame.K_ESCAPE:
@@ -178,38 +175,9 @@ def handle_game_over_events(game: Game) -> None:
 
 
 def handle_key_config_events(game: Game) -> None:
-    """Handle key-binding selection and reassignment input."""
-    for event in menu_events(game):
-        if event.type == pygame.QUIT:
-            game.running = False
-        elif event.type == pygame.KEYDOWN:
-            actions = sorted(game.input_manager.bindings)
-            if game.binding_action:
-                if event.key != pygame.K_ESCAPE:
-                    game.input_manager.bind_key(game.binding_action, event.key)
-                game.binding_action = None
-            elif event.key == pygame.K_RETURN:
-                game.binding_action = actions[game.binding_index]
-            elif event.key in (
-                pygame.K_DOWN,
-                pygame.K_UP,
-                pygame.K_LEFT,
-                pygame.K_RIGHT,
-            ):
-                step = {
-                    pygame.K_DOWN: 1,
-                    pygame.K_UP: -1,
-                    pygame.K_LEFT: -KEY_CONFIG_COLUMN_LIMIT,
-                    pygame.K_RIGHT: KEY_CONFIG_COLUMN_LIMIT,
-                }[event.key]
-                game.binding_index = (game.binding_index + step) % len(actions)
-            elif event.key == pygame.K_ESCAPE:
-                game.state = GameState.PLAYING if game.paused else GameState.MENU
-        elif event.type == pygame.MOUSEBUTTONDOWN and not game.binding_action:
-            if _select_key_binding(game, event.pos):
-                return
-            if _clicks_back_button(event.pos):
-                game.state = GameState.PLAYING if game.paused else GameState.MENU
+    from .wizard import handle
+
+    handle(game)
 
 
 def update_intro_logic(game: Game, elapsed: int) -> None:
@@ -267,47 +235,6 @@ def _map_select_row(mouse_y: int) -> int | None:
     ):
         return None
     return (mouse_y - MAP_SELECT_TOP) // MAP_SELECT_ROW_HEIGHT
-
-
-def _select_key_binding(game: Game, mouse_pos: tuple[int, int]) -> bool:
-    """Select a key binding slot when the user clicks its row."""
-    for action, rect in _binding_rects(game.input_manager.bindings).items():
-        if rect.collidepoint(mouse_pos):
-            game.binding_action = action
-            return True
-    return False
-
-
-def _binding_rects(bindings: dict[str, int]) -> dict[str, pygame.Rect]:
-    """Build the click targets for each key-binding row."""
-    column_x = (C.SCREEN_WIDTH // 4, C.SCREEN_WIDTH * 3 // 4)
-    rects: dict[str, pygame.Rect] = {}
-    for index, action in enumerate(sorted(bindings.keys())):
-        column = 0 if index < KEY_CONFIG_COLUMN_LIMIT else 1
-        row = (
-            index
-            if index < KEY_CONFIG_COLUMN_LIMIT
-            else index - KEY_CONFIG_COLUMN_LIMIT
-        )
-        rects[action] = pygame.Rect(
-            column_x[column] - KEY_CONFIG_BIND_WIDTH // 2,
-            KEY_CONFIG_START_Y + row * KEY_CONFIG_ROW_HEIGHT,
-            KEY_CONFIG_BIND_WIDTH,
-            KEY_CONFIG_BIND_HEIGHT,
-        )
-    return rects
-
-
-def _clicks_back_button(mouse_pos: tuple[int, int]) -> bool:
-    """Return whether the back button was clicked."""
-    center_x = C.SCREEN_WIDTH // 2 - 50
-    top_y = C.SCREEN_HEIGHT - BACK_BUTTON_BOTTOM_OFFSET
-    return pygame.Rect(
-        center_x,
-        top_y,
-        BACK_BUTTON_WIDTH,
-        BACK_BUTTON_HEIGHT,
-    ).collidepoint(mouse_pos)
 
 
 def _update_intro_slides(game: Game, elapsed: int) -> None:

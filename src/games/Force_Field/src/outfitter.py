@@ -93,6 +93,11 @@ def keyboard(game: Game, key: int) -> bool:
 def pointer(game: Game, pos: tuple[int, int]) -> bool:
     if MODE.collidepoint(pos):
         return keyboard(game, pg.K_s)
+    from . import wizard
+
+    if wizard.SETUP.collidepoint(pos):
+        wizard.launch(game)
+        return True
     if crew.choose(game, pos):
         return True
     if camera.SETUP_VIEW.collidepoint(pos):
@@ -182,6 +187,18 @@ def draw(game: Game) -> None:
         else "First pick starts equipped. Pistol always included."
     )
     label(screen, hint, (x + 400, 470), (23, ICE))
+    from .wizard import SETUP
+
+    pg.draw.rect(screen, DARK, SETUP, border_radius=6)
+    pg.draw.rect(
+        screen,
+        AMBER if SETUP.collidepoint(pointer_pos) else ICE,
+        SETUP,
+        2,
+        border_radius=6,
+    )
+    label(screen, "CONTROLS", (178, 611), (30, WHITE))
+    label(screen, "F2  or  Back    Configure", (178, 643), (20, ICE))
     crew.roster(game)
     ready = pg.Rect(cfg.SCREEN_WIDTH // 2 - 250, cfg.SCREEN_HEIGHT - 120, 500, 70)
     pg.draw.rect(
