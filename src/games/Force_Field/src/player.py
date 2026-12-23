@@ -56,6 +56,8 @@ class Player(PlayerBase):
         self.invincibility_timer = 300
         self.respawn_delay = 0
         self.respawning = False
+        self.elevation = self.vertical_speed = self.duck_depth = 0.0
+        self.crouched = False
         self.zoomed = False
         self.pitch = 0.0
 
@@ -86,10 +88,12 @@ class Player(PlayerBase):
         from games.shared.utils import try_move_entity
 
         blockers = []
+        if self.elevation > 0.5:
+            bots = []
         if self.dash_active:
             speed *= C.DASH_SPEED_MULT
         else:
-            if self.zoomed or self.shield_active:
+            if self.zoomed or self.shield_active or self.crouched:
                 speed *= 0.55
             for bot in bots:
                 if not bot.alive or bot.enemy_type.startswith(
@@ -102,6 +106,31 @@ class Player(PlayerBase):
         dx, dy = math.cos(angle) * speed / steps, math.sin(angle) * speed / steps
         for _ in range(steps):
             try_move_entity(self, dx, dy, game_map, blockers, radius=0.5)
+
+    def jump(self) -> bool:
+        """A grounded takeoff always leaves the crouched stance."""
+        if not self.alive or self.elevation > 0 or self.vertical_speed > 0:
+            return False
+        self.crouched = False
+        self.vertical_speed = 0.076
+        return True
+
+    def duck(self, held: bool) -> None:
+        self.crouched = held and self.elevation == 0 and self.vertical_speed == 0
+
+    def _update_height(self) -> None:
+        self.elevation = max(0.0, self.elevation + self.vertical_speed)
+        self.vertical_speed = self.vertical_speed - 0.0045 if self.elevation else 0
+        self.duck_depth = max(
+            0.0, min(0.36, self.duck_depth + (0.06 if self.crouched else -0.06))
+        )
+
+    @property
+    def eye_offset(self) -> float:
+        return self.elevation - self.duck_depth
+
+    def exposed_to(self, height: float) -> bool:
+        return self.elevation <= height <= self.elevation + 0.8 - self.duck_depth
 
     def dash(self) -> None:
         """Attempt to perform a dash."""
@@ -181,6 +210,7 @@ class Player(PlayerBase):
 
     def update(self) -> None:
         """Update player state (timers, etc)"""
+        self._update_height()
         self.update_timers()
         self._update_bob_and_sway()
         self._update_dash_and_melee()

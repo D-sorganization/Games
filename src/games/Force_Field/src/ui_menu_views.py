@@ -142,7 +142,7 @@ def render_map_select(renderer: UIRenderer, game: Game) -> None:
 
     instructions = [
         "WASD Move   Shift Sprint   E Dash   Mouse Look   Wheel Weapons",
-        "L/R Fire   R Reload   Z Zoom   F Bomb   Q Melee   Space Shield",
+        "R Reload   F Bomb   Q Melee   Space Jump   Ctrl Duck   X Shield",
         "L   Load saved level",
     ]
     y_pos = 380

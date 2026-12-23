@@ -17,6 +17,10 @@ class InputManager(InputManagerBase):
             for k, v in FPS_INPUT_PROFILES["force_field"].items()
             if k != "interact"
         },
+        "jump": pygame.K_SPACE,
+        "crouch": pygame.K_LCTRL,
+        "shield": pygame.K_x,
+        "shoot": pygame.K_RCTRL,
         "dash": pygame.K_e,
         "sprint": pygame.K_LSHIFT,
         "next_weapon": pygame.K_TAB,

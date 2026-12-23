@@ -163,6 +163,8 @@ class GameInputHandler:
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == 7:
                     self._toggle_pause()
+                elif event.button == 0 and not self.game.paused:
+                    self.player.jump()
                 elif event.button == 1 and not self.game.paused:
                     self.player.dash()
             elif event.type == pygame.KEYDOWN:
@@ -261,7 +263,9 @@ class GameInputHandler:
             if pressed("weapon_minigun" if name == "minigun" else name):
                 self.game.switch_weapon_with_message(name)
                 return
-        if pressed("next_weapon"):
+        if pressed("jump"):
+            self.player.jump()
+        elif pressed("next_weapon"):
             self._cycle_weapon(-1)
         elif pressed("reload"):
             self.player.reload()

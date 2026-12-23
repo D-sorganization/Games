@@ -152,7 +152,7 @@ def render_pause_overlay(renderer: UIRenderer, game: Any) -> None:
 
 def render_controls_hint(renderer: UIRenderer) -> None:
     """Render the controls hint bar at the top of the screen."""
-    msg = "WASD:Move|1-7:Wpn|R:Rel|Ctrl+C:Cheat|SPACE:Shield|M:Map|ESC:Menu"
+    msg = "WASD:Move|Wheel:Gun|R:Reload|SPACE:Jump|CTRL:Duck|X:Shield|M:Map|ESC:Menu"
     controls_hint = renderer.tiny_font.render(msg, True, C.WHITE)
     controls_hint_rect = controls_hint.get_rect(topleft=(10, 10))
     bg_surface = pygame.Surface(
