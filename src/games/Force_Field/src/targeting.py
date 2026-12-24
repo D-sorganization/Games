@@ -33,7 +33,12 @@ def acquire(game: Game) -> Bot | None:
             continue
         cost = error + distance * 0.009 - (0.055 if retained else 0)
         if cost < score and has_line_of_sight(
-            p.x, p.y, enemy.x, enemy.y, game.game_map
+            enemy.x,
+            enemy.y,
+            p.x,
+            p.y,
+            game.game_map,
+            getattr(p, "upper", False) is True,
         ):
             score, best = cost, enemy
     return best
@@ -46,6 +51,14 @@ def align(game: Game) -> None:
     p = game.player
     p.angle = math.atan2(enemy.y - p.y, enemy.x - p.x) % math.tau
     p.pitch = 0
+    if getattr(p, "upper", False) is True:
+        from .foundry import TOP
+
+        land = game.game_map.terrain
+        drop = TOP - land.floor(enemy.x, enemy.y)
+        p.pitch = -min(
+            315.0, 720 * drop / max(0.1, math.hypot(enemy.x - p.x, enemy.y - p.y))
+        )
 
 
 def reticle(game: Game, scene: Game) -> None:

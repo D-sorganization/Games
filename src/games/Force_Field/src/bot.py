@@ -416,7 +416,14 @@ class Bot(BotBehaviorMixin):
 
     def has_line_of_sight(self, game_map: Map, player: Player) -> bool:
         """Check if bot has line of sight to player"""
-        return has_line_of_sight(self.x, self.y, player.x, player.y, game_map)
+        return has_line_of_sight(
+            self.x,
+            self.y,
+            player.x,
+            player.y,
+            game_map,
+            getattr(player, "upper", False) is True,
+        )
 
     @property
     def is_item(self) -> bool:

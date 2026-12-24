@@ -340,6 +340,7 @@ class Squad:
         if unsafe(game.game_map, p.x, p.y):
             p.x, p.y = p.foothold
             p.falling = 0
+        p.upper = False
         mate = self.members.pop(target)
         mate.body.foothold = mate.x, mate.y
         old = game.hero

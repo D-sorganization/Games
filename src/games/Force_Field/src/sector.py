@@ -55,7 +55,8 @@ class Sector:
 
     def destination(self, game: Game, escape: bool) -> tuple[float, float] | None:
         p = game.player
-        cells = connected(game.game_map, p.x, p.y)
+        origin = p.foothold if getattr(p, "upper", False) is True else (p.x, p.y)
+        cells = connected(game.game_map, *origin)
         targets = game.entity_manager.get_active_enemies()
         options = []
         fallback = []
@@ -89,7 +90,7 @@ class Sector:
     def warp(self, game: Game) -> bool:
         target: tuple[float, float] | None
         p = game.player
-        if unsafe(game.game_map, p.x, p.y):
+        if unsafe(game.game_map, p.x, p.y) and not p.upper:
             return False
         if self.anchor is not None:
             target = self.anchor
@@ -104,8 +105,12 @@ class Sector:
                 )
                 return False
             self.anchor = (p.x, p.y)
+            self.high_anchor = getattr(p, "upper", False) is True
             self.cooldown = RIFT_COOLDOWN
+        p.upper = self.anchor is None and getattr(self, "high_anchor", False)
         p.x, p.y = target
+        if not p.upper:
+            p.foothold = target
         p.invincible = True
         p.invincibility_timer = max(60, p.invincibility_timer)
         self.flash = 22

@@ -203,6 +203,13 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         for charge in self.game.entity_manager.projectiles:
             if charge.weapon_type != "c4" or not charge.alive:
                 continue
+            from .foundry import impact
+
+            for x, y in list(
+                getattr(getattr(self.game.game_map, "terrain", None), "crates", {})
+            ):
+                if math.hypot(x + 0.5 - charge.x, y + 0.5 - charge.y) < 2.5:
+                    impact(self.game, x, y, 100)
             charge.alive = False
             self.game.particle_system.blast(charge.x, charge.y, "c4")
             self.game.sound_manager.play_sound("boom_real")
@@ -295,6 +302,13 @@ class CombatSystem(_CombatSystemExplosionsMixin):
 
     def _launch(self, p: Projectile) -> None:
         p.shooter = self.game.hero
+        if getattr(self.player, "upper", False) is True:
+            from .foundry import TOP
+
+            p.loft = True
+            p.z += TOP - self.game.game_map.terrain.floor(p.x, p.y)
+            if not p.gravity:
+                p.vz = p.speed * min(-0.1, self.player.pitch / 720)
         self.game.entity_manager.add_projectile(p)
 
     def _fire_plasma(self) -> None:
@@ -468,6 +482,16 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             aim_angle, wall_dist
         )
 
+        if closest_bot is None and wall_dist < weapon_range:
+            from .foundry import impact
+
+            reach = wall_dist + 0.001
+            impact(
+                self.game,
+                self.player.x + reach * math.cos(aim_angle),
+                self.player.y + reach * math.sin(aim_angle),
+                weapon_damage,
+            )
         if is_secondary:
             self._handle_secondary_hit(closest_bot, closest_dist, wall_dist)
             return

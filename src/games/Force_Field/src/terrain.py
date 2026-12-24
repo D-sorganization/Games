@@ -47,6 +47,9 @@ class Terrain:
         side = np.abs(x)
         run = np.abs(y)
         span = min(c - 2, 6 + level % 4)
+        self.site = False
+        self.radius = span - 1
+        self.crates: dict[tuple[int, int], int] = {}
         ridge = np.maximum(0, 8 - np.maximum(side - span + 2, run - 4))
         if level % 3 == 2:
             ridge = np.maximum(ridge, 6 - abs(run - 10) - side // 3)
@@ -76,6 +79,9 @@ class Terrain:
         p = game.player
         if not p.alive:
             return
+        if p.upper:
+            p.falling = 0
+            return
         if not self.unsafe(p.x, p.y):
             if not p.elevation:
                 p.foothold = (p.x, p.y)
@@ -98,26 +104,39 @@ class Terrain:
 
     def eye(self, p: Any) -> float:
         x, y = p.camera_origin or (p.x, p.y)
+        from .foundry import TOP
+
+        if p.upper:
+            return TOP + 0.5 + p.eye_offset
         floor = self.floor(x, y)
-        if self.unsafe(x, y):
+        if self.unsafe(x, y) and not p.elevation:
             floor = self.floor(*p.foothold) - min(0.65, 0.0015 * p.falling**2)
         else:
             # Ease the eye across stair risers without softening drop edges.
             for dx, dy in ((1, 0), (0, 1)):
                 f = (x * dx + y * dy) % 1 - 0.5
                 u, v = x + math.copysign(dx, f), y + math.copysign(dy, f)
-                if not self.unsafe(u, v):
+                if not self.unsafe(u, v) and abs(self.floor(u, v) - floor) < 0.46:
                     floor += abs(f) * (self.floor(u, v) - self.floor(x, y))
         return floor + 0.5 + p.eye_offset
 
 
-def has_line_of_sight(x: float, y: float, u: float, v: float, arena: Any) -> bool:
+def has_line_of_sight(
+    x: float, y: float, u: float, v: float, arena: Any, upper: bool = False
+) -> bool:
     if not clear(x, y, u, v, arena):
         return False
     land = getattr(arena, "terrain", None)
     if not isinstance(land, Terrain):
         return True
     start, end = land.floor(x, y), land.floor(u, v)
+    from .foundry import TOP
+    from .foundry import clear as open_span
+
+    if upper:
+        end = TOP
+    if not open_span(land, x, y, u, v, start + 0.5, end + 0.5):
+        return False
     count = math.ceil(math.hypot(x - u, y - v) * 3)
     for i in range(1, count):
         t = i / count

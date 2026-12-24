@@ -95,6 +95,10 @@ def start_level(game: Game) -> None:
 
     if game.enhanced is True and game.game_map.size >= 16:
         game.game_map.terrain = Terrain(game.game_map, game.level)
+        from . import foundry, world
+
+        if world.device():
+            foundry.build(game.game_map)
     game.raycaster = Breach(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)
     previous = game.player if getattr(game, "squad_mode", False) is True else None
@@ -103,7 +107,10 @@ def start_level(game: Game) -> None:
     game.sector.squad.bench = reserves
     player_pos = game._get_best_spawn_point()
     land = game.game_map.terrain
-    if isinstance(land, Terrain) and land.unsafe(*player_pos[:2]):
+    if isinstance(land, Terrain) and land.site:
+        c = game.game_map.size // 2
+        player_pos = (c + 0.5, c - min(7, c - 2) + 0.5, 1.5707963267948966)
+    elif isinstance(land, Terrain) and land.unsafe(*player_pos[:2]):
         player_pos = (game.game_map.size // 2 + 0.5, player_pos[1], player_pos[2])
     previous_ammo, previous_weapon = _previous_loadout(game)
     game.player = previous or Player(*player_pos)

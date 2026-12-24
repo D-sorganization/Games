@@ -138,7 +138,7 @@ def check_portal_completion(game: Game) -> bool:
         return False
     dx = game.portal["x"] - player.x
     dy = game.portal["y"] - player.y
-    if dx * dx + dy * dy >= PORTAL_RADIUS_SQ:
+    if getattr(player, "upper", False) is True or dx * dx + dy * dy >= PORTAL_RADIUS_SQ:
         return False
     level_time = (
         pygame.time.get_ticks() - game.level_start_time - game.total_paused_time
@@ -239,6 +239,8 @@ def update_fog_of_war(game: Game) -> None:
 def check_item_pickups(game: Game) -> None:
     """Resolve pickup collisions and apply their inventory effects."""
     player = _require_player(game)
+    if getattr(player, "upper", False) is True:
+        return
     for bot in game.bots:
         if not bot.alive or not bot.enemy_type.startswith(ITEM_PREFIXES):
             continue

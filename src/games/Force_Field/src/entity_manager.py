@@ -81,6 +81,19 @@ class EntityManager:
             ):
                 game.sound_manager.play_sound("windup")
             if projectile:
+                if getattr(target, "upper", False) is True:
+                    from .foundry import TOP
+
+                    projectile.loft = True
+                    land = getattr(game_map, "terrain", None)
+                    if land is None:
+                        raise ValueError("Upper level requires terrain")
+                    rise = TOP - land.floor(bot.x, bot.y)
+                    projectile.vz = (
+                        rise
+                        * projectile.speed
+                        / max(0.1, math.hypot(target.x - bot.x, target.y - bot.y))
+                    )
                 new_projectiles.append(projectile)
                 game.sound_manager.play_sound("enemy_shoot")
 
@@ -118,7 +131,12 @@ class EntityManager:
         """Check enemy projectile collision against the player."""
         dx = projectile.x - player.x
         dy = projectile.y - player.y
-        if dx * dx + dy * dy < 0.25 and player.exposed_to(projectile.z):
+        z = projectile.z
+        if getattr(player, "upper", False) is True:
+            from .foundry import TOP
+
+            z += game.game_map.terrain.floor(player.x, player.y) - TOP
+        if dx * dx + dy * dy < 0.25 and player.exposed_to(z):
             old_health = player.health
             player.take_damage(projectile.damage)
             if player.health < old_health and (
@@ -131,7 +149,10 @@ class EntityManager:
         self, projectile: Projectile, player: Player, game: Game
     ) -> None:
         """Check player projectile collision against nearby bots."""
-        if projectile.weapon_type in ("slimer", "snot", "diaper") and projectile.z > 1:
+        if (
+            projectile.loft is True
+            or projectile.weapon_type in ("slimer", "snot", "diaper")
+        ) and projectile.z > 1:
             return
         if projectile.weapon_type == "c4" and projectile.planted:
             return
@@ -197,6 +218,15 @@ class EntityManager:
         was_alive = projectile.alive
         projectile.update(game_map)
         if was_alive and not projectile.alive:
+            if projectile.is_player:
+                from .foundry import impact
+
+                impact(
+                    game,
+                    projectile.x + math.cos(projectile.angle) * projectile.speed,
+                    projectile.y + math.sin(projectile.angle) * projectile.speed,
+                    projectile.damage,
+                )
             self._trigger_aoe_on_wall_death(projectile, game)
         if projectile.alive:
             if not projectile.is_player:

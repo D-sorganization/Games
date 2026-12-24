@@ -83,6 +83,14 @@ def mesh(arena: Any, grid: Any = None) -> Any:
                 if wall
                 else 5 if land.deck[y, x] else 2 + land.index if land.pits[y, x] else 1
             )
+            if (x, y) in land.crates:
+                layer = 9
+            if (
+                land.site
+                and abs(x - arena.size // 2) == land.radius
+                and -6 <= y - arena.size // 2 < 2
+            ):
+                layer = 8
             corners = [(x, y, z), (x + 1, y, z), (x + 1, y + 1, z), (x, y + 1, z)]
             geo.face(layer, corners)
             for i, (a, b) in enumerate(
@@ -95,9 +103,16 @@ def mesh(arena: Any, grid: Any = None) -> Any:
                     continue
                 left, right = corners[i - 1], corners[i]
                 geo.face(
-                    0, [left, right, (*right[:2], low), (*left[:2], low)], 1, z - low
+                    layer if layer in (8, 9) else 0,
+                    [left, right, (*right[:2], low), (*left[:2], low)],
+                    1,
+                    z - low,
                 )
-    geo.vertices.extend([(x, y, 0, 0, 0, 6) for x, y in [(-1, -1), (3, -1), (-1, 3)]])
+    if land.site:
+        from .foundry import structures
+
+        structures(geo, land)
+    geo.vertices.extend([(x, y, 0, 0, 0, 10) for x, y in [(-1, -1), (3, -1), (-1, 3)]])
     return np.asarray(geo.vertices, dtype="f4")
 
 
@@ -137,7 +152,14 @@ class World:
             surface = pg.Surface((256, 256), depth=32)
             pg.surfarray.blit_array(surface, tile)
             data += pg.image.tobytes(surface, "RGBA")
-        self.atlas = ctx.texture_array((256, 256, 6), 4, data)
+        from .breach import art
+
+        atlas = art("foundry")
+        n = atlas.get_width() // 2
+        for i in range(4):
+            cell = atlas.subsurface((i % 2) * n + 3, (i // 2) * n + 3, n - 6, n - 6)
+            data += pg.image.tobytes(pg.transform.smoothscale(cell, (256, 256)), "RGBA")
+        self.atlas = ctx.texture_array((256, 256, 10), 4, data)
         self.atlas.build_mipmaps()
         self.atlas.anisotropy = 4
         self.background = ctx.texture(
@@ -195,6 +217,7 @@ class World:
             2 * cast.zoom,
         )
         self.shader["shift"].value = 2 * cast.horizon / H - 1
+        self.shader["biome"].value = cast.land.index
         self.shader["time"].value = cast.land.clock / 60
         self.shader["lamps"].write(lights(game, cast.land))
         self.shader["heading"].value = p.angle / math.tau
