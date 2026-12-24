@@ -508,7 +508,7 @@ Active development. Core games (F1-F6, F8-F9) fully implemented and tested. F7 (
 
 ### Known Limitations
 
-- Raycasting engine (Force Field) limited to 2D top-down map data (no true 3D height)
+- Force Field Classic retains raycasting. Breach uses OpenGL 3.3 triangle meshes with a software fallback.
 - Procedural level generation may produce unsolvable mazes in rare cases (< 1%)
 - Web-based Zombie Survival requires separate Node.js server for multiplayer features
 - Game launcher not responsive during gameplay (single-threaded event loop)

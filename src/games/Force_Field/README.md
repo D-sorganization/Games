@@ -115,3 +115,11 @@ python -m PyInstaller "src/games/Force_Field/Force Field.spec"
 Open **Force Field** in `dist` (**Force Field.exe** on Windows). The game
 includes its own interpreter, artwork, sounds, intro, and campaign data.
 Keep it in a writable folder so you can save your progress.
+
+### 3D graphics
+
+Breach uses ModernGL with OpenGL 3.3. The scene has a separate depth buffer
+for characters and effects. The world drops to half resolution after sustained
+slow frames. F9 cycles quality. The HUD and crew stay at native resolution.
+On Linux the renderer uses EGL. Set `FF_SOFTWARE=1` before launch to use
+the earlier CPU terrain renderer. Classic always uses its original renderer.

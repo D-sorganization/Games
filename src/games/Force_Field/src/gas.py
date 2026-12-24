@@ -136,7 +136,7 @@ class Gas:
             layer.fill((255, 118, 23, self.flash * 5))
             screen.blit(layer, (0, 0))
         for c in self.clouds:
-            pos = project(p, c.x, c.y, game.raycaster.half)
+            pos = project(p, c.x, c.y, game.raycaster.half, bool(game.raycaster.world))
             if pos is None or pos.depth > 35:
                 continue
             depth, x, unit = pos

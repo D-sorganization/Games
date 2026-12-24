@@ -165,6 +165,7 @@ def materials(panel: pg.Surface, deck: pg.Surface) -> tuple[Any, Any]:
 class Breach(Raycaster):
     """Render a perspective deck and shaded panels using the original wall hits."""
 
+    world: Any = None
     wall_top: Any
 
     def draw(self, game: Game, offset: float) -> None:
@@ -185,21 +186,38 @@ class Breach(Raycaster):
             self._update_ray_angles()
         self.half = self.config.HALF_FOV / (2 if player.zoomed else 1)
         self.zoom = visibility.magnification(self.half)
-        if getattr(self, "sector_number", 0) != game.level:
+        if getattr(self, "sector_number", None) != (game.level, game.enhanced):
             self.sky, panel, deck = environment(game.level)
-            self.wall_bank, self.deck_bank = materials(panel, deck)
-            self.sector_number = game.level
+            from .world import World, device
+
+            self.world = None
+            if game.enhanced and getattr(game.game_map, "terrain", None) and device():
+                import moderngl as gl
+
+                try:
+                    self.world = World(device(), self, panel, deck)
+                except (gl.Error, OSError, RuntimeError) as exc:
+                    import logging
+
+                    logging.warning("GPU initialization failed: %s", exc)
+            if not self.world:
+                self.wall_bank, self.deck_bank = materials(panel, deck)
+            self.sector_number = (game.level, game.enhanced)
         from . import relief
         from .terrain import Terrain
 
         land = getattr(game.game_map, "terrain", None)
         self.land = land if game.enhanced and isinstance(land, Terrain) else None
         self.eye = self.land.eye(player) if self.land else 0.5
-        self._landscape(game.screen, player)
+        if not self.world or not self.land:
+            self._landscape(game.screen, player)
         if self.land:
             if not hasattr(self, "cover"):
                 self.cover = visibility.Visibility()
-            relief.draw(self, game.screen, player)
+            if self.world:
+                self.world.draw(self, game)
+            else:
+                relief.draw(self, game.screen, player)
         else:
             self._panels(game.screen, player)
         self._specimens(game)
@@ -271,7 +289,9 @@ class Breach(Raycaster):
     def _specimens(self, game: Game) -> None:
         actors = []
         for bot in game.entity_manager.get_active_enemies():
-            pos = visibility.project(game.player, bot.x, bot.y, self.half)
+            pos = visibility.project(
+                game.player, bot.x, bot.y, self.half, bool(self.world)
+            )
             if pos:
                 actors.append((pos, bot))
         for pos, bot in sorted(actors, key=lambda pair: -pair[0].depth):

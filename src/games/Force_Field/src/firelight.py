@@ -24,15 +24,23 @@ WHITE = (255, 251, 222)
 def project(
     cast: Breach, p: Player, x: float, y: float, z: float
 ) -> tuple[int, int, float] | None:
-    point = visibility.project(p, x, y, cast.half)
+    gpu = bool(getattr(cast, "world", None))
+    point = visibility.project(p, x, y, cast.half, gpu)
     if point is None or not 0 <= point.x < cfg.SCREEN_WIDTH or point.depth < 0.18:
         return None
-    ray = point.x * len(cast.z_buffer) // cfg.SCREEN_WIDTH
-    wall = cast.z_buffer[ray]
     y_screen = round(
         cast.horizon
         + ((cast.above(x, y) if getattr(cast, "land", None) else 0.5) - z) * point.unit
     )
+    if gpu:
+        if (
+            0 <= y_screen < cfg.SCREEN_HEIGHT
+            and cast.cover.depth[point.x, y_screen] + 0.025 < point.depth
+        ):
+            return None
+        return point.x, y_screen, point.unit
+    ray = point.x * len(cast.z_buffer) // cfg.SCREEN_WIDTH
+    wall = cast.z_buffer[ray]
     if math.hypot(x - p.x, y - p.y) > wall + 0.02:
         angle = (2 * ray / max(1, len(cast.z_buffer) - 1) - 1) * cast.half
         roof = (
@@ -111,7 +119,7 @@ def draw(cast: Breach, game: Game) -> None:
                     HOT,
                 )
     for shot in game.projectiles:
-        point = visibility.project(p, shot.x, shot.y, cast.half)
+        point = visibility.project(p, shot.x, shot.y, cast.half, bool(cast.world))
         if point is None or point.depth < 0.18 or not shot.alive:
             continue
         depth, x, unit = point
