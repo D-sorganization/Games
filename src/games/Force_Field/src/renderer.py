@@ -62,16 +62,18 @@ class GameRenderer:
         from .motion import field
 
         field(game)
-        if scene is not game:
-            camera.draw(game)
-        elif (
+        if (
             game.enhanced
             and getattr(game.raycaster, "world", None)
             and game.raycaster.land
         ):
             from .arsenal import foreground
+            from .performers import leader
 
-            foreground(game, game.raycaster.world)
+            draw = leader if scene is not game else foreground
+            draw(game, game.raycaster.world)
+        elif scene is not game:
+            camera.draw(game)
         else:
             breach_ui.viewmodel(game)
         self._render_hud_layer(game)
