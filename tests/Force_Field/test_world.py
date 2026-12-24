@@ -36,6 +36,14 @@ if world.device():
     c.set_render_scale(4)
     c.draw(g,0)
     assert c.cover.depth[640,630]<2
+    assert c.world.ctx.error == "GL_NO_ERROR"
+    del c
+    g.selected_start_level=2
+    g.start_game()
+    for scale in (1,2,4):
+        g.raycaster.set_render_scale(scale)
+        g.raycaster.draw(g,0)
+        assert g.raycaster.world.ctx.error == "GL_NO_ERROR"
 g.enhanced=False
 g.start_game()
 g.raycaster.draw(g,0)

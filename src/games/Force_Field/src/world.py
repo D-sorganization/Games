@@ -179,15 +179,16 @@ class World:
         """Resize the world buffers independently of the HUD."""
         if self.scale == scale:
             return
-        if self.scale:
-            for item in self.buffers:
-                item.release()
         self.scale = scale
         size = W // scale, H // scale
         color = self.ctx.texture(size, 4)
         depth = self.ctx.texture(size, 1, dtype="f4")
         test = self.ctx.depth_renderbuffer(size)
         self.frame = self.ctx.framebuffer([color, depth], test)
+        # Bind the replacement before releasing the active framebuffer.
+        self.frame.use()
+        for item in self.buffers:
+            item.release()
         self.buffers = (self.frame, color, depth, test)
         self.layer = pg.Surface(size, depth=32)
         raw = bytearray(size[0] * size[1] * 4)
