@@ -5,8 +5,8 @@ uniform vec3 eye;
 uniform vec4 view;
 uniform float shift;
 void main() {
-    if(tex.z==6.) {
-        uv=vec3(.5*pos.xy+.5,6.);
+    if(tex.z==10.) {
+        uv=vec3(.5*pos.xy+.5,10.);
         point=vec3(0);
         gl_Position=vec4(pos.xy,.999999,1.);
         return;

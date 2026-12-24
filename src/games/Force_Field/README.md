@@ -123,3 +123,7 @@ for characters and effects. The world drops to half resolution after sustained
 slow frames. F9 cycles quality. The HUD and crew stay at native resolution.
 On Linux the renderer uses EGL. Set `FF_SOFTWARE=1` before launch to use
 the earlier CPU terrain renderer. Classic always uses its original renderer.
+
+### The Foundry crossing
+
+On the GPU path, follow the centre stripe through the cave or climb the blue stairs on either bank to cross above it. Step off the roof to drop back down. The escape rift remembers your floor. Orange cargo crates are cover until destroyed by shots, projectiles or a nearby C4 blast. Try sector 2 for lava and sector 3 for the glacial falls.

@@ -17,6 +17,7 @@ class Player(PlayerBase):
     """Player with position, rotation, and shooting capabilities"""
 
     camera_origin: tuple[float, float] | None = None
+    upper = False
     falling = 0
     foothold = (1.5, 1.5)
     health: int
@@ -57,6 +58,7 @@ class Player(PlayerBase):
 
     def reset_respawn(self) -> None:
         """Protect a fresh spawn and cancel any pending delayed resurrection."""
+        self.upper = False
         self.invincible = True
         self.invincibility_timer = 300
         self.respawn_delay = 0
@@ -102,7 +104,7 @@ class Player(PlayerBase):
         if self.falling:
             return
         blockers = []
-        if self.elevation > 0.5:
+        if self.upper or self.elevation > 0.5:
             bots = []
         if self.dash_active:
             speed *= C.DASH_SPEED_MULT
@@ -129,6 +131,12 @@ class Player(PlayerBase):
                 or game_map.is_wall(self.x, self.y + math.copysign(0.16, dy))
             ):
                 self.y = y
+            from .foundry import traverse
+            from .terrain import Terrain
+
+            land = getattr(game_map, "terrain", None)
+            if isinstance(land, Terrain) and land.site:
+                traverse(land, self, x, y)
             self.check_clearance(game_map)
             if self.headroom < self.elevation + 0.8 - self.duck_depth:
                 self.x, self.y = x, y
@@ -153,7 +161,13 @@ class Player(PlayerBase):
 
     def check_clearance(self, arena: Map) -> None:
         if isinstance(getattr(arena, "ceilings", None), dict):
-            self.headroom = arena.headroom(self.x, self.y)
+            self.headroom = math.inf if self.upper else arena.headroom(self.x, self.y)
+            if (
+                not self.upper
+                and self.elevation > 0.75
+                and getattr(arena, "terrain", None)
+            ):
+                self.headroom = arena.ceilings.get((int(self.x), int(self.y)), math.inf)
 
     def jump(self, arena: Map | None = None) -> bool:
         """A grounded takeoff always leaves the crouched stance."""

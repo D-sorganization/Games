@@ -134,6 +134,8 @@ Games/
 
 ### Core Features
 
+Breach GPU sectors have two connected storeys. Stairs reach a gallery above a crystal cave with flowing water, lava or void streams. Gunfire, projectiles and C4 can destroy orange barricades. The return portal remembers the floor.
+
 Force Field uses bounded 60 Hz simulation steps, normalized keyboard movement
 and distinct enemy spawn cells, with the safest cells preferred.
 The replay verifies dash, shield, six-second return, shot occlusion and optional low ceiling clearance against per-tick hashes across display refresh rates.

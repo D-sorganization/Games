@@ -19,6 +19,7 @@ class Projectile(ProjectileBase):
     shooter = ""
     planted = False
     age = 0
+    loft = False
 
     def lob(self, actor: Player) -> None:
         """Velocity and gravity are in world units per 60 Hz tick."""
@@ -41,6 +42,13 @@ class Projectile(ProjectileBase):
         land = getattr(arena, "terrain", None)
         if isinstance(land, Terrain) and not arena.is_wall(x, y):
             self.z += land.floor(self.x, self.y) - land.floor(x, y)
+        if isinstance(land, Terrain) and land.site:
+            from .foundry import clear
+
+            end = self.z + land.floor(x, y)
+            if not clear(land, self.x, self.y, x, y, end - self.vz - self.gravity, end):
+                self.alive = False
+                return
         if self.z <= 0 or self.age >= 100:
             self.alive = False
             return
@@ -56,6 +64,25 @@ class Projectile(ProjectileBase):
             return
         if self.weapon_type in ("slimer", "snot", "diaper") and self.gravity:
             self._arc(game_map)
+            return
+        if self.loft and not self.planted:
+            from .foundry import clear
+
+            land = getattr(game_map, "terrain", None)
+            if land is None:
+                raise ValueError("Loft requires terrain")
+            a, b = self.x, self.y
+            start = land.floor(a, b) + self.z
+            super().update(game_map)
+            self.z += land.floor(a, b) - land.floor(self.x, self.y)
+            self.alive = (
+                self.alive
+                and self.z > 0
+                and clear(land, a, b, self.x, self.y, start, start + self.vz)
+            )
+            if self.weapon_type == "c4":
+                self.planted = not self.alive
+                self.alive = True
             return
         if self.weapon_type != "c4":
             super().update(game_map)
