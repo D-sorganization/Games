@@ -43,6 +43,8 @@ POSES = (
 # Per-weapon grip and muzzle relative to the mirrored receiver.
 TOOLS = {
     "lightning": (0.36, 0.63, 0.96, 0.12),
+    "magnet": (0.45, 0.64, 0.91, 0.13),
+    "prism": (0.45, 0.64, 0.97, 0.08),
     "bands": (0.48, 0.61, 0.96, 0.12),
     "snot": (0.39, 0.64, 0.93, 0.22),
     "diaper": (0.43, 0.65, 0.93, 0.17),

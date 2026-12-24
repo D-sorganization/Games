@@ -108,6 +108,8 @@ class Game(FPSGameBase):
                 "hive",
                 "lightning",
                 "bands",
+                "magnet",
+                "prism",
             )
             if name in C.WEAPONS
         ]

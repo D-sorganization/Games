@@ -40,6 +40,8 @@ MOUNTS = {
             "diaper",
             "lightning",
             "bands",
+            "magnet",
+            "prism",
         )
     )
 }
@@ -53,6 +55,10 @@ def receiver(name: str, width: int) -> pg.Surface:
         return pg.transform.smoothscale(
             rig.cutout(rig.load(name)), (width, round(width * 2 / 3))
         )
+    if name in ("magnet", "prism"):
+        from .breach import artifact
+
+        return pg.transform.smoothscale(artifact(name), (width, round(width * 2 / 3)))
     index = MOUNTS[name]
     if name in ("snot", "diaper", "lightning", "bands"):
         source = "nursery" if name in ("snot", "diaper") else "storm"

@@ -181,6 +181,8 @@ def draw(cast: Breach, game: Game) -> None:
 
 PAINT = {
     "lightning": (85, 183, 255),
+    "prism": (87, 232, 255),
+    "magnet": (255, 150, 39),
     "bands": (255, 184, 43),
     "snot": (139, 255, 44),
     "diaper": (205, 86, 255),

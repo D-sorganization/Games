@@ -331,5 +331,39 @@
         "key": "Y",
         "fire_mode": "projectile",
         "projectile_speed": 0.44
+    },
+    "magnet": {
+        "name": "Flux Driver",
+        "damage": 57,
+        "range": 17,
+        "ammo": 96,
+        "cooldown": 17,
+        "clip_size": 8,
+        "reload_time": 65,
+        "automatic": true,
+        "key": "O",
+        "fire_mode": "hitscan",
+        "projectile_color": [
+            255,
+            148,
+            32
+        ]
+    },
+    "prism": {
+        "name": "Ice Prism",
+        "damage": 25,
+        "range": 14,
+        "ammo": 84,
+        "cooldown": 22,
+        "clip_size": 7,
+        "reload_time": 60,
+        "automatic": true,
+        "key": "C",
+        "fire_mode": "hitscan",
+        "projectile_color": [
+            96,
+            236,
+            255
+        ]
     }
 }

@@ -20,6 +20,8 @@ ASSIST = pg.Rect(182, 329, 328, 43)
 MODE = pg.Rect(910, 600, 210, 70)
 DETAILS = {
     "lightning": "Fire a bolt. Alt calls a local storm.",
+    "prism": "Freeze one. Alt shatters frozen packs.",
+    "magnet": "Punch back. Alt draws a pack inward.",
     "bands": "Hold for rapid fire. Alt fans nine bands.",
     "snot": "Pin a group. Alt fires a three-way spray.",
     "diaper": "Lob toxic diapers. Alt ignites their clouds.",
@@ -50,7 +52,7 @@ def left() -> int:
 def slot(index: int) -> pg.Rect:
     if not 0 <= index < len(cfg.WEAPONS):
         raise ValueError("Invalid weapon slot")
-    return pg.Rect(left() + 398 + index % 3 * 184, 149 + index // 3 * 42, 177, 38)
+    return pg.Rect(left() + 398 + index % 3 * 184, 149 + index // 3 * 37, 177, 34)
 
 
 def setting(row: int) -> pg.Rect:

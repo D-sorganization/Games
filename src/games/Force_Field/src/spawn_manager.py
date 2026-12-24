@@ -87,6 +87,8 @@ class FFSpawnManager(SpawnManagerBase):
                 if index == 0
                 else self._get_enemy_type()
             )
+            if index in (1, 2):
+                kind = ("shardback", "manta")[(index + level) % 2]
             self.entity_manager.add_bot(
                 self._make_bot(spawn_x, spawn_y, level, kind, difficulty)
             )
