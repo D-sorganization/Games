@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
+from .edition import uses_models
 from .terrain import has_line_of_sight, unsafe
 from .visibility import place
 
@@ -218,7 +219,7 @@ class Scouts:
                         a = x + (hit[0] - x) * u
                         b = y - size * 0.32 + (hit[1] - y) * u - size * u * (1 - u)
                         pg.draw.circle(scene.screen, "#ffde56", (round(a), round(b)), 3)
-            if scene.raycaster.world:
+            if uses_models(scene.raycaster):
                 caption = font(18).render(cat.name, True, COLORS[i], DARK)
                 pos.label(scene, caption, y - round(0.36 * scale), size)
                 continue

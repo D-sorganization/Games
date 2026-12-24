@@ -2,7 +2,22 @@
 
 A Jasper Production
 
-![Breach and Classic](../../../docs/force-field/hd-title-1280.png)
+![Choose an edition](../../../docs/force-field/newed-1280.png)
+
+Use **Up / Down**, the D-pad or **Tab** to choose an edition. Press **Enter** or
+**A** to open the briefing, or click an edition.
+
+- **Breach** uses 3D scenery and animated models on supported hardware.
+- **Classic** keeps the original flat arenas, retro weapons and status bars.
+- **Terrain Classic** restores the illustrated crew, monsters, cats and weapons.
+  It starts with **Stepped / CPU** terrain, including bridges and drops into
+  water, lava or space. No OpenGL context is needed. With Terrain Classic
+  highlighted, press **Left / Right** or click **Scenery** to switch to
+  **3D / GPU** for caves, galleries, waterfalls and breakable cover with
+  the same illustrations. If OpenGL is unavailable, stepped terrain takes over.
+
+All three editions share the campaign. The checkpoint stores the sector,
+so you can choose a different edition before loading.
 
 Click a crew portrait in the briefing or press C (right bumper on a controller)
 to choose Dayna, Jasper, Jens, Dieter, William, Claire, Opa, Oma, Ezri or Zac.
@@ -23,9 +38,6 @@ He starts with the Snot Rocket and Diaper Cannon. Toggle either in his briefing 
 change his defaults. As a squadmate he alternates both when he has the pair.
 Snot keeps monsters pinned through poison damage. Wait for the purple diamonds
 to appear, then use alternate fire on the cannon to set off the diapers.
-
-Choose **Breach** for the illustrated sci-fi arena or **Classic** for the original
-night sky, retro weapons and status bars. Both editions share the same campaign.
 
 ## Play on desktop
 

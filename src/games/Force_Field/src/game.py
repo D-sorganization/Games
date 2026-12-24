@@ -25,6 +25,7 @@ from . import (
 )
 from . import constants as C  # noqa: N812
 from .combat_system import CombatSystem
+from .edition import Edition
 from .entity_manager import EntityManager
 from .game_input import GameInputHandler
 from .input_manager import InputManager
@@ -49,6 +50,21 @@ def sound_or_silence() -> SoundManagerBase:
 
 class Game(FPSGameBase):
     """Main game class"""
+
+    @property
+    def enhanced(self) -> bool:
+        return self.edition is not Edition.CLASSIC
+
+    @enhanced.setter
+    def enhanced(self, enabled: bool) -> None:
+        """Retain the original two-edition API used by replays."""
+        self.edition = Edition.BREACH if enabled else Edition.CLASSIC
+
+    @property
+    def gpu_scenery(self) -> bool:
+        return self.edition is Edition.BREACH or (
+            self.edition is Edition.TERRAIN and self.rich_terrain
+        )
 
     def __init__(
         self,
@@ -80,7 +96,8 @@ class Game(FPSGameBase):
         # Movement speed multiplier (1.0 = default, 0.5 = half, 2.0 = double speed)
         self.movement_speed_multiplier = 1.0
         devices.connect(self)
-        self.enhanced = True
+        self.edition = Edition.BREACH
+        self.rich_terrain = False
         self.third_person = False
         self.aim_assist = True
         self.lock_target: object | None = None

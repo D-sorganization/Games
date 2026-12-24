@@ -11,6 +11,7 @@ from games.shared.constants import GameState
 from games.shared.game_launcher import setup_game_path
 
 from .crew import NAMES
+from .edition import Edition
 from .game import Game
 from .game_loop import run_frame
 
@@ -29,24 +30,24 @@ def smoke() -> None:
     with TemporaryDirectory() as folder:
         try:
             os.chdir(folder)
-            for enhanced in (True, False):
-                exercise(Game(), enhanced)
+            for edition in Edition:
+                exercise(Game(), edition)
                 pg.display.quit()
                 pg.display.init()
         finally:
             os.chdir(previous)
             pg.quit()
-    print("Breach and Classic passed")
+    print("Breach, Classic and Terrain Classic passed")
 
 
-def exercise(game: Game, enhanced: bool) -> None:
+def exercise(game: Game, edition: Edition) -> None:
     def key(code: int) -> None:
         pg.event.post(pg.event.Event(pg.KEYDOWN, key=code, unicode=""))
         run_frame(game)
 
     run_frame(game)
     key(pg.K_SPACE)
-    game.enhanced = enhanced
+    game.edition = edition
     key(pg.K_RETURN)
     assert game.state == GameState.MAP_SELECT
     run_frame(game)

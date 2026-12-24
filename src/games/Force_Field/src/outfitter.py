@@ -141,7 +141,7 @@ def draw(game: Game) -> None:
     x = left()
     panel(screen, pg.Rect(x, 28, 370, 478), ICE)
     panel(screen, pg.Rect(x + 378, 28, 582, 478), AMBER)
-    mode = "BREACH" if game.enhanced else "CLASSIC"
+    mode = game.edition.title
     label(
         screen,
         f"{mode}    /    SECTOR  {game.selected_start_level:02}",
