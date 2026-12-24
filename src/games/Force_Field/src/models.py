@@ -231,11 +231,33 @@ class Cast:
             self.shader[key].write(world.shader[key].read())
         for mesh, band in zip(self.meshes, self.bands, strict=True):
             if band:
-                data = np.asarray(band, dtype="f4")
-                if self.stream.size < data.nbytes:
-                    self.stream.orphan(data.nbytes * 2)
-                self.stream.write(data)
-                mesh.render(instances=len(band))
+                self.submit(mesh, band)
+
+    def submit(self, mesh: Any, band: list[Any]) -> None:
+        data = np.asarray(band, dtype="f4")
+        if self.stream.size < data.nbytes:
+            self.stream.orphan(data.nbytes * 2)
+        self.stream.write(data)
+        mesh.render(instances=len(band))
+
+    def compose(self, world: Any, screen: Any, parts: list[Any], flash: float) -> None:
+        import pygame as pg
+
+        self.shader["eye"].value = (0.0, 0.0, 0.0)
+        self.shader["view"].value = (0.0, 1.0, -1.125, 2.0)
+        self.shader["shift"].value = 0.0
+        lamps = np.zeros((4, 4), dtype="f4")
+        lamps[0] = (0.06, 0.65, 0.03, flash)
+        self.shader["lamps"].write(lamps)
+        # Scene colour and linear depth are already on CPU for the HUD.
+        world.frame.clear()
+        self.submit(self.meshes[0], parts)
+        world.frame.read_into(world.raw, components=4)
+        if world.scale == 1:
+            screen.blit(world.hands, (0, 0))
+        else:
+            pg.transform.scale(world.hands, screen.get_size(), world.overlay)
+            screen.blit(world.overlay, (0, 0))
 
 
 def cat(root: Pose, scout: Any, tick: int) -> None:

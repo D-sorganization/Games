@@ -25,5 +25,5 @@ void main(){
     rgb*=.95+.18*grain+.07*localPoint.z;
     depth=1./gl_FragCoord.w;
     rgb=mix(rgb,vec3(.1,.19,.31),1.-exp(-.0016*depth*depth));
-    color=vec4(rgb.bgr,0.);
+    color=vec4(rgb.bgr,1.);
 }
