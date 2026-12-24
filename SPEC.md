@@ -134,6 +134,8 @@ Games/
 
 ### Core Features
 
+Force Field — Animate the hostile roster and guardians in three dimensions.
+
 Force Field — Render articulated scout cats with depth-tested instanced meshes.
 
 Breach retains the active framebuffer until the new world resolution has a valid render target.

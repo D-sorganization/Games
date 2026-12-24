@@ -235,13 +235,15 @@ class Scouts:
                 pos.label(scene, caption, y - size, size)
 
 
-def project(scene: Game, x: float, y: float) -> tuple[int, int, float] | None:
+def project(
+    scene: Game, x: float, y: float, radius: float = 0
+) -> tuple[int, int, float] | None:
     """Point markers need a visible center, unlike partially covered sprites."""
     pos = place(scene, x, y)
     if not pos or not 0 <= pos.x < scene.screen.get_width():
         return None
     eye = pos.bounds(1, round(pos.unit * 0.5))
-    if not scene.raycaster.cover.visible(eye, pos.depth - 0.001):
+    if not scene.raycaster.cover.visible(eye, pos.depth - radius - 0.001):
         return None
     return pos.x, pos.feet, pos.unit
 

@@ -1,6 +1,7 @@
 #version 330
 in vec3 point, normal, pigment;
 in float emission;
+in vec3 localPoint;
 uniform vec3 eye;
 uniform vec4 lamps[4];
 layout(location=0) out vec4 color;
@@ -17,6 +18,11 @@ void main(){
         light+=vec3(1.,.55,.22)*lamps[i].w*1.1/(.85+dot(delta,delta));
     }
     vec3 rgb=pigment*(light+emission)+spec+rim*vec3(.08,.23,.39);
+    // Object-space grain stays attached when a joint bends.
+    vec3 g=fract(localPoint*vec3(117.,141.,129.));
+    g+=dot(g,g.yzx+19.19);
+    float grain=fract((g.x+g.y)*g.z)-.5;
+    rgb*=.95+.18*grain+.07*localPoint.z;
     depth=1./gl_FragCoord.w;
     rgb=mix(rgb,vec3(.1,.19,.31),1.-exp(-.0016*depth*depth));
     color=vec4(rgb.bgr,0.);

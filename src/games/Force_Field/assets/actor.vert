@@ -6,6 +6,7 @@ uniform vec4 view;
 uniform float shift;
 out vec3 point, normal, pigment;
 out float emission;
+out vec3 localPoint;
 void main(){
     vec3 v=unit;
     vec3 n=v;
@@ -29,6 +30,7 @@ void main(){
     point=base+basis*v;
     normal=basis*(n/vec3(dot(axisX,axisX),dot(axisY,axisY),dot(axisZ,axisZ)));
     pigment=paint;
+    localPoint=v;
     emission=style.z;
     vec3 delta=point-eye;
     float z=dot(delta.xy,view.xy);

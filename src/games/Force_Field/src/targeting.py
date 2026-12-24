@@ -79,7 +79,12 @@ def reticle(game: Game, scene: Game) -> None:
     target = acquire(game)
     if not target or game.paused:
         return
-    pos = project(scene, target.x, target.y)
+    radius = (
+        0.43 * float(target.type_data.get("scale", 1))
+        if getattr(scene.raycaster, "world", None)
+        else 0.0
+    )
+    pos = project(scene, target.x, target.y, radius)
     if not pos:
         return
     x, y, unit = pos
