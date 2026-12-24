@@ -139,6 +139,7 @@ class World:
     """GPU world pass with linear eye depth for sprite and effect compositing."""
 
     def __init__(self, ctx: Any, cast: Any, panel: pg.Surface, deck: pg.Surface):
+        from .models import Cast
         from .relief import tiles
 
         self.buffers: tuple[Any, ...] = ()
@@ -146,6 +147,7 @@ class World:
         self.ctx = ctx
         ctx.gc_mode = "auto"
         root = Path(__file__).resolve().parents[1] / "assets"
+        self.actors = Cast(ctx, root)
         self.shader = ctx.program(
             vertex_shader=(root / "scene.vert").read_text(),
             fragment_shader=(root / "scene.frag").read_text(),
@@ -228,6 +230,7 @@ class World:
         self.background.use(1)
         self.atlas.use()
         self.batch.render()
+        self.actors.draw(self, game)
         self.frame.read_into(self.layer.get_view("0"), components=4)
         self.frame.read_into(self.depth, components=1, attachment=1, dtype="f4")
         if self.scale == 1:

@@ -134,6 +134,8 @@ Games/
 
 ### Core Features
 
+Force Field — Render articulated scout cats with depth-tested instanced meshes.
+
 Breach retains the active framebuffer until the new world resolution has a valid render target.
 
 Force Field uses SDL to present the completed frame without rebinding the offscreen 3D graphics context. Windowed Linux regression tests run with Xvfb and xauth.
