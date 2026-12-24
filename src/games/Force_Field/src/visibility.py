@@ -29,7 +29,9 @@ def magnification(half: float) -> float:
     return math.pi / 6 / half
 
 
-def project(p: Player, x: float, y: float, half: float) -> Projection | None:
+def project(
+    p: Player, x: float, y: float, half: float, perspective: bool = False
+) -> Projection | None:
     """Project onto the renderer's equiangular rays using forward depth for scale."""
     if half <= 0:
         raise ValueError("Expected a positive half field of view")
@@ -38,7 +40,8 @@ def project(p: Player, x: float, y: float, half: float) -> Projection | None:
     if depth <= 0:
         return None
     angle = math.remainder(math.atan2(dy, dx) - p.angle, math.tau)
-    center = round(WIDTH * 0.5 * (1 + angle / half))
+    offset = math.tan(angle) / math.tan(half) if perspective else angle / half
+    center = round(WIDTH * 0.5 * (1 + offset))
     return Projection(depth, center, HEIGHT * magnification(half) / max(0.05, depth))
 
 
@@ -138,7 +141,7 @@ class Mark(NamedTuple):
 def place(scene: Game, x: float, y: float) -> Mark | None:
     """Use the current frame horizon, including pitch, jump, sway and shake."""
     cast = scene.raycaster
-    pt = project(scene.player, x, y, cast.half)
+    pt = project(scene.player, x, y, cast.half, bool(getattr(cast, "world", None)))
     if pt is None or pt.depth < 0.18 or not -WIDTH < pt.x < WIDTH * 2:
         return None
     return Mark(

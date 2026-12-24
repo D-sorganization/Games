@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 
+import sys
 from pathlib import Path
 
 # Keep config, audio, intro and art beside the packaged game modules.
@@ -9,7 +10,7 @@ a = Analysis(
     pathex=[str(Path(SPECPATH).resolve().parents[1])],
     binaries=[],
     datas=[(folder, f"games/Force_Field/{folder}") for folder in ("assets", "pics")] + [("force_field_icon.png", "games/Force_Field")],
-    hiddenimports=[],
+    hiddenimports=['glcontext.egl', 'glcontext.x11'] if sys.platform.startswith('linux') else [],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
