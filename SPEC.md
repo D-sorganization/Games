@@ -134,6 +134,8 @@ Games/
 
 ### Core Features
 
+Force Field uses SDL to present the completed frame without rebinding the offscreen 3D graphics context. Windowed Linux regression tests run with Xvfb and xauth.
+
 Breach GPU sectors have two connected storeys. Stairs reach a gallery above a crystal cave with flowing water, lava or void streams. Gunfire, projectiles and C4 can destroy orange barricades. The return portal remembers the floor.
 
 Force Field uses bounded 60 Hz simulation steps, normalized keyboard movement

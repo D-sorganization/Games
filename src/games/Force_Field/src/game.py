@@ -61,6 +61,9 @@ class Game(FPSGameBase):
                 provided, a default SoundManager is created.  Pass a
                 NullSoundManager for testing or headless environments.
         """
+        # SDL must not bind a GLX context over the offscreen EGL renderer.
+        os.environ.setdefault("SDL_FRAMEBUFFER_ACCELERATION", "0")
+        os.environ.setdefault("SDL_RENDER_DRIVER", "software")
         super().init_fps_game(
             C,
             caption="Force Field - Arena Combat",
