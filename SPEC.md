@@ -134,6 +134,8 @@ Games/
 
 ### Core Features
 
+Force Field — Model all 23 weapons with animated hands and moving mechanisms.
+
 Force Field — Animate the hostile roster and guardians in three dimensions.
 
 Force Field — Render articulated scout cats with depth-tested instanced meshes.

@@ -131,3 +131,5 @@ On the GPU path, follow the centre stripe through the cave or climb the blue sta
 Render articulated scout cats with depth-tested instanced meshes.
 
 Animate the hostile roster and guardians in three dimensions.
+
+Model all 23 weapons with animated hands and moving mechanisms.

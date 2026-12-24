@@ -64,6 +64,14 @@ class GameRenderer:
         field(game)
         if scene is not game:
             camera.draw(game)
+        elif (
+            game.enhanced
+            and getattr(game.raycaster, "world", None)
+            and game.raycaster.land
+        ):
+            from .arsenal import foreground
+
+            foreground(game, game.raycaster.world)
         else:
             breach_ui.viewmodel(game)
         self._render_hud_layer(game)
