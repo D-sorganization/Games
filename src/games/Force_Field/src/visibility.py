@@ -40,6 +40,9 @@ def project(
     if depth <= 0:
         return None
     angle = math.remainder(math.atan2(dy, dx) - p.angle, math.tau)
+    # Near-parallel rays can overflow SDL integer rectangles.
+    if perspective and abs(angle) >= math.pi / 2 - 1e-5:
+        return None
     offset = math.tan(angle) / math.tan(half) if perspective else angle / half
     center = round(WIDTH * 0.5 * (1 + offset))
     return Projection(depth, center, HEIGHT * magnification(half) / max(0.05, depth))
