@@ -70,3 +70,17 @@ g.combat_system._detonate()
 assert not charge.alive and not m.is_wall(x,y)
 if world.device():g.renderer.render_game(g)
 """
+
+
+def test_windowed_crossing():
+    """Exercise the SDL presenter and the offscreen GL context together."""
+    import shutil
+
+    if shutil.which("xvfb-run") and shutil.which("xauth"):
+        env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_AUDIODRIVER="dummy")
+        subprocess.run(
+            ["xvfb-run", "-a", sys.executable, "-c", ROUTE],
+            check=True,
+            env=env,
+            timeout=65,
+        )

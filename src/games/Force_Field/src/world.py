@@ -22,7 +22,10 @@ LOG = logging.getLogger(__name__)
 @lru_cache(maxsize=1)
 def device() -> Any:
     """Share one offscreen context across levels. SDL owns the window."""
-    if os.environ.get("FF_SOFTWARE") == "1":
+    if (
+        os.environ.get("FF_SOFTWARE") == "1"
+        or os.getenv("LIBGL_ALWAYS_SOFTWARE") == "1"
+    ):
         return None
     try:
         import moderngl as gl
