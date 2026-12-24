@@ -36,6 +36,26 @@ if world.device():
     cat.stride=1.2
     c.draw(g,0)
     assert np.count_nonzero(c.cover.depth!=a)>250
+    from games.Force_Field.src.arsenal import foreground
+    from games.Force_Field.src.performers import leader
+    p.switch_weapon("laser")
+    def snapshot():
+        g.screen.fill(0)
+        foreground(g,c.world)
+        return pg.image.tostring(g.screen,"RGB")
+    first=snapshot()
+    cache=c.world.actors.last_pose
+    assert snapshot()==first and c.world.actors.last_pose is cache
+    p.last_fired="laser"
+    p.shoot_timer=1
+    p.impact_ticks=9
+    assert snapshot()!=first and c.world.actors.last_pose is not cache
+    leader(g,c.world)
+    assert c.world.actors.last_rect.centerx<640
+    c.set_render_scale(2)
+    c.draw(g,0)
+    snapshot()
+    assert c.world.actors.last_image.get_size()==(1280,720)
     assert c.world.ctx.error=="GL_NO_ERROR"
 """
 

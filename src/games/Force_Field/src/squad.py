@@ -378,6 +378,20 @@ class Squad:
             if mark is None:
                 continue
             x, y, scale, depth = mark
+            if getattr(scene.raycaster, "world", None) and scene.raycaster.land:
+                tag = font(18).render(
+                    mate.name if mate.body.alive else "+ " + mate.name,
+                    True,
+                    ICE if mate.body.alive else AMBER,
+                    DARK,
+                )
+                lift = 0.98 * rig.HEIGHTS[mate.name] / 434 if mate.body.alive else 0.36
+                base = y - round(scale * lift) - 8
+                rect = tag.get_rect(midbottom=(x, base))
+                if rect.collidelist(tags) < 0:
+                    mark.label(scene, tag, base, round(scale * 0.17))
+                    tags.append(rect)
+                continue
             frame, sway = (
                 crew.stride(mate.name, self.ticks * 0.13) if mate.moving else (1, 0)
             )

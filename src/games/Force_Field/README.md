@@ -120,7 +120,7 @@ Keep it in a writable folder so you can save your progress.
 
 Breach uses ModernGL with OpenGL 3.3. The scene has a separate depth buffer
 for characters and effects. The world drops to half resolution after sustained
-slow frames. F9 cycles quality. The HUD and crew stay at native resolution.
+slow frames. F9 cycles quality. The HUD stays at native resolution. On Windows, use an OpenGL 3.3 driver with WGL support.
 On Linux the renderer uses EGL. Set `FF_SOFTWARE=1` before launch to use
 the earlier CPU terrain renderer. Classic always uses its original renderer.
 
@@ -128,8 +128,6 @@ the earlier CPU terrain renderer. Classic always uses its original renderer.
 
 On the GPU path, follow the centre stripe through the cave or climb the blue stairs on either bank to cross above it. Step off the roof to drop back down. The escape rift remembers your floor. Orange cargo crates are cover until destroyed by shots, projectiles or a nearby C4 blast. Try sector 2 for lava and sector 3 for the glacial falls.
 
-Render articulated scout cats with depth-tested instanced meshes.
+### Crew and equipment
 
-Animate the hostile roster and guardians in three dimensions.
-
-Model all 23 weapons with animated hands and moving mechanisms.
+Breach renders the ten crew members, cats, monsters, guardians and 23 weapons as articulated meshes on the GPU. Distant models use fewer triangles. Press V to see your character brace the weapon and move through the level. First-person hands and squadmates share the same weapon geometry. The CPU fallback uses sprites.

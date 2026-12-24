@@ -134,11 +134,7 @@ Games/
 
 ### Core Features
 
-Force Field — Model all 23 weapons with animated hands and moving mechanisms.
-
-Force Field — Animate the hostile roster and guardians in three dimensions.
-
-Force Field — Render articulated scout cats with depth-tested instanced meshes.
+Breach uses depth-tested meshes for the ten crew members, scout cats, monsters, guardians and 23 weapons. Both cameras share weapon geometry, with a separate depth pass for the player. The simulation stays at 60 Hz.
 
 Breach retains the active framebuffer until the new world resolution has a valid render target.
 

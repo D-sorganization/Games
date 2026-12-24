@@ -162,7 +162,7 @@ class Cast:
         )
         self.stream = ctx.buffer(reserve=72 * 512, dynamic=True)
         self.meshes = []
-        for count in (20, 8):
+        for count in (16, 8):
             v, idx = shell(count)
             self.meshes.append(
                 ctx.vertex_array(
@@ -183,6 +183,10 @@ class Cast:
                     ctx.buffer(idx),
                 )
             )
+        self.last_pose: Any = None
+        self.last_image: Any = None
+        self.last_rect: Any = None
+        self.slope = 1.7
         self.bands: list[list[Any]] = [[], []]
 
     def actor(
@@ -191,11 +195,13 @@ class Cast:
         dx, dy = x - p.x, y - p.y
         a, b = math.cos(p.angle), math.sin(p.angle)
         distance = a * dx + b * dy
-        if distance < 0.08 or abs(a * dy - b * dx) > distance * 1.7 + size:
+        if distance < 0.08 or abs(
+            a * dy - b * dx
+        ) > distance * self.slope + size * math.hypot(self.slope, 1):
             return None
         c, s = math.cos(angle) * size, math.sin(angle) * size
         return Pose(
-            self.bands[int(distance > 6 * size)],
+            self.bands[int(distance > 3.45 * size)],
             (x, y, z),
             (-s, c, 0),
             (c, s, 0),
@@ -203,6 +209,7 @@ class Cast:
         )
 
     def draw(self, world: Any, game: Any) -> None:
+        self.slope = 1 / world.shader["view"].value[2]
         for band in self.bands:
             band.clear()
         land = game.game_map.terrain
@@ -227,6 +234,9 @@ class Cast:
             if pose:
                 timer = game.sector.timer if b is game.sector.guard else b.attack_timer
                 build(pose, b, land.clock, timer, pose.parts is self.bands[1])
+        from .performers import team
+
+        team(self, game)
         for key in ("eye", "view", "shift", "lamps"):
             self.shader[key].write(world.shader[key].read())
         for mesh, band in zip(self.meshes, self.bands, strict=True):
@@ -243,6 +253,12 @@ class Cast:
     def compose(self, world: Any, screen: Any, parts: list[Any], flash: float) -> None:
         import pygame as pg
 
+        # A new resize always allocates a fresh surface. Never reuse across
+        # cameras, animation changes or even a one-frame lighting impulse.
+        key = (world.hands, flash, parts)
+        if key == self.last_pose:
+            screen.blit(self.last_image, self.last_rect, self.last_rect)
+            return
         self.shader["eye"].value = (0.0, 0.0, 0.0)
         self.shader["view"].value = (0.0, 1.0, -1.125, 2.0)
         self.shader["shift"].value = 0.0
@@ -253,11 +269,17 @@ class Cast:
         world.frame.clear()
         self.submit(self.meshes[0], parts)
         world.frame.read_into(world.raw, components=4)
-        if world.scale == 1:
-            screen.blit(world.hands, (0, 0))
-        else:
-            pg.transform.scale(world.hands, screen.get_size(), world.overlay)
-            screen.blit(world.overlay, (0, 0))
+        # Only upscale and blend the occupied part of the transparent pass.
+        area = world.hands.get_bounding_rect()
+        rect = pg.Rect([v * world.scale for v in area])
+        self.last_pose = key
+        self.last_rect = rect
+        self.last_image = world.hands if world.scale == 1 else world.overlay
+        if world.scale != 1 and rect:
+            pg.transform.scale(
+                world.hands.subsurface(area), rect.size, world.overlay.subsurface(rect)
+            )
+        screen.blit(self.last_image, rect, rect)
 
 
 def cat(root: Pose, scout: Any, tick: int) -> None:
