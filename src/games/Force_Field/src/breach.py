@@ -220,7 +220,8 @@ class Breach(Raycaster):
                 relief.draw(self, game.screen, player)
         else:
             self._panels(game.screen, player)
-        self._specimens(game)
+        if not (self.land and self.world):
+            self._specimens(game)
         firelight.draw(self, game)
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:

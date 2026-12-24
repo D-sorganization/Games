@@ -217,6 +217,16 @@ class Cast:
             )
             if pose:
                 cat(pose, scout, land.clock)
+        from .bestiary import build
+
+        for b in game.entity_manager.get_active_enemies():
+            size = float(b.type_data.get("scale", 1))
+            pose = self.actor(
+                game.player, b.x, b.y, land.floor(b.x, b.y), b.angle, size
+            )
+            if pose:
+                timer = game.sector.timer if b is game.sector.guard else b.attack_timer
+                build(pose, b, land.clock, timer, pose.parts is self.bands[1])
         for key in ("eye", "view", "shift", "lamps"):
             self.shader[key].write(world.shader[key].read())
         for mesh, band in zip(self.meshes, self.bands, strict=True):
