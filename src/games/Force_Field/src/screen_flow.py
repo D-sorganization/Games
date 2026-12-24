@@ -10,6 +10,7 @@ import pygame
 from games.shared.constants import DIFFICULTIES, MAP_SIZES, GameState
 
 from . import breach_ui, devices, outfitter
+from .edition import Edition
 
 if TYPE_CHECKING:
     from .game import Game
@@ -85,14 +86,27 @@ def handle_menu_events(game: Game) -> None:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 game.state = GameState.MAP_SELECT
             elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
-                game.enhanced = not game.enhanced
+                game.edition = game.edition.step(-1 if event.key == pygame.K_UP else 1)
+            elif game.edition is Edition.TERRAIN and event.key in (
+                pygame.K_LEFT,
+                pygame.K_RIGHT,
+            ):
+                game.rich_terrain = not game.rich_terrain
             elif event.key == pygame.K_ESCAPE:
                 game.running = False
         elif event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
-            for index in range(len(breach_ui.CHOICES)):
+            click = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            if (
+                click
+                and game.edition is Edition.TERRAIN
+                and breach_ui.scenery_button().collidepoint(event.pos)
+            ):
+                game.rich_terrain = not game.rich_terrain
+                continue
+            for index, edition in enumerate(Edition):
                 if breach_ui.button(index).collidepoint(event.pos):
-                    game.enhanced = index == 0
-                    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    game.edition = edition
+                    if click:
                         game.state = GameState.MAP_SELECT
                         return
 

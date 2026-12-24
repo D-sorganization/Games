@@ -11,6 +11,7 @@ import pygame as pg
 
 from . import armory, crew, rig
 from .breach_ui import AMBER, DARK, ICE, WHITE, font, label, panel
+from .edition import uses_models
 from .player import Player
 from .scouts import Scout, project
 from .terrain import has_line_of_sight, unsafe
@@ -378,7 +379,7 @@ class Squad:
             if mark is None:
                 continue
             x, y, scale, depth = mark
-            if getattr(scene.raycaster, "world", None) and scene.raycaster.land:
+            if uses_models(scene.raycaster):
                 tag = font(18).render(
                     mate.name if mate.body.alive else "+ " + mate.name,
                     True,

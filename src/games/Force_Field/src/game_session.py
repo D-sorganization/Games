@@ -97,7 +97,7 @@ def start_level(game: Game) -> None:
         game.game_map.terrain = Terrain(game.game_map, game.level)
         from . import foundry, world
 
-        if world.device():
+        if game.gpu_scenery and world.device():
             foundry.build(game.game_map)
     game.raycaster = Breach(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)

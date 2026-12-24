@@ -65,7 +65,7 @@ def test_silent_boot_and_mission_flow(tmp_path):
         timeout=60,
     )
     assert result.returncode == 0, result.stderr.decode()
-    assert b"Breach and Classic passed" in result.stdout
+    assert b"Breach, Classic and Terrain Classic passed" in result.stdout
 
 
 def test_pause_has_only_one_focused_action():

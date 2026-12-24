@@ -15,6 +15,7 @@ from games.shared.raycaster import Raycaster
 
 from . import constants as cfg
 from . import firelight, visibility
+from .edition import Edition, uses_models
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -186,23 +187,34 @@ class Breach(Raycaster):
             self._update_ray_angles()
         self.half = self.config.HALF_FOV / (2 if player.zoomed else 1)
         self.zoom = visibility.magnification(self.half)
-        if getattr(self, "sector_number", None) != (game.level, game.enhanced):
+        key = (game.level, game.edition, game.gpu_scenery)
+        if getattr(self, "sector_number", None) != key:
             self.sky, panel, deck = environment(game.level)
             from .world import World, device
 
             self.world = None
-            if game.enhanced and getattr(game.game_map, "terrain", None) and device():
+            if (
+                game.gpu_scenery
+                and getattr(game.game_map, "terrain", None)
+                and device()
+            ):
                 import moderngl as gl
 
                 try:
-                    self.world = World(device(), self, panel, deck)
+                    self.world = World(
+                        device(),
+                        self,
+                        panel,
+                        deck,
+                        models=game.edition is Edition.BREACH,
+                    )
                 except (gl.Error, OSError, RuntimeError) as exc:
                     import logging
 
                     logging.warning("GPU initialization failed: %s", exc)
             if not self.world:
                 self.wall_bank, self.deck_bank = materials(panel, deck)
-            self.sector_number = (game.level, game.enhanced)
+            self.sector_number = key
         from . import relief
         from .terrain import Terrain
 
@@ -220,7 +232,7 @@ class Breach(Raycaster):
                 relief.draw(self, game.screen, player)
         else:
             self._panels(game.screen, player)
-        if not (self.land and self.world):
+        if not uses_models(self):
             self._specimens(game)
         firelight.draw(self, game)
 

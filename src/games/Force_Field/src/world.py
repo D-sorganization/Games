@@ -138,7 +138,15 @@ def lights(game: Any, land: Any) -> Any:
 class World:
     """GPU world pass with linear eye depth for sprite and effect compositing."""
 
-    def __init__(self, ctx: Any, cast: Any, panel: pg.Surface, deck: pg.Surface):
+    def __init__(
+        self,
+        ctx: Any,
+        cast: Any,
+        panel: pg.Surface,
+        deck: pg.Surface,
+        *,
+        models: bool = True,
+    ):
         from .models import Cast
         from .relief import tiles
 
@@ -147,7 +155,7 @@ class World:
         self.ctx = ctx
         ctx.gc_mode = "auto"
         root = Path(__file__).resolve().parents[1] / "assets"
-        self.actors = Cast(ctx, root)
+        self.actors = Cast(ctx, root) if models else None
         self.shader = ctx.program(
             vertex_shader=(root / "scene.vert").read_text(),
             fragment_shader=(root / "scene.frag").read_text(),
@@ -193,9 +201,10 @@ class World:
             item.release()
         self.buffers = (self.frame, color, depth, test)
         self.layer = pg.Surface(size, depth=32)
-        self.raw = bytearray(size[0] * size[1] * 4)
-        self.hands = pg.image.frombuffer(self.raw, size, "BGRA")
-        self.overlay = pg.Surface((W, H), pg.SRCALPHA, 32, self.hands.get_masks())
+        if self.actors is not None:
+            self.raw = bytearray(size[0] * size[1] * 4)
+            self.hands = pg.image.frombuffer(self.raw, size, "BGRA")
+            self.overlay = pg.Surface((W, H), pg.SRCALPHA, 32, self.hands.get_masks())
         raw = bytearray(size[0] * size[1] * 4)
         self.depth = np.frombuffer(raw, dtype="f4").reshape(size[::-1])
         self.small = pg.image.frombuffer(raw, size, "RGBA")
@@ -233,7 +242,8 @@ class World:
         self.background.use(1)
         self.atlas.use()
         self.batch.render()
-        self.actors.draw(self, game)
+        if self.actors is not None:
+            self.actors.draw(self, game)
         self.frame.read_into(self.layer.get_view("0"), components=4)
         self.frame.read_into(self.depth, components=1, attachment=1, dtype="f4")
         if self.scale == 1:

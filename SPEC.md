@@ -166,12 +166,15 @@ Third-person weapons pivot with the crew member’s grip during movement, reload
 In Controls (F2), press P or RB or click On pickup to cycle between Don't switch (default),
 New weapons, and New and better (higher base damage per hit). Duplicates only refill ammo.
 Space or A skips the portal flight to the results screen. Press again to start the next sector.
-Force Field renders at 1280 × 720 with one ray per column by default. F11 adjusts quality in both modes. F9 also works in Solo.
+Force Field renders at 1280 × 720 with one ray per column by default. F11 adjusts quality in all editions. F9 also works in Solo.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
-Force Field offers Classic and Breach from a shared title screen. Breach uses
-the original collision rules and ray distances with shaded panels, a perspective
-deck, panoramic sky, animated weapon artwork and a combat HUD. Both modes
-run locally in Pygame. Arrow keys or Tab select a mode and Enter confirms.
+Force Field offers Breach, Classic and Terrain Classic from one title screen.
+Up, Down or Tab selects an edition and Enter confirms. Terrain Classic starts
+with CPU-rendered stepped terrain and hazards. It must never initialize a
+graphics context in this setting. Left, Right or clicking Scenery requests
+GPU environments with the same sprite actors and weapons in both cameras.
+If no device is available it falls back to stepped terrain. Classic remains flat.
+All three editions run locally in Pygame and share sector checkpoints.
 
 | #   | Feature                         | Status | Description                                                                                                                             |
 | --- | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
+from .edition import uses_models
 from .scouts import project
 from .terrain import has_line_of_sight
 
@@ -81,7 +82,7 @@ def reticle(game: Game, scene: Game) -> None:
         return
     radius = (
         0.43 * float(target.type_data.get("scale", 1))
-        if getattr(scene.raycaster, "world", None)
+        if uses_models(scene.raycaster)
         else 0.0
     )
     pos = project(scene, target.x, target.y, radius)

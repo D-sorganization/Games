@@ -9,6 +9,7 @@ import pygame
 
 from . import breach_ui, camera, salvage
 from . import constants as C  # noqa: N812
+from .edition import uses_models
 from .weapon_renderer import WeaponRenderer
 
 if TYPE_CHECKING:
@@ -62,11 +63,7 @@ class GameRenderer:
         from .motion import field
 
         field(game)
-        if (
-            game.enhanced
-            and getattr(game.raycaster, "world", None)
-            and game.raycaster.land
-        ):
+        if uses_models(game.raycaster):
             from .arsenal import foreground
             from .performers import leader
 

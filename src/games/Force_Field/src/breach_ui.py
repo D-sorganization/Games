@@ -11,6 +11,7 @@ import pygame as pg
 from . import constants as cfg
 from . import firelight
 from .breach import HEIGHT, WIDTH, art
+from .edition import Edition
 from .ui_hud_views import render_messages, render_pause_overlay
 
 if TYPE_CHECKING:
@@ -20,7 +21,6 @@ ICE = "#68f8ff"
 WHITE = "#e6f6ff"
 AMBER = "#ffae58"
 DARK = "#061120"
-CHOICES = ("BREACH", "CLASSIC")
 
 
 @lru_cache(maxsize=12)
@@ -53,7 +53,11 @@ def backdrop(screen: pg.Surface) -> None:
 
 
 def button(index: int) -> pg.Rect:
-    return pg.Rect(60, 345 + index * 64, 325, 54)
+    return pg.Rect(60, 345 + index * 64, 402, 54)
+
+
+def scenery_button() -> pg.Rect:
+    return pg.Rect(60, 539, 402, 42)
 
 
 def title(game: Game) -> None:
@@ -63,20 +67,29 @@ def title(game: Game) -> None:
     label(screen, "FORCE", (46, 108), (132, WHITE))
     label(screen, "FIELD", (46, 194), (132, ICE))
     label(screen, "CHOOSE EDITION", (62, 310), (21, AMBER))
-    for index, name in enumerate(CHOICES):
-        active = index == int(not game.enhanced)
+    for index, edition in enumerate(Edition):
+        active = edition is game.edition
         rect = button(index)
         pg.draw.rect(screen, ICE if active else DARK, rect, border_radius=8)
         if rect.collidepoint(pg.mouse.get_pos()):
             pg.draw.rect(screen, AMBER, rect, 2, border_radius=8)
         color = DARK if active else WHITE
-        label(screen, name, (80, rect.y + 14), (34, color))
-        hint = "ENHANCED" if index == 0 else "ORIGINAL"
-        label(screen, hint, (268, rect.y + 21), (18, color))
+        label(screen, edition.title, (80, rect.y + 14), (34, color))
+        badge = font(18).render(edition.badge, True, DARK if active else ICE)
+        screen.blit(badge, badge.get_rect(midright=(rect.right - 20, rect.centery)))
+    if game.edition is Edition.TERRAIN:
+        rect = scenery_button()
+        pg.draw.rect(screen, DARK, rect, border_radius=7)
+        edge = AMBER if rect.collidepoint(pg.mouse.get_pos()) else ICE
+        pg.draw.rect(screen, edge, rect, 1, border_radius=7)
+        label(screen, "SCENERY", (80, rect.y + 14), (20, WHITE))
+        style = "3D  /  GPU" if game.rich_terrain else "STEPPED  /  CPU"
+        option = font(21).render(f"<    {style}    >", True, edge)
+        screen.blit(option, option.get_rect(midright=(rect.right - 20, rect.centery)))
     label(
         screen,
         "ENTER    Mission briefing                 ESC    Exit",
-        (60, 493),
+        (60, 607),
         (22, WHITE),
     )
     pg.display.flip()
