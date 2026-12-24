@@ -10,7 +10,7 @@ a = Analysis(
     pathex=[str(Path(SPECPATH).resolve().parents[1])],
     binaries=[],
     datas=[(folder, f"games/Force_Field/{folder}") for folder in ("assets", "pics")] + [("force_field_icon.png", "games/Force_Field")],
-    hiddenimports=['glcontext.egl', 'glcontext.x11'] if sys.platform.startswith('linux') else [],
+    hiddenimports=['glcontext.egl', 'glcontext.x11'] if sys.platform.startswith('linux') else (['glcontext.wgl'] if sys.platform == 'win32' else ['glcontext.darwin']),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
