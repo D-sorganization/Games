@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+from . import midway_models, motion
 from .models import Pose, Vec
 
 if TYPE_CHECKING:
@@ -13,6 +14,7 @@ if TYPE_CHECKING:
 STEEL, RUBBER, ALLOY, BRASS = 0x545F70, 0x151824, 0x9DA9AE, 0xDE8427
 # Casing, emitter, barrel length, bore radius
 STOCK = {
+    **midway_models.STOCK,
     "pistol": (STEEL, 0xFFBB64, 0.21, 0.018),
     "rifle": (0x384352, 0xFF9212, 0.51, 0.021),
     "shotgun": (0x7F3725, BRASS, 0.54, 0.026),
@@ -28,7 +30,7 @@ STOCK = {
     "c4": (0x637343, 0xFF3E32, 0.14, 0.031),
     "blower": (0xF1640E, BRASS, 0.58, 0.065),
     "polesaw": (0xEA7D21, 0xEEF843, 0.87, 0.023),
-    "boozer": (0xEBBB83, 0x7AF123, 0.33, 0.052),
+    "boozer": (0xC9864E, 0x7AF123, 0.303, 0.052),
     "hive": (BRASS, 0xFADB37, 0.369, 0.065),
     "snot": (0x2798CF, 0xADFF39, 0.385, 0.058),
     "diaper": (0xACDDEF, 0xED78BB, 0.38, 0.057),
@@ -39,29 +41,6 @@ STOCK = {
 }
 
 
-def dog(g: Pose, beat: float) -> None:
-    """Boozer looks back towards the carrier."""
-    fur = 0xD9A46B
-    g.part(0, 0.164, 0, 0.111, 0.19, 0.107, fur)
-    g.part(0, 0.061, 0, 0.116, 0.026, 0.11, 0xD82C32)
-    g.part(0, 0.333, 0.051, 0.022, 0.034, 0.022, RUBBER)
-    head = g.joint(0, 0.003, 0.059, roll=0.10 * math.sin(beat))
-    head.part(0, 0, 0, 0.123, 0.093, 0.102, fur)
-    head.part(0, -0.029, 0.026, 0.026, 0.07, 0.077, 0xFFE2CD)
-    for s in (-1, 1):
-        ear = head.joint(s * 0.088, 0, 0.089, roll=s * (0.26 + 0.05 * math.sin(beat)))
-        ear.part(0, 0, 0, 0.047, 0.026, 0.091, RUBBER)
-        ear.part(0, -0.016, 0, 0.032, 0.016, 0.072, 0xBA7871)
-        head.part(s * 0.062, -0.059, 0.007, 0.054, 0.033, 0.064, 0x513C3C)
-        head.part(s * 0.059, -0.088, 0.012, 0.021, 0.016, 0.023, RUBBER)
-        head.part(s * 0.059, -0.101, 0.021, 0.006, 0.004, 0.006, ALLOY, glow=1)
-        head.part(s * 0.026, -0.093, -0.029, 0.039, 0.037, 0.034, 0x372C31)
-        for y in (0.09, 0.262):
-            g.part(0.078 * s, y, -0.079, 0.039, 0.038, 0.076, fur)
-    head.part(0, -0.126, -0.012, 0.029, 0.017, 0.018, RUBBER)
-    head.part(0, -0.099, -0.064, 0.016, 0.018, 0.023 + 0.006 * math.sin(beat), 0xFF8494)
-
-
 def equip(
     p: Pose, name: str, tick: int, kick: float, dip: float, far: bool = False
 ) -> Vec:
@@ -69,7 +48,7 @@ def equip(
     g = p.joint(0, -0.033 * kick, 0.061, pitch=kick * 0.043)
     tip = g.point(0, length, 0)
     if name == "boozer":
-        dog(g, tick * 0.13)
+        midway_models.dog(g, tick * 0.13)
         return tip
     p.part(0, -0.011, -0.012, 0.023, 0.036, 0.072, RUBBER, 1)
     if name == "c4":
@@ -125,6 +104,9 @@ def equip(
         for i in range(6):
             vent = g.joint(s * width, 0.009 + i * 0.022, 0.023, pitch=0.46)
             vent.part(0, 0, 0, 0.004, 0.005, 0.009, STEEL, 1)
+    if name in midway_models.STOCK:
+        midway_models.furniture(g, name, tick, kick)
+        return tip
     if name in ("rifle", "laser", "shotgun", "minigun", "rocket", "bfg"):
         g.part(0, -0.085, -h * 0.75, width * 0.73, 0.073, 0.024, RUBBER, 1)
         g.part(0, -0.15, -h * 0.87, width * 0.84, 0.031, 0.041, STEEL, 1)
@@ -319,23 +301,26 @@ def action(game: Game) -> tuple[float, float]:
         if state["reloading"]
         else 0.0
     )
-    return kick(p), dip
+    return (kick(p) * 0.25, dip * 0.25) if motion.reduced(game) else (kick(p), dip)
 
 
 def carry(root: Pose, game: Game) -> Vec:
     p = game.player
     name = p.current_weapon
     force, dip = action(game)
-    x = 0.157 + max(-0.022, min(0.022, p.sway_amount * 0.25))
-    z = -0.221 - 0.053 * dip + 0.005 * math.sin(p.bob_phase)
+    sway = max(-0.013, min(0.013, p.sway_amount * 0.2))
+    bob = 0.005 * math.sin(p.bob_phase)
+    if motion.reduced(game):
+        sway = bob = 0.0
+    dog = name == "boozer"
     gun = root.joint(
-        x,
-        0.485 - 0.001 * force,
-        z,
-        0.317 + 0.32 * dip,
+        (0.09 if dog else 0.084) + sway,
+        (0.485 if dog else 0.53) - 0.001 * force,
+        (-0.182 if dog else -0.232) - 0.053 * dip + bob,
+        (0.317 if dog or name == "polesaw" else 0.19) + 0.32 * dip,
         0.08 + 0.004 * force - 0.35 * dip,
         0.63 * dip,
-        scale=0.584 if name == "boozer" else 0.864,
+        scale=0.584 if dog else 0.78,
     )
     muzzle = equip(gun, name, game.game_map.terrain.clock, force / 27, dip)
     for s in (-1, 1):
@@ -343,7 +328,11 @@ def carry(root: Pose, game: Game) -> Vec:
         y = 0.194 - 0.079 * dip if left else -0.012
         if name in ("c4", "pistol") and left:
             y = 0.07
-        hand = gun.point(s * 0.033, y, -0.008 if left else 0.0)
+        if name == "boozer":
+            y = 0.159 if left else 0.033
+            hand = gun.point(s * 0.061, y, -0.076)
+        else:
+            hand = gun.point(s * 0.033, y, -0.008 if left else 0.0)
         material = STEEL if game.hero == "Zac" and not left else 0xE4A27F
         elbow = (s * 0.261, 0.183, -0.29)
         wrist = (hand[0] + s * 0.026, hand[1] - 0.061, hand[2] - 0.027)
@@ -378,6 +367,9 @@ def carry(root: Pose, game: Game) -> Vec:
                     1,
                     glow=0.7,
                 )
+        if name == "boozer":
+            gun.part(s * 0.073, y, -0.041, 0.032, 0.05, 0.022, material)
+            continue
         for j in range(4):
             gun.part(
                 s * 0.038, y + 0.036 - 0.019 * j, 0.013, 0.016, 0.011, 0.026, material

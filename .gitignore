@@ -82,3 +82,8 @@ CI_TRIGGER
 # Force Field local settings and sector checkpoint
 force_field_level.txt
 force_field_keys.json
+force_field_keys.json.motion
+force_field_keys.json.fov
+force_field_keys.json.pickup
+force_field_keys.json.kp
+force_field_keys.json.pad

@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 
 from games.shared.projectile_base import ProjectileBase
 
+from .trace import wall
+
 if TYPE_CHECKING:
     from games.shared.interfaces import Map
 
@@ -18,6 +20,7 @@ class Projectile(ProjectileBase):
     attached: Bot | None = None
     shooter = ""
     planted = False
+    collision: tuple[int, int] | None = None
     age = 0
     loft = False
 
@@ -40,7 +43,7 @@ class Projectile(ProjectileBase):
         from .terrain import Terrain
 
         land = getattr(arena, "terrain", None)
-        if isinstance(land, Terrain) and not arena.is_wall(x, y):
+        if isinstance(land, Terrain):
             self.z += land.floor(self.x, self.y) - land.floor(x, y)
         if isinstance(land, Terrain) and land.site:
             from .foundry import clear
@@ -52,12 +55,33 @@ class Projectile(ProjectileBase):
         if self.z <= 0 or self.age >= 100:
             self.alive = False
             return
-        if arena.is_wall(x, y) and (
+        crossed = wall(arena, (self.x, self.y), (x, y))
+        if crossed is None and arena.is_wall(x, y):
+            crossed = int(x), int(y)
+        if crossed and (
             self.z <= 1 or not (1 <= x < arena.size - 1 and 1 <= y < arena.size - 1)
         ):
+            self.collision = crossed
             self.alive = False
             return
         self.x, self.y = x, y
+
+    def _follow(self, game_map: Map, host: Bot) -> None:
+        """Drop a planted charge if its carrier warps or crosses solid cover."""
+        from .solids import obstructed
+        from .terrain import Terrain
+
+        start, end = (self.x, self.y), (host.x, host.y)
+        land = getattr(game_map, "terrain", None)
+        if wall(game_map, start, end):
+            self.attached = None
+            return
+        if isinstance(land, Terrain):
+            z0, z1 = land.floor(*start) + self.z, land.floor(*end) + self.z
+            if abs(z0 - z1) > 0.34 or obstructed(land, (*start, z0), (*end, z1)):
+                self.attached = None
+                return
+        self.x, self.y = end
 
     def update(self, game_map: Map) -> None:
         if not self.alive:
@@ -65,6 +89,35 @@ class Projectile(ProjectileBase):
         if self.weapon_type in ("slimer", "snot", "diaper") and self.gravity:
             self._arc(game_map)
             return
+        if not self.planted:
+            end = (
+                self.x + self.speed * math.cos(self.angle),
+                self.y + self.speed * math.sin(self.angle),
+            )
+            self.collision = wall(game_map, (self.x, self.y), end)
+            if self.collision:
+                if game_map.get_wall_type(*self.collision) == 5:
+                    self.hit_hidden_pos = self.collision
+                self.planted = self.weapon_type == "c4"
+                self.alive = self.planted
+                return
+            if not self.loft:
+                from .terrain import Terrain
+                from .trace import crossings
+
+                land = getattr(game_map, "terrain", None)
+                if isinstance(land, Terrain):
+                    start = land.floor(self.x, self.y) + self.z
+                    from .solids import obstructed
+
+                    stop = (*end, land.floor(*end) + self.z + self.vz)
+                    if obstructed(land, (self.x, self.y, start), stop) or any(
+                        land.floor(*cell) >= start + t * self.vz
+                        for cell, t in crossings((self.x, self.y), end)
+                    ):
+                        self.planted = self.weapon_type == "c4"
+                        self.alive = self.planted
+                        return
         if self.loft and not self.planted:
             from .foundry import clear
 
@@ -72,14 +125,25 @@ class Projectile(ProjectileBase):
             if land is None:
                 raise ValueError("Loft requires terrain")
             a, b = self.x, self.y
-            start = land.floor(a, b) + self.z
+            height = self.z
+            start = land.floor(a, b) + height
             super().update(game_map)
             self.z += land.floor(a, b) - land.floor(self.x, self.y)
             self.alive = (
                 self.alive
                 and self.z > 0
-                and clear(land, a, b, self.x, self.y, start, start + self.vz)
+                and clear(
+                    land,
+                    a,
+                    b,
+                    self.x,
+                    self.y,
+                    start,
+                    land.floor(self.x, self.y) + self.z,
+                )
             )
+            if not self.alive:
+                self.x, self.y, self.z = a, b, height
             if self.weapon_type == "c4":
                 self.planted = not self.alive
                 self.alive = True
@@ -88,7 +152,7 @@ class Projectile(ProjectileBase):
             super().update(game_map)
             return
         if self.attached is not None:
-            self.x, self.y = self.attached.x, self.attached.y
+            self._follow(game_map, self.attached)
         if not self.planted:
             super().update(game_map)
             self.age += 1

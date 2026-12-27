@@ -8,10 +8,11 @@ from games.shared.constants import COMBO_TIMER_FRAMES, PICKUP_RADIUS_SQ
 from games.shared.spatial_grid import SpatialGrid
 
 from . import constants as C  # noqa: N812
-from . import hive
+from . import hive, impacts, midway
 from .combat_actions import credit
 from .projectile import Projectile
 from .terrain import unsafe
+from .trace import exposed
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -79,7 +80,7 @@ class EntityManager:
                 and bot.attack_timer == bot.cue_length
                 and bot.has_line_of_sight(game_map, target)
             ):
-                game.sound_manager.play_sound("windup")
+                impacts.warning(game, bot, "windup")
             if projectile:
                 if getattr(target, "upper", False) is True:
                     from .foundry import TOP
@@ -95,7 +96,7 @@ class EntityManager:
                         / max(0.1, math.hypot(target.x - bot.x, target.y - bot.y))
                     )
                 new_projectiles.append(projectile)
-                game.sound_manager.play_sound("enemy_shoot")
+                impacts.warning(game, bot, "enemy_shoot")
 
         self.projectiles.extend(new_projectiles)
         self.cleanup_dead_bots()
@@ -104,12 +105,17 @@ class EntityManager:
         """Trigger AoE effects when a projectile dies by hitting a wall."""
         w_type = getattr(projectile, "weapon_type", "normal")
         if w_type == "diaper":
-            game.combat_system.gas.land(projectile.x, projectile.y, projectile.shooter)
+            game.combat_system.gas.land(
+                projectile.x,
+                projectile.y,
+                projectile.shooter,
+                height=max(0.5, projectile.z),
+            )
             game.sound_manager.play_sound("poot")
         elif w_type == "snot":
             from .gas import Cloud
 
-            splash = Cloud(projectile.x, projectile.y)
+            splash = Cloud(projectile.x, projectile.y, height=max(0.5, projectile.z))
             for bot in self.get_active_enemies():
                 if splash.covers(game, bot.x, bot.y, 2.6):
                     bot.gel, bot.saturated, bot.gust = 360, True, 0
@@ -132,13 +138,19 @@ class EntityManager:
         dx = projectile.x - player.x
         dy = projectile.y - player.y
         z = projectile.z
-        if getattr(player, "upper", False) is True:
-            from .foundry import TOP
+        if dx * dx + dy * dy >= 0.25:
+            return
+        from .foundry import TOP
+        from .terrain import Terrain
+        from .trace import contact
 
-            z += game.game_map.terrain.floor(player.x, player.y) - TOP
-        if dx * dx + dy * dy < 0.25 and player.exposed_to(z):
+        land = getattr(game.game_map, "terrain", None)
+        if isinstance(land, Terrain):
+            feet = TOP if player.upper else land.floor(player.x, player.y)
+            z += land.floor(projectile.x, projectile.y) - feet
+        if player.exposed_to(z) and contact(game, projectile, player):
             old_health = player.health
-            player.take_damage(projectile.damage)
+            impacts.strike(player, projectile.damage, projectile.angle + math.pi)
             if player.health < old_health and (
                 getattr(game, "squad_mode", False) is not True or player is game.player
             ):
@@ -162,7 +174,9 @@ class EntityManager:
                 continue
             dx = projectile.x - bot.x
             dy = projectile.y - bot.y
-            if dx * dx + dy * dy < PICKUP_RADIUS_SQ:
+            if dx * dx + dy * dy < PICKUP_RADIUS_SQ and exposed(
+                game, (projectile.x, projectile.y), bot
+            ):
                 if projectile.weapon_type == "c4":
                     projectile.attached = bot
                     projectile.planted = True
@@ -196,8 +210,10 @@ class EntityManager:
         for projectile in self.projectiles[:]:
             if projectile.weapon_type == "minigun" and projectile.speed > 0.45:
                 speed = projectile.speed
+                vz = projectile.vz
                 steps = math.ceil(speed / 0.45)
                 projectile.speed = speed / steps
+                projectile.vz = vz / steps
                 try:
                     for _ in range(steps):
                         self._advance(projectile, game_map, player, game)
@@ -205,6 +221,7 @@ class EntityManager:
                             break
                 finally:
                     projectile.speed = speed
+                    projectile.vz = vz
             else:
                 self._advance(projectile, game_map, player, game)
         self.projectiles = [p for p in self.projectiles if p.alive]
@@ -212,6 +229,9 @@ class EntityManager:
     def _advance(
         self, projectile: Projectile, game_map: Map, player: Player, game: Game
     ) -> None:
+        if isinstance(projectile, midway.Trick):
+            midway.advance(game, projectile)
+            return
         if projectile.weapon_type in ("bee", "hive"):
             hive.advance(game, projectile)
             return
@@ -221,12 +241,17 @@ class EntityManager:
             if projectile.is_player:
                 from .foundry import impact
 
-                impact(
-                    game,
-                    projectile.x + math.cos(projectile.angle) * projectile.speed,
-                    projectile.y + math.sin(projectile.angle) * projectile.speed,
-                    projectile.damage,
-                )
+                if isinstance(projectile.collision, tuple):
+                    from . import scars
+
+                    a = projectile.angle
+                    x, y = projectile.x, projectile.y
+                    end = (
+                        x + projectile.speed * math.cos(a),
+                        y + projectile.speed * math.sin(a),
+                    )
+                    scars.stamp(game, (x, y), end, projectile.z, projectile.weapon_type)
+                    impact(game, *projectile.collision, projectile.damage)
             self._trigger_aoe_on_wall_death(projectile, game)
         if projectile.alive:
             if not projectile.is_player:

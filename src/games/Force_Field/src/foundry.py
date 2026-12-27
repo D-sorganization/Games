@@ -5,8 +5,9 @@ from __future__ import annotations
 import math
 from typing import Any
 
-TOP = 2.95
-SOFFIT = 2.72
+from .solids import SOFFIT as SOFFIT
+from .solids import TOP as TOP
+from .solids import crosses_ridge, gallery, obstructed
 
 
 def build(arena: Any) -> None:
@@ -15,6 +16,7 @@ def build(arena: Any) -> None:
     c = arena.size // 2
     r = land.radius
     land.site = True
+    land.solids = gallery(c, r)
     for sign in (-1, 1):
         x = c + sign * r
         for j in range(-6, 2):
@@ -24,7 +26,7 @@ def build(arena: Any) -> None:
             arena.grid[key[1]][key[0]] = 1
             land.crates[key] = 55
     for j in range(-2, 3):
-        arena.ceilings[c, c + j] = SOFFIT - 1.2
+        arena.ceilings[c, c + j] = SOFFIT - land.floor(c, c + j)
 
 
 def over(land: Any, x: float, y: float) -> bool:
@@ -39,38 +41,31 @@ def over(land: Any, x: float, y: float) -> bool:
 def traverse(land: Any, p: Any, x: float, y: float) -> None:
     """Mount stairs from below, retain the chosen storey and fall off edges."""
     before = TOP if p.upper else land.floor(x, y)
-    floor = land.floor(p.x, p.y)
-    if over(land, p.x, p.y) and before + p.elevation >= TOP - 0.06:
-        p.upper = True
-        return
-    if floor > before + p.elevation + 0.34 and not land.unsafe(x, y):
+    feet = before + p.elevation
+    if not p.upper and crosses_ridge(land, (x, y), (p.x, p.y), feet, grounded=False):
         p.x, p.y = x, y
         return
-    if p.upper and before - floor > 0.34:
-        p.elevation += before - floor
-    p.upper = False
+    floor = land.floor(p.x, p.y)
+    under = over(land, p.x, p.y)
+    above = under and (feet >= TOP - 0.06 or floor == TOP and feet >= TOP - 0.34)
+    target = TOP if above else floor
+    # Airborne elevation is measured from the current supporting surface.
+    # Entering a new cell must never add an extra staircase or deck height.
+    if (target > feet + 0.34 and (not land.unsafe(x, y) or target == TOP)) or (
+        under and not above and feet + 0.8 - p.duck_depth > SOFFIT
+    ):
+        p.x, p.y = x, y
+        return
+    if p.elevation > 0 or before - target > 0.34:
+        p.elevation = max(0.0, feet - target)
+    p.upper = above
 
 
 def clear(
     land: Any, x: float, y: float, u: float, v: float, start: float, end: float
 ) -> bool:
     """Test a segment against the physical thickness of the gantry."""
-    if not land.site or min(start, end) > TOP or max(start, end) < SOFFIT:
-        return True
-    c = len(land.z) // 2
-    near, far = 0.0, 1.0
-    for a, b, lo, hi in (
-        (x, u, c - land.radius, c + land.radius + 1),
-        (y, v, c, c + 2),
-        (start, end, SOFFIT, TOP),
-    ):
-        if a == b:
-            if a < lo or a > hi:
-                return True
-            continue
-        left, right = sorted(((lo - a) / (b - a), (hi - a) / (b - a)))
-        near, far = max(near, left), min(far, right)
-    return near > far
+    return not obstructed(land, (x, y, start), (u, v, end))
 
 
 def impact(game: Any, x: float, y: float, amount: int) -> None:
@@ -97,8 +92,8 @@ def impact(game: Any, x: float, y: float, amount: int) -> None:
 def structures(g: Any, land: Any) -> None:
     """Emit the elevated gallery, buttresses, cascades and irregular rock vault."""
     c = len(land.z) // 2
-    r = land.radius
-    g.slab(8, c - r + 0.01, c, SOFFIT, 2 * r + 0.98, 2, TOP - SOFFIT)
+    for box in land.solids:
+        g.slab(box.layer, *box.origin, *box.size)
     axis = c + 0.5
     for side in (-1, 1):
 
@@ -122,7 +117,6 @@ def structures(g: Any, land: Any) -> None:
             if i == 9:
                 g.face(6, right)
         x = at(3.4)
-        g.slab(6, x - 0.91, c - 0.9, -0.3, 1.82, 3, 3.02)
         for y in [c - 0.92, c + 2.12]:
             g.face(
                 7,
@@ -144,12 +138,3 @@ def structures(g: Any, land: Any) -> None:
                 1.25,
                 1.9 + 0.63 * math.cos(i * 7),
             )
-        # Observation towers frame the two stair landings.
-        for y in [c + 0.08, c + 1.78]:
-            g.slab(8, at(r) - 0.55, y, TOP, 0.20, 0.20, 1.39)
-            g.slab(8, at(r) + 0.35, y, TOP, 0.20, 0.20, 1.39)
-        for j in range(2, r):
-            x = at(j)
-            g.slab(8, x - 0.04, c + 0.01, TOP, 0.08, 0.08, 0.35)
-            g.slab(8, x - 0.5, c + 0.01, TOP + 0.32, 1, 0.06, 0.05)
-        g.slab(8, at(r) - 0.7, c - 0.1, TOP + 1.39, 1.4, 2.2, 0.2)

@@ -100,7 +100,9 @@ def diameter(unit: float) -> int:
 
 
 def gate(scene: Game, x: float, y: float, anchor: bool = False) -> None:
-    spot = place(scene, x, y)
+    spot = place(
+        scene, x, y, upper=anchor and getattr(scene.sector, "high_anchor", False)
+    )
     if not spot:
         return
     cx, ground, unit, depth = spot

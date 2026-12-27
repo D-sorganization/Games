@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pygame
 
 from . import constants as C
+from .trace import exposed
 
 if TYPE_CHECKING:
     from .game import Game
@@ -52,7 +53,12 @@ class _CombatSystemExplosionsMixin:
             dx = bot.x - projectile.x
             dy = bot.y - projectile.y
             dist = math.sqrt(dx * dx + dy * dy)
-            if dist < C.BOMB_RADIUS:
+            if dist < C.BOMB_RADIUS and exposed(
+                self.game,
+                (projectile.x, projectile.y),
+                bot,
+                getattr(projectile, "z", 0.5),
+            ):
                 damage_factor = 1.0 - (dist / C.BOMB_RADIUS)
                 damage = int(1000 * damage_factor)
                 if bot.take_damage(damage):
@@ -109,7 +115,9 @@ class _CombatSystemExplosionsMixin:
                 continue
             if bot.alive:
                 dist = math.sqrt((bot.x - impact_x) ** 2 + (bot.y - impact_y) ** 2)
-                if dist < C.LASER_AOE_RADIUS:
+                if dist < C.LASER_AOE_RADIUS and exposed(
+                    self.game, (impact_x, impact_y), bot
+                ):
                     killed = bot.take_damage(500)
                     hits += 1
                     if killed:
@@ -157,7 +165,12 @@ class _CombatSystemExplosionsMixin:
             dx = bot.x - projectile.x
             dy = bot.y - projectile.y
             dist = math.sqrt(dx * dx + dy * dy)
-            if dist < radius:
+            if dist < radius and exposed(
+                self.game,
+                (projectile.x, projectile.y),
+                bot,
+                getattr(projectile, "z", 0.5),
+            ):
                 damage_factor = 1.0 - (dist / radius)
                 damage = int(projectile.damage * damage_factor)
                 if bot.take_damage(damage):

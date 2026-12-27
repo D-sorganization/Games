@@ -1,0 +1,4 @@
+# Optional local Cython build
+_spans.c
+_spans*.so
+_spans*.pyd

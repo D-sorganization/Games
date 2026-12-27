@@ -31,6 +31,10 @@ def route(arena: Map, start: Point, goal: Point) -> list[Point]:
     """Shortest walk around cover. Store waypoints in reverse for cheap pops."""
     root = int(start[0]), int(start[1])
     target = int(goal[0]), int(goal[1])
+    from .terrain import Terrain
+
+    land = getattr(arena, "terrain", None)
+    stairs = land if isinstance(land, Terrain) and land.site else None
     queue = [root]
     parent = {root: root}
     for cell in queue:
@@ -46,6 +50,10 @@ def route(arena: Map, start: Point, goal: Point) -> list[Point]:
                 step not in parent
                 and not arena.is_wall(*step)
                 and not unsafe(arena, *step)
+                and (
+                    stairs is None
+                    or abs(stairs.floor(*cell) - stairs.floor(*step)) <= 0.34
+                )
             ):
                 queue.append(step)
                 parent[step] = cell
@@ -297,7 +305,9 @@ class Squad:
             if m.body.alive:
                 continue
             d = math.hypot(m.x - p.x, m.y - p.y)
-            close = d <= 2.5 and has_line_of_sight(p.x, p.y, m.x, m.y, game.game_map)
+            close = d <= 2.5 and has_line_of_sight(
+                m.x, m.y, p.x, p.y, game.game_map, p.upper is True
+            )
             fallen.append((m, d, close))
         return min(fallen, key=lambda item: (not item[2], item[1]), default=None)
 
@@ -481,7 +491,7 @@ class Squad:
             label(screen, name, (x + h + 36, top), (22, color))
             label(
                 screen,
-                f"F{crew.NAMES.index(name)+1}",
+                f"F{crew.NAMES.index(name) + 1}",
                 (x + w - 172, top + 2),
                 (17, DARK if active else ICE),
             )
@@ -492,7 +502,7 @@ class Squad:
             )
             hp = str(body.health) if body.alive else "SOS"
             if not body.alive and lives > 1 and not active:
-                hp = f"{math.ceil(self.members[name].remaining/60)}s"
+                hp = f"{math.ceil(self.members[name].remaining / 60)}s"
             ink = color if active or body.health > 40 else AMBER
             label(screen, hp, (x + w - 141, top), (20, ink))
             label(screen, str(lives), (x + w - 92, top), (20, color))

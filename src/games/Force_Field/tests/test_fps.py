@@ -30,20 +30,11 @@ class TestFPS(unittest.TestCase):
 
     def test_player_movement(self) -> None:
         """Test basic player movement"""
-        # Mock map
         m = Map(30)
-        # Clear a safe spot
-        # We need to ensure surrounding walls don't block.
-        # Player size logic is in move(): check wall at new_x, new_y.
-        # radius check is for bots.
-
         start_x, start_y = 5.0, 5.0
-        # Force clear path
-        m.grid[int(start_y)][int(start_x)] = 0
-        m.grid[int(start_y)][int(start_x) + 1] = 0  # Forward space
-        m.grid[int(start_y)][int(start_x) - 1] = 0
-        m.grid[int(start_y) + 1][int(start_x)] = 0
-        m.grid[int(start_y) - 1][int(start_x)] = 0
+        # Clear both sides of the grid line for the runner's full footprint.
+        for row in m.grid[4:6]:
+            row[4:7] = [0, 0, 0]
 
         p = Player(start_x, start_y, 0)  # Facing East (0 rad)
 

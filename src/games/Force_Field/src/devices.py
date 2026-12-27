@@ -144,16 +144,19 @@ class Controller:
         return bool(self.device.get_button(SDL[index]))
 
     def translate(self, event: pg.event.Event) -> pg.event.Event | None:
-        if event.type in (pg.JOYBUTTONDOWN, pg.JOYHATMOTION):
+        if event.type in (pg.JOYBUTTONDOWN, pg.JOYBUTTONUP, pg.JOYHATMOTION):
             return None
+        if event.type == pg.CONTROLLERBUTTONUP and event.button in SDL:
+            return pg.event.Event(pg.JOYBUTTONUP, button=SDL.index(event.button))
         if event.type == pg.CONTROLLERBUTTONDOWN:
             if 11 <= event.button <= 14:
                 return pg.event.Event(pg.JOYHATMOTION, value=HAT[event.button - 11])
             if event.button in SDL:
                 return pg.event.Event(pg.JOYBUTTONDOWN, button=SDL.index(event.button))
         if event.type == pg.CONTROLLERAXISMOTION and event.axis in (4, 5):
-            if event.value < 12000:
+            if event.value < 12000 and event.axis in self.triggers:
                 self.triggers.discard(event.axis)
+                return pg.event.Event(pg.JOYBUTTONUP, button=event.axis + 6)
             elif event.value > 16000 and event.axis not in self.triggers:
                 self.triggers.add(event.axis)
                 return pg.event.Event(pg.JOYBUTTONDOWN, button=event.axis + 6)
@@ -181,6 +184,10 @@ def events(game: Game) -> Iterator[pg.event.Event]:
             getattr(pg, "JOYDEVICEADDED", -1),
             getattr(pg, "JOYDEVICEREMOVED", -1),
         ):
+            if event.type == getattr(pg, "JOYDEVICEREMOVED", -1) and hasattr(
+                game, "wheel"
+            ):
+                game.wheel.finish(game)
             connect(game)
             continue
         stick = getattr(game, "joystick", None)

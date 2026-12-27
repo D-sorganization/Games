@@ -17,7 +17,12 @@ def setup_pygame_font():
         mock_surf.get_rect.return_value = pygame.Rect(0, 0, 50, 20)
         mock_font.render.return_value = mock_surf
         mock_sysfont.return_value = mock_font
-        yield mock_sysfont
+        from games.Force_Field.src.design import glyph
+
+        glyph.cache_clear()
+        with patch("games.Force_Field.src.design.font", return_value=mock_font):
+            yield mock_sysfont
+        glyph.cache_clear()
 
 
 @pytest.fixture(autouse=True)
@@ -91,6 +96,10 @@ def mock_game():
     game.input_manager = MagicMock()
     game.input_manager.bindings = {"move_forward": "W", "move_backward": "S"}
     game.input_manager.get_key_name.return_value = "W"
+    game.input_manager.fov = 60
+    game.input_manager.reduced_motion = False
+    game.input_manager.pickup_mode = "never"
+    game.input_manager.PICKUPS = {"never": "Don't switch"}
     game.binding_action = None
 
     return game
@@ -136,9 +145,13 @@ class TestUIRenderer:
         mock_game.paused = True
         mock_game.cheat_mode_active = False
         mock_game.movement_speed_multiplier = 1.0
-        with patch("pygame.mouse.get_pos", return_value=(400, 300)):
+        with (
+            patch("pygame.mouse.get_pos", return_value=(400, 300)),
+            patch("games.Force_Field.src.field_guide.draw") as guide,
+        ):
             renderer = UIRenderer(mock_screen)
             renderer.render_hud(mock_game)
+            guide.assert_called_once_with(mock_game)
 
     def test_render_hud_paused_cheat_mode(self, mock_screen, mock_game):
         mock_game.paused = True

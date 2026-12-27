@@ -234,10 +234,12 @@ class Cast:
             if pose:
                 timer = game.sector.timer if b is game.sector.guard else b.attack_timer
                 build(pose, b, land.clock, timer, pose.parts is self.bands[1])
+        from .midway_models import rounds
         from .performers import team
 
+        rounds(self, game)
         team(self, game)
-        for key in ("eye", "view", "shift", "lamps"):
+        for key in ("eye", "view", "shift", "lamps", "tints"):
             self.shader[key].write(world.shader[key].read())
         for mesh, band in zip(self.meshes, self.bands, strict=True):
             if band:
@@ -265,6 +267,7 @@ class Cast:
         lamps = np.zeros((4, 4), dtype="f4")
         lamps[0] = (0.06, 0.65, 0.03, flash)
         self.shader["lamps"].write(lamps)
+        self.shader["tints"].write(world.shader["tints"].read())
         # Scene colour and linear depth are already on CPU for the HUD.
         world.frame.clear()
         self.submit(self.meshes[0], parts)

@@ -134,47 +134,75 @@ Games/
 
 ### Core Features
 
-Breach uses depth-tested meshes for the ten crew members, scout cats, monsters, guardians and 23 weapons. Both cameras share weapon geometry, with a separate depth pass for the player. The simulation stays at 60 Hz.
+Breach uses depth-tested meshes for the ten crew members, scout cats, monsters, guardians and 29 weapons. Both cameras share weapon geometry, with a separate depth pass for the player. The simulation stays at 60 Hz.
 
 Breach retains the active framebuffer until the new world resolution has a valid render target.
 
 Force Field uses SDL to present the completed frame without rebinding the offscreen 3D graphics context. Windowed Linux regression tests run with Xvfb and xauth.
 
-Breach GPU sectors have two connected storeys. Stairs reach a gallery above a crystal cave with flowing water, lava or void streams. Gunfire, projectiles and C4 can destroy orange barricades. The return portal remembers the floor.
+Breach and both Foundry scenery settings have two connected storeys. Stairs reach a gallery above a crystal cave with flowing water, lava or void streams. Gunfire, projectiles and C4 can destroy orange barricades. The return portal remembers the floor. Projectiles, blast damage, drones and
+gas respect the solid deck. A runner can land on a rail, then jump or step off.
+The deployment screen prepares the current sector and sprites without advancing combat.
 
 Force Field uses bounded 60 Hz simulation steps, normalized keyboard movement
 and distinct enemy spawn cells, with the safest cells preferred.
 The replay verifies dash, shield, six-second return, shot occlusion and optional low ceiling clearance against per-tick hashes across display refresh rates.
 
+The Controls screen applies reduced motion to all editions. It preserves
+vertical traversal, combat timing and directional warnings. The mission
+report shows sector and run times, excluding deployment and pauses.
+
 Boozer clouds linger for six seconds. Ignition and remote blasts require field energy.
 Force Field supports first-person and wall-aware shoulder views with V or the view button in setup and pause.
-Breach and Classic show the field lattice and pulse during energy protection. Each weapon has its own recoil curve. Laser beams originate at the visible muzzle.
+All three editions show the field lattice and pulse during energy protection. Each weapon has its own recoil curve. Laser beams originate at the visible muzzle.
 Aim assist defaults on and respects cover. A or left stick click toggles it in the briefing.
-Both editions use animated gates and supply art. Explosions and bees move in world space.
+All editions use animated gates and supply art. Explosions and bees move in world space.
 
-Both editions clip enemies and weapon effects against the visible wall height at each ray. Tall monsters remain visible above cover. Zoom and quality settings preserve their ground contact.
+All editions clip enemies and weapon effects against the visible wall height at each ray. Tall monsters remain visible above cover. Zoom and quality settings preserve their ground contact.
 Gates, supplies, companions and effects follow the same horizon and respect foreground cover. World labels shift onto visible sections or hide when obstructed.
 Crew poses use a shared foot pivot and weapon mount. Zoom preserves movement phase.
+The shoulder pass frames the crew between the status panel and the sight.
+The contact shadow stays at ground level during jumps. Both first-person passes
+leave space for the ammunition readout during recoil.
 Each crew atlas includes a portrait, two strides and nine other body poses.
 Run `PYTHONPATH=src python -m games.Force_Field.contact_sheet` to inspect all ten rigs.
 Secondary fire recovers after 45 ticks. Shielded detonations still require 36 ticks of energy.
 Enemy alerts take priority over crew speech. Hits briefly hold the weapon kick without pausing play.
-Both editions share the field visor and a six-segment return countdown. Checkpoints read
+All editions share the field visor, local radar and a six-second return countdown. Checkpoints read
 legacy sector numbers or version 1 JSON. Run the packaged game with `--smoke-test`
-to exercise both editions in a temporary save directory without opening a window.
+to exercise all three editions in a temporary save directory without opening a window.
 Third-person weapons pivot with the crew member’s grip during movement, reload and recoil.
 In Controls (F2), press P or RB or click On pickup to cycle between Don't switch (default),
 New weapons, and New and better (higher base damage per hit). Duplicates only refill ammo.
 Space or A skips the portal flight to the results screen. Press again to start the next sector.
-Force Field renders at 1280 × 720 with one ray per column by default. F11 adjusts quality in all editions. F9 also works in Solo.
+Force Field renders at 1280 × 720 with one ray per column by default. F11 adjusts quality in all editions. F9 also works in Solo. GPU and CPU terrain use the same slow-frame threshold to reduce the scene resolution without scaling the HUD. Choosing Ultra resets the adjustment.
 Breach draws depth-tested projectile trails and attack flashes. Fast rounds use substeps.
 Force Field offers Breach, Classic and Terrain Classic from one title screen.
 Up, Down or Tab selects an edition and Enter confirms. Terrain Classic starts
 with CPU-rendered stepped terrain and hazards. It must never initialize a
-graphics context in this setting. Left, Right or clicking Scenery requests
-GPU environments with the same sprite actors and weapons in both cameras.
-If no device is available it falls back to stepped terrain. Classic remains flat.
+graphics context in this setting. Left, Right or clicking Scenery cycles
+between Stepped CPU, Foundry GPU and Foundry CPU. A GPU scenery request
+without a device falls back to Stepped. In Breach the fallback retains the
+Foundry layout, using the software depth pass and pre-rendered enemy sprites.
+Classic remains flat. M selects eight-direction enemy animation or the legacy
+artwork on the two sprite editions. The shipped sprite sheets use six stride
+poses and distinct attack and windup frames from each creature’s live rig.
 All three editions run locally in Pygame and share sector checkpoints.
+
+The gallery collision volumes drive both renders, movement, camera clearance
+and projectile checks. Footprints slide at corners. Camera sweeps and knockback check the path
+between samples for walls, raised ground and roof posts. Occlusion includes the upper deck
+and near silhouettes. Lighting responds to destroyed cover. Weather and muzzle
+feedback do not consume gameplay randomness. Enemies that stall use cached
+dry routes. Loot and hostiles use distinct reachable cells.
+
+P in the briefing cycles through a comedy kit, an assault kit, every weapon
+and the previous custom kit. Quackshot banks off walls, Pizza Wheel strikes
+on both legs, Kettle Pop scatters kernels, Bubble Bath traps and detonates,
+Disco Fever pulses on the beat and Plunge Line reels targets or the shooter.
+Tap the mapped next-weapon control to cycle or hold it to open a paged wheel.
+The wheel freezes combat and excludes selection time from the sector clock.
+Pause shows the equipped weapon, remapped controls and a Solo exploration chart.
 
 | #   | Feature                         | Status | Description                                                                                                                             |
 | --- | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -205,7 +233,7 @@ While paused, select a ranked row or press F1–F10 to transfer control without 
 
 Choose an ordered loadout in the mission briefing. The pistol is always packed.
 The briefing offers ten playable characters with individual portraits and animated shoulder view.
-Each character has a matching first-person arm. All twenty-three weapons have shoulder models. Dieter’s cats roam independently.
+Each character has a matching first-person arm. All twenty-nine weapons have shoulder models. Dieter’s cats roam independently.
 The Force Field intro keeps the production credits, clip and original story.
 Use arrows or a controller hat to navigate setup. While paused, Left and
 Right adjust mouse sensitivity. The launcher works from a source checkout.
@@ -221,7 +249,7 @@ Each Force Field sector ends with a guardian barrage. G drops an escape rift wit
 The Hive Launcher fires seekers or a ballistic hive that releases nine drones on impact.
 William defaults to the Snot Rocket and Diaper Cannon. Snot immobilizes groups through toxic damage.
 Alternate fire ignites the shooter’s landed diapers under field protection.
-Both editions generate a fresh maze per sector. The first thirteen pair distinct panoramas and walls. Later sectors remix the architecture, light and surface materials.
+All editions generate a fresh maze per sector. The first thirteen pair distinct panoramas and walls. Later sectors remix the architecture, light and surface materials.
 Breach adds stepped ridges, catwalks and exposed banks. A fall into water, lava or space triggers field rescue after 24 ticks. Unshielded damage is 12, 35 or 25 respectively. Classic keeps the level floor.
 
 Force Field falls back to a connected loop maze after twenty rejected layouts. Blocked rifts preserve their charge.

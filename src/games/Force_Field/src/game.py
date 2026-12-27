@@ -98,6 +98,8 @@ class Game(FPSGameBase):
         devices.connect(self)
         self.edition = Edition.BREACH
         self.rich_terrain = False
+        self.cpu_foundry = False
+        self.animated_sprites = True
         self.third_person = False
         self.aim_assist = True
         self.lock_target: object | None = None
@@ -115,6 +117,11 @@ class Game(FPSGameBase):
         self.dragging_speed_slider = False
         self.setup_row = 0
         self.arsenal_index: int | None = None
+        from .wheel import Selector
+
+        self.wheel = Selector()
+        self.preset = 0
+        self.custom_kit: list[str] = []
         self.william_kit = list(game_session.SIGNATURE)
         self.loadout: list[str] = [
             name
@@ -130,6 +137,12 @@ class Game(FPSGameBase):
                 "bands",
                 "magnet",
                 "prism",
+                "duck",
+                "pizza",
+                "popcorn",
+                "bubble",
+                "disco",
+                "plunger",
             )
             if name in C.WEAPONS
         ]
@@ -325,6 +338,11 @@ class Game(FPSGameBase):
     def handle_intro_events(self) -> None:
         """Delegate intro events to the screen-flow subsystem."""
         screen_flow.handle_intro_events(self)
+
+    def cycle_scenery(self, direction: int) -> None:
+        """Cycle from stepped scenery to GPU and CPU Foundry without opening GL."""
+        index = (int(self.rich_terrain) + 2 * int(self.cpu_foundry) + direction) % 3
+        self.rich_terrain, self.cpu_foundry = index == 1, index == 2
 
     def handle_menu_events(self) -> None:
         """Delegate main-menu events to the screen-flow subsystem."""

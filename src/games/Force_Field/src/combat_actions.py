@@ -11,6 +11,7 @@ import pygame
 from games.shared.constants import COMBO_TIMER_FRAMES
 
 from . import constants as C  # noqa: N812
+from .trace import exposed
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -38,6 +39,8 @@ def execute_melee_attack(game: Game) -> None:
     hits = 0
     for bot in game.bots:
         if not bot.alive or not _bot_in_melee_arc(player, bot):
+            continue
+        if not exposed(game, (bot.x, bot.y), player):
             continue
         if bot.take_damage(MELEE_DAMAGE):
             _record_melee_kill(game, bot)

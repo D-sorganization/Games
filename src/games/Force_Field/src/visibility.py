@@ -141,12 +141,13 @@ class Mark(NamedTuple):
         )
 
 
-def place(scene: Game, x: float, y: float) -> Mark | None:
+def place(scene: Game, x: float, y: float, *, upper: bool = False) -> Mark | None:
     """Use the current frame horizon, including pitch, jump, sway and shake."""
     cast = scene.raycaster
     pt = project(scene.player, x, y, cast.half, bool(getattr(cast, "world", None)))
     if pt is None or pt.depth < 0.18 or not -WIDTH < pt.x < WIDTH * 2:
         return None
-    return Mark(
-        pt.x, round(cast.horizon + cast.above(x, y) * pt.unit), pt.unit, pt.depth
-    )
+    from .solids import TOP
+
+    height = cast.eye - TOP if upper else cast.above(x, y)
+    return Mark(pt.x, round(cast.horizon + height * pt.unit), pt.unit, pt.depth)

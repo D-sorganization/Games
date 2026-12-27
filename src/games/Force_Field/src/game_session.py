@@ -96,8 +96,14 @@ def start_level(game: Game) -> None:
     if game.enhanced is True and game.game_map.size >= 16:
         game.game_map.terrain = Terrain(game.game_map, game.level)
         from . import foundry, world
+        from .edition import Edition
 
-        if game.gpu_scenery and world.device():
+        if (
+            game.edition is Edition.BREACH
+            or game.cpu_foundry is True
+            or game.gpu_scenery
+            and world.device()
+        ):
             foundry.build(game.game_map)
     game.raycaster = Breach(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)
@@ -126,6 +132,7 @@ def start_level(game: Game) -> None:
     player.god_mode = game.god_mode
     if hasattr(game, "sound_manager"):
         player.impact_sound = game.sound_manager.play_sound
+    game._update_fog_of_war()
     game.entity_manager.reset()
     game.spawn_manager.spawn_all(
         player_pos,
@@ -160,10 +167,13 @@ def _reset_level_state(game: Game) -> None:
     game.pause_start_time = 0
     game.particle_system.particles = []
     game.particle_system.blasts = []
+    game.particle_system.scars = []
     game.damage_texts = []
     game.damage_flash_timer = 0
     game.screen_shake = 0.0
     game.visited_cells = set()
+    if hasattr(game, "wheel"):
+        game.wheel.reset()
     game.sector = Sector()
     game.portal = None
     game.last_death_pos = None

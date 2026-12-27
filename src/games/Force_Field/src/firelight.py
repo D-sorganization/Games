@@ -32,7 +32,7 @@ def project(
         cast.horizon
         + ((cast.above(x, y) if getattr(cast, "land", None) else 0.5) - z) * point.unit
     )
-    if gpu:
+    if gpu or getattr(cast, "land", None):
         if (
             0 <= y_screen < cfg.SCREEN_HEIGHT
             and cast.cover.depth[point.x, y_screen] + 0.025 < point.depth
@@ -43,11 +43,8 @@ def project(
     wall = cast.z_buffer[ray]
     if math.hypot(x - p.x, y - p.y) > wall + 0.02:
         angle = (2 * ray / max(1, len(cast.z_buffer) - 1) - 1) * cast.half
-        roof = (
-            cast.wall_top[ray]
-            if getattr(cast, "land", None)
-            else cast.horizon
-            - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(0.01, wall * math.cos(angle))
+        roof = cast.horizon - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(
+            0.01, wall * math.cos(angle)
         )
         if y_screen >= roof:
             return None
@@ -118,12 +115,24 @@ def draw(cast: Breach, game: Game) -> None:
                     max(3, min(48, int(0.12 * unit * b.shoot_animation))),
                     HOT,
                 )
+    from . import midway_art, ribbons
+    from .midway import Trick
+
+    midway_art.traps(game)
     for shot in game.projectiles:
+        if isinstance(shot, Trick) and shot.alive:
+            if shot.weapon_type == "disco" and shot.planted:
+                ribbons.dance_floor(game, shot)
+            elif shot.weapon_type == "plunger":
+                ribbons.tether(game, shot)
         point = visibility.project(p, shot.x, shot.y, cast.half, bool(cast.world))
         if point is None or point.depth < 0.18 or not shot.alive:
             continue
         depth, x, unit = point
         y = round(cast.horizon + (cast.above(shot.x, shot.y) - shot.z) * unit)
+        if isinstance(shot, Trick):
+            midway_art.projectile(game, shot, point, y)
+            continue
         bounds = pg.Rect(x - 120, y - 120, 241, 241)
         if not cast.cover.visible(bounds, depth - 0.001):
             continue
@@ -188,6 +197,11 @@ def draw(cast: Breach, game: Game) -> None:
 
 
 PAINT = {
+    **{
+        name: data["projectile_color"]
+        for name, data in cfg.WEAPONS.items()
+        if "projectile_color" in data
+    },
     "lightning": (85, 183, 255),
     "prism": (87, 232, 255),
     "magnet": (255, 150, 39),

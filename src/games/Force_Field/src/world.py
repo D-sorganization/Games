@@ -15,6 +15,7 @@ import pygame as pg
 
 from .constants import SCREEN_HEIGHT as H
 from .constants import SCREEN_WIDTH as W
+from .illumination import MIST, lightmap
 
 LOG = logging.getLogger(__name__)
 
@@ -81,11 +82,12 @@ def mesh(arena: Any, grid: Any = None) -> Any:
     for y, row in enumerate(grid):
         for x, wall in enumerate(row):
             z = heights[y, x]
-            layer = (
-                0
-                if wall
-                else 5 if land.deck[y, x] else 2 + land.index if land.pits[y, x] else 1
-            )
+            if wall:
+                layer = 0
+            elif land.deck[y, x]:
+                layer = 5
+            else:
+                layer = 2 + land.index if land.pits[y, x] else 1
             if (x, y) in land.crates:
                 layer = 9
             if (
@@ -119,20 +121,16 @@ def mesh(arena: Any, grid: Any = None) -> Any:
     return np.asarray(geo.vertices, dtype="f4")
 
 
-def lights(game: Any, land: Any) -> Any:
-    """Prioritize the muzzle, explosions and nearby moving projectiles."""
-    p = game.player
+def lights(game: Any, land: Any) -> tuple[Any, Any]:
+    """Upload a single palette for actors, projectiles and scenery."""
+    from .illumination import sources
+
     lamps = np.zeros((4, 4), dtype="f4")
-    lamps[0] = (p.x, p.y, land.eye(p), min(1, p.shoot_timer * 0.16))
-    sources = [
-        (b.x, b.y, 0.45, 2 - b.age / 20) for b in game.particle_system.blasts[-3:]
-    ]
-    sources.extend((s.x, s.y, s.z, 0.6) for s in game.projectiles if s.alive)
-    for i, (x, y, z, k) in enumerate(
-        sorted(sources, key=lambda a: math.hypot(a[0] - p.x, a[1] - p.y))[:3], 1
-    ):
-        lamps[i] = (x, y, land.floor(x, y) + z, k)
-    return lamps
+    tints = np.zeros_like(lamps)
+    for i, (x, y, z, k, hue) in enumerate(sources(game, land, land.eye(game.player))):
+        lamps[i] = (x, y, z, k)
+        tints[i, :3] = hue[:3]
+    return lamps, tints / 255.0
 
 
 class World:
@@ -180,6 +178,11 @@ class World:
         )
         self.background.repeat_y = False
         self.shader["sky"].value = 1
+        self.shader["shadowMap"].value = 2
+        self.shader["mapSize"].value = float(len(cast.np_grid))
+        field = lightmap(cast)
+        self.occlusion = ctx.texture(field.shape[:2], 2, field, dtype="f4")
+        self.occlusion.repeat_x = self.occlusion.repeat_y = False
         self.tiles = cast.np_grid.copy()
         self.vbo = ctx.buffer(mesh(cast.game_map, self.tiles))
         self.batch = ctx.vertex_array(self.shader, [(self.vbo, "3f 3f", "pos", "tex")])
@@ -221,6 +224,7 @@ class World:
         if not np.array_equal(self.tiles, cast.np_grid):
             self.tiles = cast.np_grid.copy()
             data = mesh(cast.game_map, self.tiles)
+            self.occlusion.write(lightmap(cast))
             self.vbo.orphan(data.nbytes)
             self.vbo.write(data)
             self.batch.vertices = len(data)
@@ -237,8 +241,12 @@ class World:
         self.shader["shift"].value = 2 * cast.horizon / H - 1
         self.shader["biome"].value = cast.land.index
         self.shader["time"].value = cast.land.clock / 60
-        self.shader["lamps"].write(lights(game, cast.land))
+        lamps, tints = lights(game, cast.land)
+        self.shader["lamps"].write(lamps)
+        self.shader["tints"].write(tints)
         self.shader["heading"].value = p.angle / math.tau
+        self.shader["mist"].value = tuple(c / 255 for c in MIST[(game.level - 1) % 13])
+        self.occlusion.use(2)
         self.background.use(1)
         self.atlas.use()
         self.batch.render()

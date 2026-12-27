@@ -9,6 +9,7 @@ from games.shared.spawn_manager import SpawnManagerBase
 
 from . import constants as C  # noqa: N812
 from .bot import Bot
+from .midway import MIDWAY
 from .sector import connected
 
 
@@ -92,5 +93,17 @@ class FFSpawnManager(SpawnManagerBase):
             self.entity_manager.add_bot(
                 self._make_bot(spawn_x, spawn_y, level, kind, difficulty)
             )
-        self.spawn_pickups(game_map, level)
-        self.spawn_items(game_map, level)
+        free = cells[count + 1 :]
+        random.shuffle(free)
+        pickups = ["pickup_" + MIDWAY[(level - 1) % len(MIDWAY)]]
+        pickups.extend(
+            name for name in self.WEAPON_PICKUPS if random.random() < self.PICKUP_CHANCE
+        )
+        for _ in range(self.ITEM_COUNT):
+            roll = random.random()
+            if roll < 0.2:
+                pickups.append("health_pack")
+            else:
+                pickups.append("ammo_box" if roll < 0.7 else "bomb_item")
+        for name, (_, px, py) in zip(pickups, free, strict=False):
+            self.entity_manager.add_bot(self._make_bot(px, py, level, name))

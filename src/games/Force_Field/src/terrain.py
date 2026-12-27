@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import os
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -48,6 +50,7 @@ class Terrain:
         run = np.abs(y)
         span = min(c - 2, 6 + level % 4)
         self.site = False
+        self.solids: tuple[Any, ...] = ()
         self.radius = span - 1
         self.crates: dict[tuple[int, int], int] = {}
         ridge = np.maximum(0, 8 - np.maximum(side - span + 2, run - 4))
@@ -60,7 +63,8 @@ class Terrain:
         self.z = np.minimum(8, ridge) * 0.15
         self.pits = (side > 0) & (side < span - 1) & (run < 3 + level % 2)
         self.deck = (side == 0) & (run < 5)
-        self.z[self.pits] -= (0.6, 0.52, 1.3)[self.index]
+        self.drop = (0.6, 0.52, 1.3)[self.index]
+        self.z[self.pits] -= self.drop
         # Clear both banks and a connected bypass around each fissure.
         for j, i in zip(
             *np.where((side <= span) & (run <= min(8, c - 2))), strict=True
@@ -110,7 +114,11 @@ class Terrain:
             return TOP + 0.5 + p.eye_offset
         floor = self.floor(x, y)
         if self.unsafe(x, y) and not p.elevation:
-            floor = self.floor(*p.foothold) - min(0.65, 0.0015 * p.falling**2)
+            # Foundry already integrates elevation down to the pit. The
+            # stepped renderer starts its fall at the local lip instead.
+            if not self.site:
+                floor += self.drop
+            floor -= min(0.65, 0.0015 * p.falling**2)
         else:
             # Ease the eye across stair risers without softening drop edges.
             for dx, dy in ((1, 0), (0, 1)):
@@ -118,31 +126,79 @@ class Terrain:
                 u, v = x + math.copysign(dx, f), y + math.copysign(dy, f)
                 if not self.unsafe(u, v) and abs(self.floor(u, v) - floor) < 0.46:
                     floor += abs(f) * (self.floor(u, v) - self.floor(x, y))
-        return floor + 0.5 + p.eye_offset
+        return max(self.floor(x, y) + 0.06, floor + 0.5 + p.eye_offset)
+
+
+try:
+    from ._spans import sight as native
+except ImportError:
+    native = None
+if os.environ.get("FF_NUMPY") == "1":
+    native = None
+
+
+@lru_cache(maxsize=8)
+def _bounds(boxes: tuple[Any, ...]) -> Any:
+    """Cache closed endpoints for the native query without duplicating geometry."""
+    return np.asarray(
+        [
+            (*box.origin, *(a + b for a, b in zip(box.origin, box.size, strict=True)))
+            for box in boxes
+        ],
+        dtype="f8",
+    )
 
 
 def has_line_of_sight(
-    x: float, y: float, u: float, v: float, arena: Any, upper: bool = False
+    x: float,
+    y: float,
+    u: float,
+    v: float,
+    arena: Any,
+    upper: bool = False,
+    *,
+    source_height: float = 0.5,
 ) -> bool:
-    if not clear(x, y, u, v, arena):
+    """Check each interval against its lowest ray height, including grazed corners."""
+    from .map import Map
+    from .solids import TOP, obstructed
+    from .trace import crossings
+
+    if not isinstance(arena, Map):
+        return clear(x, y, u, v, arena)
+    if min(x, y, u, v) < 0 or max(x, y, u, v) >= arena.size:
         return False
     land = getattr(arena, "terrain", None)
-    if not isinstance(land, Terrain):
-        return True
-    start, end = land.floor(x, y), land.floor(u, v)
-    from .foundry import TOP
-    from .foundry import clear as open_span
-
-    if upper:
-        end = TOP
-    if not open_span(land, x, y, u, v, start + 0.5, end + 0.5):
-        return False
-    count = math.ceil(math.hypot(x - u, y - v) * 3)
-    for i in range(1, count):
-        t = i / count
+    start = end = 0.5
+    boxes = None
+    heights = None
+    if isinstance(land, Terrain):
+        start = land.floor(x, y) + max(0.01, source_height)
+        end = (TOP if upper else land.floor(u, v)) + 0.5
+        heights = land.z
         if (
-            land.floor(x + (u - x) * t, y + (v - y) * t)
-            > start + 0.5 + (end - start) * t
+            land.site
+            and min(y, v) <= arena.size // 2 + 3
+            and max(y, v) >= arena.size // 2 - 2
+        ):
+            boxes = _bounds(land.solids)
+    if (
+        native
+        and isinstance(arena.grid, list)
+        and (heights is None or heights.dtype == np.float64)
+    ):
+        return bool(native(arena.grid, heights, boxes, x, y, start, u, v, end))
+    i, j = int(x), int(y)
+    dz = end - start
+    if arena.is_wall(x, y):
+        return False
+    for (a, b), time in crossings((x, y), (u, v)):
+        if arena.is_wall(a + 0.5, b + 0.5):
+            return False
+        if (
+            heights is not None
+            and max(heights[j, i], heights[b, a]) > start + dz * time
         ):
             return False
-    return True
+        i, j = a, b
+    return boxes is None or not obstructed(land, (x, y, start), (u, v, end))

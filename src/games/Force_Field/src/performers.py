@@ -217,7 +217,7 @@ def body(
         )
         mount = Pose(
             root.parts,
-            torso.point(*gun.center),
+            torso.point(*gun.point(0, 0.099, 0) if weapon == "boozer" else gun.center),
             torso.vector(*gun.i),
             torso.vector(*gun.j),
             torso.vector(*gun.k),
@@ -228,7 +228,10 @@ def body(
         skin = ALLOY if cyborg else SKIN
         shoulder = (width * s, 0.0, 0.248)
         reach = 0.087 if weapon in ("c4", "pistol") else 0.17
-        hand = gun.point(0.023 * s, reach if s == -1 else -0.013, 0.009)
+        if weapon == "boozer":
+            hand = gun.point(0.063 * s, 0.22 if s == -1 else 0.111, -0.069)
+        else:
+            hand = gun.point(0.023 * s, reach if s == -1 else -0.013, 0.009)
         # Solve two equal arm lengths in the plane of the grip and elbow pole.
         dx, dy, dz = (hand[i] - shoulder[i] for i in range(3))
         length = max(0.001, hypot(dx, dy, dz))
@@ -288,15 +291,19 @@ def body(
 
 
 def leader(game: Any, world: Any) -> None:
-    from . import motion
+    from . import illumination, motion
 
     p = game.player
     height = rig.HEIGHTS[game.hero]
     force, dip = arsenal.action(game)
-    z = -0.679 + 0.287 * p.elevation
+    z = -0.972 + 0.305 * p.elevation
+    # Projected sole height for the shoulder pass, separate from the world eye.
+    size = round(height * 0.73)
+    if not p.falling:
+        illumination.footprint(game.screen, 425, 690, size, p.elevation)
     if p.shield_active:
-        motion.bubble(game, 397, round(360 - z * 480), height)
-    root = Pose([], (-0.522, 1.53, z)).joint(0, 0, 0, yaw=-0.65, scale=height / 461)
+        motion.bubble(game, 425, round(360 - z * 326), size)
+    root = Pose([], (-0.660, 2.21, z)).joint(0, 0, 0, yaw=-0.46, scale=height / 461)
     tip = body(
         root,
         game.hero,

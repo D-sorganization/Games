@@ -14,6 +14,8 @@ from .crew import NAMES
 from .edition import Edition
 from .game import Game
 from .game_loop import run_frame
+from .midway import MIDWAY
+from .wheel import HOLD
 
 
 def smoke() -> None:
@@ -50,9 +52,23 @@ def exercise(game: Game, edition: Edition) -> None:
     game.edition = edition
     key(pg.K_RETURN)
     assert game.state == GameState.MAP_SELECT
+    key(pg.K_F2)
+    assert game.state == GameState.KEY_CONFIG
     run_frame(game)
+    key(pg.K_ESCAPE)
+    key(pg.K_p)
+    assert tuple(game.loadout) == MIDWAY
     game.selected_lives = 2
     key(pg.K_RETURN)
+    assert game.player.current_weapon == MIDWAY[0]
+    key(pg.K_TAB)
+    game.wheel.held_since -= HOLD + 1
+    run_frame(game)
+    assert game.wheel.shown and set(MIDWAY).issubset(game.wheel.slots)
+    pg.event.post(pg.event.Event(pg.KEYUP, key=pg.K_TAB))
+    run_frame(game)
+    assert not game.wheel.open
+    print("Midway preset and weapon wheel passed")
     game.third_person = True
     run_frame(game)
     key(pg.K_ESCAPE)
