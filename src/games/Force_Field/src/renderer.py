@@ -10,6 +10,7 @@ import pygame
 from . import breach_ui, camera, salvage
 from . import constants as C  # noqa: N812
 from .edition import uses_models
+from .motion import reduced
 from .weapon_renderer import WeaponRenderer
 
 if TYPE_CHECKING:
@@ -50,6 +51,10 @@ class GameRenderer:
         bob_offset, shake_x, shake_y = self._compute_camera_offsets(game)
         scene = camera.perspective(game)
         game.raycaster.draw(scene, bob_offset + shake_y)
+        if game.particle_system.scars:
+            from . import scars
+
+            scars.draw(scene)
         salvage.drops(scene)
         game.sector.draw_rift(scene)
         game.sector.squad.draw(scene)
@@ -79,27 +84,29 @@ class GameRenderer:
         from .targeting import reticle
 
         reticle(game, scene)
-
+        if getattr(getattr(game, "wheel", None), "open", False) is True:
+            game.wheel.draw(game)
         pygame.display.flip()
 
     def _compute_camera_offsets(self, game: Game) -> tuple[float, int, int]:
         """Compute head-bob and screen-shake offsets for the current frame."""
         # Use player's bob_phase for consistent movement
-        bob_offset = math.sin(game.player.bob_phase) * 10.0
+        steady = reduced(game)
+        bob_offset = 0.0 if steady else math.sin(game.player.bob_phase) * 10.0
 
         if not (game.enhanced and getattr(game.game_map, "terrain", None)):
             bob_offset += game.player.eye_offset * C.SCREEN_HEIGHT * 0.28
         shake_x = 0
         shake_y = 0
-        if game.screen_shake > 0:
+        if not steady and game.screen_shake > 0:
             shake_x = int(_SHAKE.uniform(-game.screen_shake, game.screen_shake))
             shake_y = int(_SHAKE.uniform(-game.screen_shake, game.screen_shake))
 
         return bob_offset, shake_x, shake_y
 
     def _render_effects_layer(self, game: Game, shake_x: int, shake_y: int) -> None:
-        """Render particles and damage flash to the effects surface, then blit."""
-        if game.player.absorb_ticks:
+        """Render particles and absorption light to the effects surface, then blit."""
+        if game.player.absorb_ticks and not reduced(game):
             for edge in (0, C.SCREEN_WIDTH):
                 from .firelight import glow
 
@@ -109,19 +116,10 @@ class GameRenderer:
                     (edge - r, C.SCREEN_HEIGHT // 2 - r),
                     special_flags=pygame.BLEND_RGB_ADD,
                 )
-        if not game.particle_system.particles and not game.player.damage_flash_timer:
+        if not game.particle_system.particles:
             return
         self.effects_surface.fill((0, 0, 0, 0))
         self._render_particles(game.particle_system.particles, (shake_x, shake_y))
-
-        # Damage Flash
-        if game.player.damage_flash_timer > 0:
-            alpha = int((game.player.damage_flash_timer / 15.0) * 128)
-            flash_surf = pygame.Surface(
-                (C.SCREEN_WIDTH, C.SCREEN_HEIGHT), pygame.SRCALPHA
-            )
-            flash_surf.fill((255, 0, 0, alpha))
-            self.effects_surface.blit(flash_surf, (0, 0))
 
         self.screen.blit(self.effects_surface, (shake_x, shake_y))
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import random
 from typing import TYPE_CHECKING
 
 import pygame
@@ -183,7 +182,7 @@ class MonsterStyleRenderer(BaseBotStyleRenderer):
                 screen,
                 (255, 255, 0),
                 (int(weapon_x + 35), int(arm_y + 30)),
-                8 + random.randint(0, 4),
+                8 + int(getattr(bot, "shoot_animation", 0) * 37) % 5,
             )
 
     def _render_legs(

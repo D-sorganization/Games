@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
+from . import guardian
 from .bot import Bot
 from .projectile import Projectile
 from .scouts import Scouts
@@ -44,6 +45,7 @@ def connected(arena: Map, x: float, y: float) -> set[tuple[int, int]]:
 class Sector:
     def __init__(self) -> None:
         self.guard: Bot | None = None
+        self.clock = 0
         self.scouts = Scouts()
         self.squad = Squad()
         self.anchor: tuple[float, float] | None = None
@@ -52,6 +54,8 @@ class Sector:
         self.timer = 90
         self.volley = 0
         self.lost = 0
+        self.landing: tuple[float, float] | None = None
+        self.arrived_at = -1
 
     def destination(self, game: Game, escape: bool) -> tuple[float, float] | None:
         p = game.player
@@ -75,6 +79,11 @@ class Sector:
                     continue
                 score = min(clearance, 6) + dist
             else:
+                if self.guard and (
+                    math.hypot(a - self.guard.x, b - self.guard.y) < 2
+                    or not guardian.available(game, a, b)
+                ):
+                    continue
                 score = -abs(8 - dist)
                 if dist < 13 and has_line_of_sight(a, b, p.x, p.y, game.game_map):
                     score += 20
@@ -109,6 +118,13 @@ class Sector:
             self.cooldown = RIFT_COOLDOWN
         p.upper = self.anchor is None and getattr(self, "high_anchor", False)
         p.x, p.y = target
+        p.elevation = p.vertical_speed = 0.0
+        if p.upper:
+            from .solids import upper_support
+
+            p.elevation = upper_support(game.game_map.terrain, p.x, p.y, 0.8)
+        p.falling = 0
+        p.check_clearance(game.game_map)
         if not p.upper:
             p.foothold = target
         p.invincible = True
@@ -141,6 +157,7 @@ class Sector:
         )
 
     def tick(self, game: Game) -> None:
+        self.clock += 1
         self.squad.tick(game)
         self.scouts.tick(game)
         self.cooldown = max(0, self.cooldown - 1)
@@ -148,16 +165,33 @@ class Sector:
         if not self.return_ticks:
             self.anchor = None
         guard = self.guard
-        if guard is None or guard.dead or guard.gel or guard.frozen:
+        if guard is None or guard.dead or guard.gel or guard.frozen or guard.suds:
+            self.lost = 0
+            self.landing = None
             return
         target = self.squad.target(game, guard)
         if not guard.has_line_of_sight(game.game_map, target):
             self.lost += 1
-            if self.lost >= 150:
-                guard.x, guard.y = self.destination(game, False) or (guard.x, guard.y)
+            if self.lost == guardian.RELOCATE - guardian.WARNING:
+                self.landing = self.destination(game, False)
+                if self.landing:
+                    game.sound_manager.play_sound("windup")
+            if self.lost >= guardian.RELOCATE:
+                if self.landing and guardian.available(game, *self.landing):
+                    for shot in game.entity_manager.projectiles:
+                        if shot.attached is guard:
+                            shot.attached = None
+                    guard.x, guard.y = self.landing
+                    guard.waypoint = None
+                    guard.detour = False
+                    guard.last_x, guard.last_y = self.landing
+                    self.arrived_at = self.clock
+                    game.sound_manager.play_sound("shoot_plasma")
+                self.landing = None
                 self.lost = 0
                 self.timer = 60
             return
+        self.landing = None
         self.lost = 0
         self.timer -= 1
         if self.timer == guard.cue_length:
@@ -192,13 +226,15 @@ class Sector:
         game.sound_manager.play_sound("enemy_shoot")
 
     def overlay(self, game: Game) -> None:
-        from .breach_ui import AMBER, DARK, ICE, label, panel
+        from .design import ICE
 
         if game.paused:
             return
         screen = game.screen
         width, height = screen.get_size()
-        if self.flash:
+        from .motion import reduced
+
+        if self.flash and not reduced(game):
             pg.draw.circle(
                 screen,
                 ICE,
@@ -206,40 +242,13 @@ class Sector:
                 int(width * (1 - self.flash / 23)),
                 max(1, self.flash // 2),
             )
-        key = game.input_manager.get_key_name("warp")
-        status = f"{key}   RIFT"
-        if self.anchor:
-            status = f"{key}    RETURN    {math.ceil(self.return_ticks/6)/10:.1f}s"
-        elif self.cooldown:
-            status = f"RIFT  {math.ceil(self.cooldown/60)}s"
-        rift_color = AMBER if self.anchor else ICE
-        panel(screen, pg.Rect(22, height - 170, 239, 44), rift_color)
-        label(screen, status, (38, height - 158), (23, rift_color))
-        if self.anchor:
-            for i in range(6):
-                left = max(0, min(60, self.return_ticks - 60 * i))
-                pg.draw.rect(
-                    screen,
-                    rift_color,
-                    (38 + 35 * i, height - 135, round(31 * left / 60), 3),
-                )
-        g = self.guard
-        if not g or g.dead:
-            return
-        x = width // 2 - 175
-        pg.draw.rect(screen, DARK, (x, 28, 350, 54))
-        color = COLORS[g.variant]
-        text = GUARDS[g.variant].upper()
-        if self.timer <= 42 and not self.lost:
-            text += "    /    " + ("JUMP" if self.volley % 2 == 0 else "DUCK")
-        label(screen, text, (x + 10, 38), (26, ICE))
-        pg.draw.rect(
-            screen, color, (x + 10, 65, round(330 * g.health / g.max_health), 7)
-        )
+        guardian.status(game)
 
     def draw_rift(self, game: Game) -> None:
         """Render the return anchor only while in sight."""
         from .salvage import gate
 
+        if self.landing:
+            guardian.beacon(game)
         if self.anchor:
             gate(game, *self.anchor, anchor=True)

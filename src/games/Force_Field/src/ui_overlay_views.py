@@ -30,6 +30,9 @@ def render_pause_menu(renderer: UIRenderer, game: Game) -> None:
     if game.cheat_mode_active:
         _draw_cheat_input(renderer, game)
         return
+    from . import field_guide
+
+    field_guide.draw(game)
     sensitivity = float(game.input_manager.mouse_sensitivity)
     label(
         renderer.screen,

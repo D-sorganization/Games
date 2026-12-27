@@ -14,14 +14,14 @@ from typing import TYPE_CHECKING
 import pygame
 
 from games.shared.constants import COMBO_TIMER_FRAMES
-from games.shared.utils import has_line_of_sight
 
 from . import constants as C
-from . import hive
+from . import hive, midway
 from .combat_actions import credit
 from .combat_system_explosions import _CombatSystemExplosionsMixin
 from .gas import Gas
 from .projectile import Projectile
+from .terrain import has_line_of_sight
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -64,6 +64,8 @@ class CombatSystem(_CombatSystemExplosionsMixin):
     def secondary_blocker(self) -> str:
         """Shared read-only detonation prerequisites for the trigger and visor."""
         name = self.player.current_weapon
+        if name == "bubble" and not midway.trapped(self.game):
+            return "Trap a target first"
         if name == "c4" and not any(
             c.alive and c.weapon_type == "c4"
             for c in self.game.entity_manager.projectiles
@@ -119,7 +121,9 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name in ("magnet", "prism"):
+        if name in midway.MIDWAY:
+            midway.fire(self.game, name, secondary)
+        elif name in ("magnet", "prism"):
             from .poles import discharge
 
             target, _, _ = self._find_closest_bot(
@@ -136,7 +140,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         elif name == "bands":
             self.game.sound_manager.play_sound("shoot_bands")
             data = C.WEAPONS[name]
-            for i in (range(-4, 5) if secondary else range(1)):
+            for i in range(-4, 5) if secondary else range(1):
                 self._launch(
                     Projectile(
                         self.player.x,
@@ -179,7 +183,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             raise ValueError("Unknown payload")
         data = C.WEAPONS[name]
         self.game.sound_manager.play_sound(f"shoot_{name}")
-        for offset in ((-0.18, 0, 0.18) if spread else (0,)):
+        for offset in (-0.18, 0, 0.18) if spread else (0,):
             shot = Projectile(
                 actor.x,
                 actor.y,
@@ -217,7 +221,12 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             for bot in self.game.entity_manager.get_active_enemies():
                 distance = math.hypot(bot.x - charge.x, bot.y - charge.y)
                 if distance < 5 and has_line_of_sight(
-                    charge.x, charge.y, bot.x, bot.y, self.game.game_map
+                    charge.x,
+                    charge.y,
+                    bot.x,
+                    bot.y,
+                    self.game.game_map,
+                    source_height=charge.z,
                 ):
                     self.hazard_hit(
                         bot, int(charge.damage * (1 - distance / 5)), charge.shooter
@@ -483,15 +492,19 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         )
 
         if closest_bot is None and wall_dist < weapon_range:
+            from . import scars
             from .foundry import impact
 
             reach = wall_dist + 0.001
-            impact(
-                self.game,
-                self.player.x + reach * math.cos(aim_angle),
-                self.player.y + reach * math.sin(aim_angle),
-                weapon_damage,
-            )
+            p = self.player
+            end = (p.x + reach * math.cos(aim_angle), p.y + reach * math.sin(aim_angle))
+            height = 0.5 + p.eye_offset + wall_dist * p.pitch / 720
+            if p.upper is True:
+                from .solids import TOP
+
+                height += TOP - self.game.game_map.terrain.floor(p.x, p.y)
+            scars.stamp(self.game, (p.x, p.y), end, height, p.current_weapon)
+            impact(self.game, *end, weapon_damage)
         if is_secondary:
             self._handle_secondary_hit(closest_bot, closest_dist, wall_dist)
             return

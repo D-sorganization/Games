@@ -16,6 +16,12 @@ if TYPE_CHECKING:
     from .player import Player
 
 IMPULSE = {
+    "duck": 12,
+    "pizza": 18,
+    "popcorn": 15,
+    "bubble": 8,
+    "disco": 23,
+    "plunger": 20,
     "lightning": 14,
     "bands": 6,
     "magnet": 20,
@@ -40,6 +46,13 @@ IMPULSE = {
     "snot": 19,
     "diaper": 28,
 }
+
+
+def reduced(game: Game) -> bool:
+    """Use the player's comfort setting even when drawing a copied camera scene."""
+    return (
+        getattr(getattr(game, "input_manager", None), "reduced_motion", False) is True
+    )
 
 
 def recoil(weapon: str, timer: int) -> float:
@@ -76,7 +89,7 @@ def discharge(game: Game, x: int, y: int, scale: float) -> None:
             end = (cfg.SCREEN_WIDTH // 2, cfg.SCREEN_HEIGHT // 2)
             pg.draw.line(game.screen, beam.color, (x, y), end, min(7, beam.width + 2))
             pg.draw.aaline(game.screen, "white", (x, y), end)
-    if amount <= 0.04 or name in ("c4", "boozer", "polesaw"):
+    if reduced(game) or amount <= 0.04 or name in ("c4", "boozer", "polesaw"):
         return
     if name == "blower":
         for i in range(3):
@@ -117,8 +130,12 @@ def field(game: Game) -> None:
         return
     screen = game.screen
     layer = lattice()
-    layer.set_alpha(round(188 + 62 * math.cos(p.shield_timer * 0.17)))
+    layer.set_alpha(
+        165 if reduced(game) else round(188 + 62 * math.cos(p.shield_timer * 0.17))
+    )
     screen.blit(layer, (0, 0))
+    if reduced(game):
+        return
     for i in range(2):
         phase = (p.shield_timer * 0.026 + i * 0.5) % 1
         y = int(phase * cfg.SCREEN_HEIGHT)

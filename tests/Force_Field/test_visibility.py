@@ -60,7 +60,12 @@ for game.enhanced in (True, False):
         assert silhouette[hidden].sum() > 100
         assert np.array_equal(actual[exposed], clear[exposed]), (game.enhanced,quality)
         assert np.array_equal(actual[hidden], wall[hidden])
-        assert np.array_equal(actual[645:720], clear[645:720])
+        # A wall casts a real shadow to either side even on visible ground.
+        # Compare the exact actor mask relative to the corresponding background.
+        open_side=np.s_[645:720, :]
+        assert np.array_equal((actual!=wall)[open_side], silhouette[open_side])
+        intact=open_side[0], slice(max(0,roof-20), 360+p.pitch)
+        assert np.array_equal(actual[intact],clear[intact])
     p.zoomed, p.pitch = False, 0
     giant.x = 4.69
     assert np.count_nonzero(capture(0,True) != capture(0,False)) > 100

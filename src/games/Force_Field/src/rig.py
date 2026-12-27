@@ -42,16 +42,23 @@ POSES = (
 )
 # Per-weapon grip and muzzle relative to the mirrored receiver.
 TOOLS = {
+    "rifle": (0.38, 0.65, 0.98, 0.085),
+    "duck": (0.38, 0.65, 0.92, 0.14),
+    "pizza": (0.38, 0.65, 0.94, 0.16),
+    "popcorn": (0.38, 0.65, 0.93, 0.145),
+    "bubble": (0.38, 0.65, 0.89, 0.19),
+    "disco": (0.38, 0.65, 0.94, 0.15),
+    "plunger": (0.38, 0.65, 0.88, 0.16),
     "lightning": (0.36, 0.63, 0.96, 0.12),
     "magnet": (0.45, 0.64, 0.91, 0.13),
     "prism": (0.45, 0.64, 0.97, 0.08),
     "bands": (0.48, 0.61, 0.96, 0.12),
     "snot": (0.39, 0.64, 0.93, 0.22),
     "diaper": (0.43, 0.65, 0.93, 0.17),
-    "pistol": (0.35, 0.66, 0.76, 0.28),
-    "c4": (0.38, 0.7, 0.78, 0.25),
-    "boozer": (0.37, 0.68, 0.9, 0.29),
-    "hive": (0.32, 0.71, 0.85, 0.17),
+    "pistol": (0.35, 0.66, 0.68, 0.21),
+    "c4": (0.38, 0.7, 0.75, 0.09),
+    "boozer": (0.21, 0.73, 0.92, 0.29),
+    "hive": (0.32, 0.71, 0.94, 0.12),
     "polesaw": (0.23, 0.77, 0.98, 0.07),
     "blower": (0.38, 0.6, 0.96, 0.18),
 }
@@ -108,6 +115,8 @@ def mount(hero: str, pose: str, weapon: str, index: int = 0) -> Mount:
         grip = edge - w // 2 - round(h * 0.06), row - height
     sx, sy = grip[0] - round(h * 0.12), grip[1] + round(h * 0.03)
     width = round(h * (0.55 if h < 300 else 0.48))
+    if weapon == "boozer":
+        width = round(h * 0.36)
     height = round(width * 0.67)
     gx, gy, mx, my = TOOLS.get(weapon, DEFAULT)
     rect = pg.Rect(

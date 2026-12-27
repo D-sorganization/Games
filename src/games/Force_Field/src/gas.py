@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.utils import has_line_of_sight
-
+from .terrain import Terrain, has_line_of_sight
+from .trace import wall
 from .visibility import project
 
 if TYPE_CHECKING:
@@ -24,10 +24,13 @@ class Cloud:
     ticks: int = 360
     shooter: str = ""
     diaper: bool = False
+    height: float = 0.5
 
-    def covers(self, game: Game, x: float, y: float, radius: float) -> bool:
+    def covers(
+        self, game: Game, x: float, y: float, radius: float, upper: bool = False
+    ) -> bool:
         return math.hypot(self.x - x, self.y - y) < radius and has_line_of_sight(
-            self.x, self.y, x, y, game.game_map
+            self.x, self.y, x, y, game.game_map, upper, source_height=self.height
         )
 
 
@@ -57,18 +60,38 @@ class Gas:
 
     def release(self, game: Game) -> None:
         p = game.player
+        from .solids import TOP, obstructed
+
         x, y = p.x, p.y
+        land = getattr(game.game_map, "terrain", None)
+        high = p.upper is True and isinstance(land, Terrain)
         for _ in range(10):
             a = x + 0.25 * math.cos(p.angle)
             b = y + 0.25 * math.sin(p.angle)
-            if game.game_map.is_wall(a, b):
+            if wall(game.game_map, (x, y), (a, b)):
+                break
+            if high:
+                if obstructed(land, (x, y, TOP + 0.5), (a, b, TOP + 0.5)):
+                    break
+            elif not has_line_of_sight(x, y, a, b, game.game_map):
                 break
             x, y = a, b
-        self.land(x, y, game.hero, False)
+        height = (
+            TOP + 0.5 - land.floor(x, y) if high and isinstance(land, Terrain) else 0.5
+        )
+        self.land(x, y, game.hero, False, height=height)
         game.sound_manager.play_sound("poot")
 
-    def land(self, x: float, y: float, shooter: str, diaper: bool = True) -> None:
-        self.clouds.append(Cloud(x, y, shooter=shooter, diaper=diaper))
+    def land(
+        self,
+        x: float,
+        y: float,
+        shooter: str,
+        diaper: bool = True,
+        *,
+        height: float = 0.5,
+    ) -> None:
+        self.clouds.append(Cloud(x, y, shooter=shooter, diaper=diaper, height=height))
         same = [c for c in self.clouds if c.diaper == diaper and c.shooter == shooter]
         if len(same) > 5:
             self.clouds.remove(same[0])
@@ -109,7 +132,8 @@ class Gas:
             cloud.ticks -= 1
         self.clouds = [c for c in self.clouds if c.ticks > 0]
         if not p.shield_active and any(
-            (not c.diaper or c.shooter == game.hero) and c.covers(game, p.x, p.y, 5)
+            (not c.diaper or c.shooter == game.hero)
+            and c.covers(game, p.x, p.y, 5, getattr(p, "upper", False) is True)
             for c in self.clouds
         ):
             self.dizzy = 45
@@ -131,7 +155,9 @@ class Gas:
 
         screen, p = game.screen, game.player
         w, h = screen.get_size()
-        if self.flash:
+        from .motion import reduced
+
+        if self.flash and not reduced(game):
             layer = pg.Surface((w, h), pg.SRCALPHA)
             layer.fill((255, 118, 23, self.flash * 5))
             screen.blit(layer, (0, 0))
@@ -143,7 +169,7 @@ class Gas:
             size = min(420, max(1, round(unit * 1.46)))
             cy = (
                 game.raycaster.horizon
-                + (game.raycaster.above(c.x, c.y) - 0.5) * unit
+                + (game.raycaster.above(c.x, c.y) - c.height) * unit
                 + min(36, 0.05 * unit)
             )
             box = pg.Rect(x - size * 1.21, cy - size, size * 2.42, 2 * size)
@@ -175,11 +201,12 @@ class Gas:
                         )
                         pg.draw.circle(screen, "#ffef91", center, max(1, r // 3))
         if self.dizzy:
-            smear = screen.copy()
-            smear.set_alpha(72)
-            screen.blit(
-                smear, (round(self.dizzy * 0.45 * math.sin(self.pulse * 0.22)), 5)
-            )
+            if not reduced(game):
+                smear = screen.copy()
+                smear.set_alpha(72)
+                screen.blit(
+                    smear, (round(self.dizzy * 0.45 * math.sin(self.pulse * 0.22)), 5)
+                )
             screen.fill((12, 22, 0), special_flags=pg.BLEND_RGB_ADD)
             label(
                 screen,

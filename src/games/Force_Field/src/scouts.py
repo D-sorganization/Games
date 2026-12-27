@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 import pygame as pg
 
 from .edition import uses_models
-from .terrain import has_line_of_sight, unsafe
+from .solids import mobile, walkable
+from .terrain import has_line_of_sight
 from .visibility import place
 
 if TYPE_CHECKING:
@@ -72,10 +73,28 @@ class Scout:
         """Slide along obstacles without walking off a ledge."""
         x = self.x + distance * math.cos(self.angle)
         y = self.y + distance * math.sin(self.angle)
-        if not arena.is_wall(x, self.y) and not unsafe(arena, x, self.y):
+        if walkable(arena, self.x, self.y, x, self.y):
             self.x = x
-        if not arena.is_wall(self.x, y) and not unsafe(arena, self.x, y):
+        if walkable(arena, self.x, self.y, self.x, y):
             self.y = y
+
+
+def _rendezvous(arena: Map, x: float, y: float) -> tuple[float, float]:
+    """Ground-based scouts wait at the nearest dry edge of an overhead crossing."""
+    if mobile(arena, x, y):
+        return x, y
+    for ring in range(1, arena.size):
+        options = []
+        for i in range(-ring, ring + 1):
+            for j in range(-ring, ring + 1):
+                if max(abs(i), abs(j)) != ring:
+                    continue
+                at = int(x) + i + 0.5, int(y) + j + 0.5
+                if mobile(arena, *at):
+                    options.append(at)
+        if options:
+            return min(options, key=lambda p: math.dist(p, (x, y)))
+    return x, y
 
 
 class Scouts:
@@ -95,10 +114,10 @@ class Scouts:
             p = game.sector.squad.members.get("Dieter")
             if p is None:
                 return
+        center = _rendezvous(game.game_map, p.x, p.y)
         if not self.cats:
-            self.cats = [Scout(n, p.x, p.y) for n in NAMES]
+            self.cats = [Scout(n, *center) for n in NAMES]
         self.ticks += 1
-        center = p.x, p.y
         warped = self.origin is not None and math.dist(center, self.origin) > 6
         self.origin = center
         for i, cat in enumerate(self.cats):
@@ -121,9 +140,9 @@ class Scouts:
                         p.x + math.cos(angle) * radius,
                         p.y + math.sin(angle) * radius,
                     )
-                    if has_line_of_sight(
-                        *center, *dest, game.game_map
-                    ) and not game.game_map.is_wall(*dest):
+                    if has_line_of_sight(*center, *dest, game.game_map) and mobile(
+                        game.game_map, *dest
+                    ):
                         self.routes[cat.name] = dest
                         break
             goal = self.routes.get(cat.name, center)

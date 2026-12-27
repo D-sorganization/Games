@@ -10,6 +10,7 @@ from . import constants as C  # noqa: N812
 
 if TYPE_CHECKING:
     from .bot import Bot
+    from .impacts import Direction
     from .map import Map
 
 
@@ -59,6 +60,8 @@ class Player(PlayerBase):
     def reset_respawn(self) -> None:
         """Protect a fresh spawn and cancel any pending delayed resurrection."""
         self.upper = False
+        self.support = 0.0
+        self.directions: list[Direction] = []
         self.invincible = True
         self.invincibility_timer = 300
         self.respawn_delay = 0
@@ -101,6 +104,14 @@ class Player(PlayerBase):
         """Overlaps cannot cage us. Dash passes mobs but still checks walls."""
         from games.shared.utils import try_move_entity
 
+        from .solids import (
+            BODY_RADIUS,
+            Footprint,
+            cuts_corner,
+            pier_collision,
+            tower_collision,
+        )
+
         if self.falling:
             return
         blockers = []
@@ -120,26 +131,29 @@ class Player(PlayerBase):
                     blockers.append(bot)
         steps = max(1, math.ceil(abs(speed) / 0.5))
         dx, dy = math.cos(angle) * speed / steps, math.sin(angle) * speed / steps
+        walls = Footprint(game_map)
         for _ in range(steps):
             # Test the leading edge on each axis so the other remains free to slide.
             x, y = self.x, self.y
-            try_move_entity(self, dx, dy, game_map, blockers, radius=0.5)
-            if dx and game_map.is_wall(self.x + math.copysign(0.16, dx), y):
-                self.x = x
-            if dy and (
-                game_map.is_wall(self.x, self.y)
-                or game_map.is_wall(self.x, self.y + math.copysign(0.16, dy))
-            ):
+            try_move_entity(self, dx, dy, walls, blockers, radius=0.5)
+            if cuts_corner(game_map, x, y, self.x, self.y, BODY_RADIUS):
+                # The first axis was already checked by try_move_entity.
                 self.y = y
             from .foundry import traverse
             from .terrain import Terrain
 
             land = getattr(game_map, "terrain", None)
+            prior = self.upper, self.elevation
             if isinstance(land, Terrain) and land.site:
                 traverse(land, self, x, y)
+                previous = (x, y) if prior[0] and self.upper else None
+                if tower_collision(land, self, previous) or pier_collision(land, self):
+                    self.x, self.y = x, y
+                    self.upper, self.elevation = prior
             self.check_clearance(game_map)
             if self.headroom < self.elevation + 0.8 - self.duck_depth:
                 self.x, self.y = x, y
+                self.upper, self.elevation = prior
                 self.check_clearance(game_map)
 
     FIELD_PULSE = 36
@@ -160,24 +174,40 @@ class Player(PlayerBase):
         super().set_shield(active or self.field_lock > 0)
 
     def check_clearance(self, arena: Map) -> None:
+        self.support = 0.0
         if isinstance(getattr(arena, "ceilings", None), dict):
-            self.headroom = math.inf if self.upper else arena.headroom(self.x, self.y)
+            from .solids import TOP, upper_clearance, upper_support
+
+            if self.upper:
+                self.support = upper_support(
+                    arena.terrain, self.x, self.y, self.elevation
+                )
+                self.headroom = upper_clearance(arena.terrain, self.x, self.y)
+                return
+            self.headroom = arena.headroom(self.x, self.y)
             if (
                 not self.upper
                 and self.elevation > 0.75
                 and getattr(arena, "terrain", None)
             ):
                 self.headroom = arena.ceilings.get((int(self.x), int(self.y)), math.inf)
+            land = getattr(arena, "terrain", None)
+            if land and land.site:
+                canopy = upper_clearance(land, self.x, self.y)
+                if math.isfinite(canopy):
+                    self.headroom = min(
+                        self.headroom, TOP + canopy - land.floor(self.x, self.y)
+                    )
 
     def jump(self, arena: Map | None = None) -> bool:
         """A grounded takeoff always leaves the crouched stance."""
         if arena is not None:
             self.check_clearance(arena)
         if (
-            self.headroom <= 0.8
+            self.headroom <= 0.8 + self.support
             or self.falling
             or not self.alive
-            or self.elevation > 0
+            or self.elevation > self.support + 1e-6
             or self.vertical_speed > 0
         ):
             return False
@@ -188,16 +218,18 @@ class Player(PlayerBase):
     def duck(self, held: bool) -> None:
         self.crouched = (
             (held or self.headroom < 0.8)
-            and self.elevation == 0
+            and self.elevation == self.support
             and self.vertical_speed == 0
         )
 
     def _update_height(self) -> None:
-        self.elevation = max(0.0, self.elevation + self.vertical_speed)
+        self.elevation = max(self.support, self.elevation + self.vertical_speed)
         if self.elevation + 0.8 > self.headroom:
             self.elevation = max(0.0, self.headroom - 0.8)
             self.vertical_speed = min(0.0, self.vertical_speed)
-        self.vertical_speed = self.vertical_speed - 0.0045 if self.elevation else 0
+        self.vertical_speed = (
+            self.vertical_speed - 0.0045 if self.elevation > self.support else 0
+        )
         self.duck_depth = max(
             0.0, min(0.36, self.duck_depth + (0.06 if self.crouched else -0.06))
         )
@@ -297,6 +329,12 @@ class Player(PlayerBase):
     def update(self) -> None:
         """Update player state (timers, etc)"""
         self.field_lock = max(0, self.field_lock - 1)
+        if self.directions:
+            for marker in self.directions:
+                marker.remaining -= 1
+            self.directions = [
+                marker for marker in self.directions if marker.remaining > 0
+            ]
         self.absorb_ticks = max(0, self.absorb_ticks - 1)
         self.impact_ticks = max(0, self.impact_ticks - 1)
         self.alt_shot = max(0, self.alt_shot - 1)

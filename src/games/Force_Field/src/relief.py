@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
-from typing import Any
+from time import perf_counter
+from typing import Any, NamedTuple
 
 import numpy as np
 import pygame as pg
@@ -11,12 +13,20 @@ import pygame as pg
 from .constants import SCREEN_HEIGHT as H
 from .constants import SCREEN_WIDTH as W
 
+try:
+    from ._spans import Paint as accelerator
+except ImportError:
+    accelerator = None
 
-@lru_cache(maxsize=1)
-def tiles() -> Any:
+if os.environ.get("FF_NUMPY") == "1":
+    accelerator = None
+
+
+@lru_cache(maxsize=2)
+def tiles(name: str = "crossings") -> Any:
     from .breach import art
 
-    atlas = art("crossings")
+    atlas = art(name)
     w = atlas.get_width() // 2
     return np.stack(
         [
@@ -28,116 +38,180 @@ def tiles() -> Any:
             )
             for i in range(4)
         ]
+    ).view(np.uint32)
+
+
+def resolution(cast: Any) -> int:
+    """Select a real sample rate for each output quality."""
+    return max(cast.render_scale, 2 if getattr(cast, "slow", 0) >= 12 else 1)
+
+
+def record(cast: Any, step: int, elapsed: float) -> None:
+    """Ignore sporadic hitches. Match the GL fallback threshold."""
+    if step == 1:
+        cast.slow = max(0, getattr(cast, "slow", 0) + (1 if elapsed > 0.016 else -1))
+
+
+class View:
+    """Horizontal rays parameterized by forward depth, shared by all spans."""
+
+    def __init__(self, cast: Any, player: Any) -> None:
+        self.step = resolution(cast)
+        self.width, self.height = W // self.step, H // self.step
+        self.x, self.y = player.x, player.y
+        dx, dy = cast._get_ray_directions(player)
+        cos = cast.cos_deltas_zoomed if player.zoomed else cast.cos_deltas
+        rays = np.arange(self.width) * len(dx) // self.width
+        self.dx, self.dy = dx[rays] / cos[rays], dy[rays] / cos[rays]
+        self.scale = H * cast.zoom
+        self.eye, self.horizon = cast.eye, cast.horizon
+        self.depth = np.full((self.width, self.height), np.inf, np.float32)
+        self.color = np.zeros(self.depth.shape, np.uint32)
+
+    def edge(self, height: Any, at: Any) -> Any:
+        """First row at or below an edge, clipped before integer conversion."""
+        screen = self.horizon + height / np.maximum(0.001, at)
+        return np.ceil(np.clip(screen / self.step, 0, self.height)).astype(np.int32)
+
+    def present(self, cast: Any, screen: pg.Surface) -> None:
+        """Exactly match the coverage mask to the scaled colour samples."""
+        if accelerator and screen.get_bytesize() == 4:
+            from ._spans import present
+
+            depth = cast.cover.depth
+            if not depth.flags.f_contiguous:
+                depth = cast.cover.depth = np.empty((W, H), np.float32, order="F")
+            present(
+                self.color, self.depth, pg.surfarray.pixels2d(screen), depth, self.step
+            )
+            return
+        floor = pg.Surface(self.color.shape, depth=32)
+        pg.surfarray.blit_array(floor, self.color)
+        layer = pg.transform.scale(floor, (W, H))
+        depth = self.depth.repeat(self.step, 0).repeat(self.step, 1)
+        np.copyto(
+            pg.surfarray.pixels2d(screen),
+            pg.surfarray.pixels2d(layer),
+            where=np.isfinite(depth),
+        )
+        cast.cover.depth = depth
+
+
+class Cells(NamedTuple):
+    column: Any
+    row: Any
+    tile_x: Any
+    tile_y: Any
+    depth: Any
+    face: Any
+
+
+def spans(top: Any, bottom: Any) -> tuple[Any, Any, Any]:
+    """Expand only positive spans to column, segment and scanline indices."""
+    counts = bottom - top
+    col, seg = np.nonzero(counts > 0)
+    sizes = counts[col, seg]
+    idx = np.repeat(np.arange(len(col)), sizes)
+    starts = top[col, seg] - (np.cumsum(sizes) - sizes)
+    row = np.arange(len(idx)) + starts[idx]
+    return col[idx], seg[idx], row
+
+
+def _landscape(view: View, cast: Any) -> Cells:
+    """Walk the entire skyline so rooftops and distant ridges survive a jump."""
+    land = cast.land
+    limit = len(land.z)
+    lines = np.arange(limit + 1)[None, :]
+    cuts = np.concatenate(
+        ((lines - view.x) / view.dx[:, None], (lines - view.y) / view.dy[:, None]),
+        axis=1,
     )
+    cuts = np.sort(np.where(cuts > 0, cuts, limit * 2), axis=1)
+    cuts = np.minimum(cuts[:, : limit * 2], limit * 2)
+    start = np.pad(cuts[:, :-1], ((0, 0), (1, 0)))
+    mid = 0.5 * (start + cuts)
+    x = view.x + view.dx[:, None] * mid
+    y = view.y + view.dy[:, None] * mid
+    valid = (x >= 0) & (x < limit) & (y >= 0) & (y < limit) & (start < cuts)
+    a = np.clip(x.astype(np.int32), 0, limit - 1)
+    b = np.clip(y.astype(np.int32), 0, limit - 1)
+    z = land.z[b, a] + (cast.np_grid[b, a] != 0)
+    height = (view.eye - z) * view.scale
+    top = view.edge(height, np.where(height > 0, cuts, start))
+    top[~valid] = view.height
+    top = np.minimum.accumulate(top, axis=1)
+    bottom = np.pad(top[:, :-1], ((0, 0), (1, 0)), constant_values=view.height)
+    col, seg, row = spans(top, bottom)
+    near = start[col, seg]
+    delta = row * view.step - view.horizon
+    floor = height[col, seg] / np.maximum(delta, 1)
+    face = (delta <= 0) | (floor < near)
+    depth = np.where(face, near, floor)
+    return Cells(col, row, a[col, seg], b[col, seg], depth, face)
+
+
+def materials(cast: Any) -> Any:
+    """Create one shared layer index per tile, including live destructible cover."""
+    land = cast.land
+    layers = np.ones(land.z.shape, np.int8)
+    layers[land.pits] = 2 + land.index
+    layers[land.deck] = 5
+    layers[cast.np_grid != 0] = 0
+    if land.site:
+        center = len(land.z) // 2
+        for sign in (-1, 1):
+            layers[center - 6 : center + 2, center + sign * land.radius] = 8
+        for x, y in land.crates:
+            layers[y, x] = 9
+    return layers
+
+
+def _paint(view: View, cast: Any, cells: Cells) -> None:
+    land = cast.land
+    col, row, a, b, depth, face = cells
+    x, y = view.x + view.dx[col] * depth, view.y + view.dy[col] * depth
+    u, v = (x * 256).astype(int) & 255, (y * 256).astype(int) & 255
+    light = np.clip(12 - depth * 0.58, 0, 12).astype(int)
+    color = cast.deck_bank[light, u, v]
+    layer = materials(cast)[b, a]
+    wall = layer == 0
+    # Walls and vertical risers wrap in world space, including the ridge tops.
+    panel = wall | face
+    high = view.eye - (row * view.step - view.horizon) * depth / view.scale
+    t = np.where(face, ((land.z[b, a] - high) * 256).astype(int) & 255, v)
+    s = np.where(face, (u + v) & 255, u)
+    shade = np.maximum(0, light - 2 * (face & (u == 0)))
+    color[panel] = cast.wall_bank[shade[panel], s[panel], t[panel]]
+    pit = (layer == 2 + land.index) & ~panel
+    deck = (layer == 5) & ~panel
+    flow = land.clock // (6 if land.index == 2 else 2)
+    color[pit] = tiles()[land.index, (u[pit] + flow) & 255, v[pit]]
+    color[deck] = tiles()[3, u[deck], v[deck]]
+    if land.site:
+        site = layer >= 8
+        color[site] = tiles("foundry")[layer[site] - 6, s[site], t[site]]
+    view.color[col, row] = color
+    view.depth[col, row] = depth
 
 
 def draw(cast: Any, screen: pg.Surface, p: Any) -> None:
-    land = cast.land
-    distance, _, hit, side, cos = cast._calculate_rays(p)
-    cast.z_buffer = distance
-    # Preserve an exact silhouette on the original rays, even at low quality.
-    dx, dy = cast._get_ray_directions(p)
-    scale = H * cast.zoom
-    wall = np.maximum(0.001, distance * cos)
-    z = land.z[
-        (p.y + dy * (distance - 0.001)).astype(int),
-        (p.x + dx * (distance - 0.001)).astype(int),
-    ]
-    top = cast.horizon + (cast.eye - z - 1) * scale / wall
-    cast.wall_top = top
-    ray = np.arange(W) * len(dx) // W
-    cover = cast.cover.depth
-    cover.fill(np.inf)
-    np.copyto(cover, wall[ray, None], where=np.arange(H) >= top[ray, None])
-    rows = np.arange(
-        max(0, int(top.min())), min(H, int((top + scale / wall).max()) + 1)
-    )
-    v = (rows[None, :] - top[:, None]) * (256 * wall / scale)[:, None]
-    light = np.clip(12 - distance * 0.45 - side * 3, 0, 12).astype(int)
-    paint = cast.wall_bank[
-        light[:, None], (hit * 255).astype(int)[:, None], np.clip(v, 0, 255).astype(int)
-    ]
-    pixels = pg.surfarray.pixels2d(screen)
-    if rows.size:
-        np.copyto(
-            pixels[:, rows[0] : rows[-1] + 1],
-            paint[ray],
-            where=((v >= 0) & (v < 256))[ray],
+    """Paint the height field and optional floating gallery without a GL device."""
+    start = perf_counter()
+    view = View(cast, p)
+    if accelerator:
+        from .gallery import _bounds, _palette
+
+        land = cast.land
+        bounds = _bounds(len(land.z) // 2, land.solids) if land.site else None
+        painter = accelerator(
+            view, cast, (tiles(), _palette(land.index)), materials(cast)
         )
-    del pixels
-    # Rasterise floor spans at half resolution. Each ray enters cells in order,
-    # emitting just the pixels above the previous near edge.
-    step = max(2, cast.render_scale)
-    indices = ray[::step]
-    dx, dy = dx[indices], dy[indices]
-    stop = distance[indices, None]
-    lines = np.arange(1, len(land.z))[None, :]
-    lines = lines[
-        :,
-        max(0, int(min(p.x, p.y) - distance.max()) - 1) : int(
-            max(p.x, p.y) + distance.max()
-        )
-        + 1,
-    ]
-    cuts = np.concatenate(
-        ((lines - p.x) / dx[:, None], (lines - p.y) / dy[:, None]), axis=1
-    )
-    cuts = np.sort(np.where((cuts > 0) & (cuts < stop), cuts, stop), axis=1)
-    cuts = cuts[:, : int(np.max(np.sum(cuts < stop, axis=1))) + 1]
-    start = np.pad(cuts[:, :-1], ((0, 0), (1, 0)))
-    mid = (cuts + start) * 0.5
-    a = (p.x + dx[:, None] * mid).astype(int)
-    b = (p.y + dy[:, None] * mid).astype(int)
-    height = (cast.eye - land.z[b, a]) * scale / cos[indices, None]
-    edges = cast.horizon + height / np.maximum(
-        0.001, np.where(height >= 0, cuts, start)
-    )
-    top = np.minimum.accumulate(
-        np.clip(np.ceil(edges / 2), 0, H // 2).astype(int), axis=1
-    )
-    counts = -np.diff(top, axis=1, prepend=H // 2)
-    col, seg = np.nonzero(counts)
-    sizes = counts[col, seg]
-    idx = np.repeat(np.arange(len(col)), sizes)
-    r, s = col[idx], seg[idx]
-    row = top[r, s] + np.arange(len(idx)) - (np.cumsum(sizes) - sizes)[idx]
-    run = np.maximum(0.001, start[r, s])
-    delta = row * 2 - cast.horizon
-    d = np.divide(height[r, s], delta, out=run.copy(), where=delta > 0)
-    face = (d < run) | (delta <= 0)
-    d = np.where(face, run, d)
-    x, y = p.x + dx[r] * d, p.y + dy[r] * d
-    u, t = (x * 128).astype(int) & 255, (y * 128).astype(int) & 255
-    shade = np.clip(12 - d, 0, 12).astype(int)
-    color = cast.deck_bank[shade, u, t].copy()
-    i, j = a[r, s], b[r, s]
-    pit = land.pits[j, i]
-    deck = land.deck[j, i]
-    flow = land.clock // (6 if land.index == 2 else 2)
-    color[pit] = tiles()[land.index, (u[pit] + flow) & 255, t[pit]]
-    color[deck] = tiles()[
-        3, (x[deck] * 256).astype(int) & 255, (y[deck] * 256).astype(int) & 255
-    ]
-    color[face] = cast.wall_bank[
-        shade[face],
-        (u[face] + t[face]) & 255,
-        ((row[face] * 2 - cast.horizon) * d[face] * 256 / scale).astype(int) & 255,
-    ]
-    if land.kind == "void":
-        color[pit & ~face] = tiles()[
-            2, (r[pit & ~face] + flow) & 255, row[pit & ~face] & 255
-        ]
-    buf = np.zeros((len(dx), H // 2), np.uint32)
-    buf[r, row] = color
-    depth = np.full(buf.shape, np.inf, np.float32)
-    depth[r, row] = d * cos[indices[r]]
-    floor = pg.Surface(buf.shape, depth=32)
-    pg.surfarray.blit_array(floor, buf)
-    layer = pg.transform.scale(floor, (W, H))
-    dist = depth.repeat(step, 0)[:W].repeat(2, 1)
-    np.copyto(
-        pg.surfarray.pixels2d(screen),
-        pg.surfarray.pixels2d(layer),
-        where=np.isfinite(dist),
-    )
-    np.minimum(cover, dist + 0.025, out=cover)
+        painter.draw(cast.np_grid, bounds)
+    else:
+        _paint(view, cast, _landscape(view, cast))
+        if cast.land.site:
+            from .gallery import draw as draw_gallery
+
+            draw_gallery(view, cast.land)
+    view.present(cast, screen)
+    record(cast, view.step, perf_counter() - start)

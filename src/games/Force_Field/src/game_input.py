@@ -69,6 +69,8 @@ class GameInputHandler:
         game.paused = True
         game.pause_row = 0
         self.sound_manager.pause_all()
+        if hasattr(game, "wheel"):
+            game.wheel.finish(game)
         game.pause_start_time = pygame.time.get_ticks()
         self._set_mouse_grab(False)
 
@@ -157,7 +159,14 @@ class GameInputHandler:
         events = (
             menu_events(self.game) if self.game.paused else devices.events(self.game)
         )
+        from .wheel import Selector
+
+        selector = getattr(self.game, "wheel", None)
+        if isinstance(selector, Selector):
+            selector.update(self.game)
         for event in events:
+            if isinstance(selector, Selector) and selector.handle(self.game, event):
+                continue
             if event.type == pygame.QUIT:
                 self._game.running = False
             elif event.type == getattr(pygame, "WINDOWFOCUSLOST", None):
@@ -298,7 +307,7 @@ class GameInputHandler:
         elif pressed("jump"):
             self.player.jump(self.game.game_map)
         elif pressed("next_weapon"):
-            self._cycle_weapon(-1)
+            self.game.wheel.start(self.game, event)
         elif pressed("reload"):
             if not self.game.squad_mode or not self.game.sector.squad.revive(self.game):
                 self.player.reload()

@@ -28,12 +28,21 @@ class SoundManager(SoundManagerBase):
             return
         if not hasattr(pg.mixer, "Channel") or not pg.mixer.get_init():
             return
-        alert, voice = pg.mixer.Channel(0), pg.mixer.Channel(1)
         if name in ("windup", "enemy_shoot"):
-            voice.stop()
-            alert.play(self.sounds[name], maxtime=240)
-        elif not (alert.get_busy() or voice.get_busy()):
+            self.alert(name, (1.0, 1.0))
+            return
+        alert, voice = pg.mixer.Channel(0), pg.mixer.Channel(1)
+        if not (alert.get_busy() or voice.get_busy()):
             voice.play(self.sounds[name])
+
+    def alert(self, name: str, volumes: tuple[float, float]) -> None:
+        """Give combat warnings priority over voices without panning other effects."""
+        if not self.sound_enabled or name not in self.sounds or not pg.mixer.get_init():
+            return
+        alert, voice = pg.mixer.Channel(0), pg.mixer.Channel(1)
+        voice.stop()
+        alert.play(self.sounds[name], maxtime=240)
+        alert.set_volume(*volumes)
 
     def get_game_name(self) -> str:
         """Return the game name for asset loading."""
@@ -41,6 +50,15 @@ class SoundManager(SoundManagerBase):
 
     # Map logical names to filenames
     SOUND_FILES = {
+        "bank": "bank.wav",
+        "beat": "beat.wav",
+        "shoot_bubble": "bubble.wav",
+        "shoot_disco": "disco.wav",
+        "shoot_duck": "duck.wav",
+        "shoot_pizza": "pizza.wav",
+        "shoot_plunger": "plunger.wav",
+        "pop": "pop.wav",
+        "shoot_popcorn": "popcorn.wav",
         "bay_bee": "bay_bee.wav",
         "wee_oh": "wee_oh.wav",
         "buzz": "buzz.wav",

@@ -14,7 +14,7 @@ from games.shared.bot_renderer import BotRenderer
 from games.shared.raycaster import Raycaster
 
 from . import constants as cfg
-from . import firelight, visibility
+from . import firelight, illumination, visibility
 from .edition import Edition, uses_models
 
 if TYPE_CHECKING:
@@ -149,25 +149,18 @@ def environment(level: int) -> tuple[pg.Surface, pg.Surface, pg.Surface]:
     return sky, panel, deck
 
 
-def materials(panel: pg.Surface, deck: pg.Surface) -> tuple[Any, Any]:
-    def shades(texture: pg.Surface) -> Any:
-        layers = []
-        for shade in range(48, 256, 16):
-            layer = texture.copy()
-            layer.fill(
-                (shade, shade, min(255, shade + 22)), special_flags=pg.BLEND_RGB_MULT
-            )
-            layers.append(pg.surfarray.array2d(layer))
-        return np.stack(layers).view(np.uint32)
-
-    return shades(panel), shades(deck)
-
-
 class Breach(Raycaster):
     """Render a perspective deck and shaded panels using the original wall hits."""
 
     world: Any = None
     wall_top: Any
+
+    def set_render_scale(self, scale: int) -> None:
+        """Let F11 restore full resolution after sustained slow frames."""
+        super().set_render_scale(scale)
+        self.slow = 0
+        if self.world is not None:
+            self.world.slow = 0
 
     def draw(self, game: Game, offset: float) -> None:
         player = game.player
@@ -187,6 +180,12 @@ class Breach(Raycaster):
             self._update_ray_angles()
         self.half = self.config.HALF_FOV / (2 if player.zoomed else 1)
         self.zoom = visibility.magnification(self.half)
+        from . import relief
+        from .terrain import Terrain
+
+        land = getattr(game.game_map, "terrain", None)
+        self.land = land if game.enhanced and isinstance(land, Terrain) else None
+        self.eye = self.land.eye(player) if self.land else 0.5
         key = (game.level, game.edition, game.gpu_scenery)
         if getattr(self, "sector_number", None) != key:
             self.sky, panel, deck = environment(game.level)
@@ -213,14 +212,9 @@ class Breach(Raycaster):
 
                     logging.warning("GPU initialization failed: %s", exc)
             if not self.world:
-                self.wall_bank, self.deck_bank = materials(panel, deck)
+                self.wall_bank, self.deck_bank = illumination.materials(panel, deck)
+                self.haze = illumination.haze(self.sky, game.level)
             self.sector_number = key
-        from . import relief
-        from .terrain import Terrain
-
-        land = getattr(game.game_map, "terrain", None)
-        self.land = land if game.enhanced and isinstance(land, Terrain) else None
-        self.eye = self.land.eye(player) if self.land else 0.5
         if not self.world or not self.land:
             self._landscape(game.screen, player)
         if self.land:
@@ -232,8 +226,12 @@ class Breach(Raycaster):
                 relief.draw(self, game.screen, player)
         else:
             self._panels(game.screen, player)
+        if not (self.world and self.land):
+            illumination.software(self, game)
+        illumination.contacts(self, game)
         if not uses_models(self):
             self._specimens(game)
+        illumination.weather(self, game)
         firelight.draw(self, game)
 
     def _landscape(self, screen: pg.Surface, player: Player) -> None:
@@ -242,6 +240,10 @@ class Breach(Raycaster):
         for x in (-shift, self.sky.get_width() - shift):
             screen.blit(self.sky, (x, self.horizon - SKY_HEIGHT))
         if self.land:
+            # Reflected haze connects the sky and the far perimeter below eye level.
+            if self.horizon < HEIGHT:
+                for x in (-shift, self.sky.get_width() - shift):
+                    screen.blit(self.haze, (x, self.horizon))
             return
         depth = HEIGHT - max(0, self.horizon)
         if depth <= 0:
@@ -308,7 +310,12 @@ class Breach(Raycaster):
             if pos:
                 actors.append((pos, bot))
         for pos, bot in sorted(actors, key=lambda pair: -pair[0].depth):
-            self._monster(game, bot, pos)
+            if game.animated_sprites or game.edition is Edition.BREACH:
+                from . import turntable
+
+                turntable.draw(game, bot, pos)
+            else:
+                self._monster(game, bot, pos)
 
     def _monster(self, game: Game, bot: Bot, pos: visibility.Projection) -> None:
         scale = float(bot.type_data.get("scale", 1))
@@ -323,10 +330,10 @@ class Breach(Raycaster):
         bounds = pg.Rect(pos.x - size // 2, feet - size, size, size).inflate(
             2 * pad, 2 * pad
         )
-        if not self.cover.visible(bounds, pos.depth):
-            return
         if bot.enemy_type == "manta":
             bounds.y -= round((0.15 + 0.07 * math.sin(bot.orbit * 0.1)) * size)
+        if not self.cover.visible(bounds, pos.depth):
+            return
         if modern:
             sprite = self._specimen_frame(bot, size)
         else:

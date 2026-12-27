@@ -12,7 +12,9 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+from .impacts import strike
 from .projectile import Projectile
+from .solids import walkable
 
 if TYPE_CHECKING:
     from .map import Map
@@ -30,6 +32,7 @@ class BotBehaviorMixin:
 
     if TYPE_CHECKING:
 
+        def has_line_of_sight(self, game_map: Map, player: Player) -> bool: ...
         def _try_attack(self, *args: Any, **kwargs: Any) -> Projectile | None: ...
         def _update_default_movement(
             self, game_map: Map, player: Player, other_bots: list
@@ -58,10 +61,10 @@ class BotBehaviorMixin:
             self.vy *= scale
         new_x = self.x + self.vx
         new_y = self.y + self.vy
-        if game_map.is_wall(new_x, self.y):
+        if not walkable(game_map, self.x, self.y, new_x, self.y):
             self.vx *= -0.8
             new_x = self.x
-        if game_map.is_wall(self.x, new_y):
+        if not walkable(game_map, new_x, self.y, new_x, new_y):
             self.vy *= -0.8
             new_y = self.y
         return new_x, new_y
@@ -71,7 +74,11 @@ class BotBehaviorMixin:
         dist_new = math.sqrt((new_x - player.x) ** 2 + (new_y - player.y) ** 2)
         if dist_new < 1.0:
             if not player.god_mode:
-                player.take_damage(self.damage)
+                strike(
+                    player,
+                    self.damage,
+                    math.atan2(self.y - player.y, self.x - player.x),
+                )
             self.vx *= -1.0
             self.vy *= -1.0
 
@@ -87,7 +94,8 @@ class BotBehaviorMixin:
         self.x = new_x
         self.y = new_y
         self.angle = math.atan2(self.vy, self.vx)
-        self._check_ball_crush(new_x, new_y, player)
+        if dist_sq < 2 and self.has_line_of_sight(game_map, player):
+            self._check_ball_crush(new_x, new_y, player)
         return None
 
     # ------------------------------------------------------------------
@@ -97,9 +105,17 @@ class BotBehaviorMixin:
     def _update_behavior_ninja(
         self, game_map: Map, player: Player, dist_sq: float, other_bots: list
     ) -> Projectile | None:
-        if dist_sq < 1.44 and self.attack_timer <= 0:  # 1.2^2
+        if (
+            dist_sq < 1.44
+            and self.attack_timer <= 0
+            and self.has_line_of_sight(game_map, player)
+        ):  # 1.2^2
             if not player.god_mode:
-                player.take_damage(self.damage)
+                strike(
+                    player,
+                    self.damage,
+                    math.atan2(self.y - player.y, self.x - player.x),
+                )
             self.attack_timer = 30
             return None
 

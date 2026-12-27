@@ -365,5 +365,113 @@
             236,
             255
         ]
+    },
+    "duck": {
+        "name": "Quackshot",
+        "key": "[",
+        "damage": 49,
+        "range": 22,
+        "ammo": 96,
+        "cooldown": 12,
+        "clip_size": 9,
+        "reload_time": 56,
+        "automatic": true,
+        "fire_mode": "projectile",
+        "projectile_speed": 0.34,
+        "projectile_color": [
+            255,
+            195,
+            35
+        ]
+    },
+    "pizza": {
+        "name": "Pizza Wheel",
+        "key": "]",
+        "damage": 57,
+        "range": 10,
+        "ammo": 40,
+        "cooldown": 26,
+        "clip_size": 5,
+        "reload_time": 72,
+        "automatic": false,
+        "fire_mode": "projectile",
+        "projectile_speed": 0.4,
+        "projectile_color": [
+            255,
+            89,
+            44
+        ]
+    },
+    "popcorn": {
+        "name": "Kettle Pop",
+        "key": ";",
+        "damage": 46,
+        "range": 12,
+        "ammo": 60,
+        "cooldown": 19,
+        "clip_size": 6,
+        "reload_time": 62,
+        "automatic": false,
+        "fire_mode": "projectile",
+        "projectile_speed": 0.31,
+        "projectile_color": [
+            255,
+            218,
+            133
+        ]
+    },
+    "bubble": {
+        "name": "Bubble Bath",
+        "key": "'",
+        "damage": 25,
+        "range": 14,
+        "ammo": 84,
+        "cooldown": 13,
+        "clip_size": 12,
+        "reload_time": 55,
+        "automatic": true,
+        "fire_mode": "projectile",
+        "projectile_speed": 0.27,
+        "projectile_color": [
+            80,
+            247,
+            240
+        ]
+    },
+    "disco": {
+        "name": "Disco Fever",
+        "key": ",",
+        "damage": 32,
+        "range": 11,
+        "ammo": 32,
+        "cooldown": 39,
+        "clip_size": 4,
+        "reload_time": 87,
+        "automatic": false,
+        "fire_mode": "projectile",
+        "projectile_speed": 0.36,
+        "projectile_color": [
+            235,
+            92,
+            254
+        ]
+    },
+    "plunger": {
+        "name": "Plunge Line",
+        "key": ".",
+        "damage": 65,
+        "range": 16,
+        "ammo": 66,
+        "cooldown": 22,
+        "clip_size": 6,
+        "reload_time": 61,
+        "automatic": false,
+        "fire_mode": "projectile",
+        "projectile_speed": 0.44,
+        "projectile_color": [
+            255,
+            109,
+            84
+        ]
     }
 }

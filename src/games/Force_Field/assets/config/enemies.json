@@ -334,5 +334,77 @@
         "damage_mult": 0.8,
         "scale": 1.12,
         "visual_style": "monster"
+    },
+    "pickup_duck": {
+        "color": [
+            255,
+            195,
+            35
+        ],
+        "health_mult": 1.0,
+        "speed_mult": 0.0,
+        "damage_mult": 0.0,
+        "scale": 0.5,
+        "visual_style": "item"
+    },
+    "pickup_pizza": {
+        "color": [
+            255,
+            89,
+            44
+        ],
+        "health_mult": 1.0,
+        "speed_mult": 0.0,
+        "damage_mult": 0.0,
+        "scale": 0.5,
+        "visual_style": "item"
+    },
+    "pickup_popcorn": {
+        "color": [
+            255,
+            218,
+            133
+        ],
+        "health_mult": 1.0,
+        "speed_mult": 0.0,
+        "damage_mult": 0.0,
+        "scale": 0.5,
+        "visual_style": "item"
+    },
+    "pickup_bubble": {
+        "color": [
+            80,
+            247,
+            240
+        ],
+        "health_mult": 1.0,
+        "speed_mult": 0.0,
+        "damage_mult": 0.0,
+        "scale": 0.5,
+        "visual_style": "item"
+    },
+    "pickup_disco": {
+        "color": [
+            235,
+            92,
+            254
+        ],
+        "health_mult": 1.0,
+        "speed_mult": 0.0,
+        "damage_mult": 0.0,
+        "scale": 0.5,
+        "visual_style": "item"
+    },
+    "pickup_plunger": {
+        "color": [
+            255,
+            109,
+            84
+        ],
+        "health_mult": 1.0,
+        "speed_mult": 0.0,
+        "damage_mult": 0.0,
+        "scale": 0.5,
+        "visual_style": "item"
     }
 }

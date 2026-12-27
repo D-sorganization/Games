@@ -60,6 +60,12 @@ def build(root: Pose, b: Bot, tick: int, timer: int, far: bool) -> None:
         hide, light = 0xDE4121, 0xFFBD21
     t = 0.0 if b.frozen or b.gel else tick * 0.083 + b.x * 0.3
     u = b.walk_animation
+    if b.dance:
+        beat = b.dance * 0.349066
+        u += beat
+        root = root.joint(
+            0, 0, 0.082 * abs(sin(beat)), roll=0.16 * sin(beat), yaw=0.38 * cos(beat)
+        )
     swing = sin(u)
     kick = b.shoot_animation
     charge = 1 - timer / b.cue_length if b.winding_up(timer) else 0
@@ -67,7 +73,8 @@ def build(root: Pose, b: Bot, tick: int, timer: int, far: bool) -> None:
     low = k in {"shardback", "dinosaur", "beast"}
     heavy = k in SPIKED or k == "minigunner"
     infant = "baby" in k
-    root.part(0, 0, 0.006, 0.277, 0.32 if low else 0.20, 0.009, 0x161728)
+    from . import carving
+
     hip = 0.46 + 0.036 * abs(swing) + 0.012 * sin(t) - 0.05 * charge
     if floating:
         hip = 0.57 + 0.066 * sin(t)
@@ -131,6 +138,9 @@ def build(root: Pose, b: Bot, tick: int, timer: int, far: bool) -> None:
         pitch=0.06 * cos(t) - 0.15 * kick,
         scale=1.36 if infant else 1.15 if heavy else 0.84,
     )
+    colors = hide, plate, light
+    carving.shell(body, k, colors, width, far)
+    carving.mask(skull, k, colors, t, far)
     visor = k in RANGED or k == "ninja"
     skull.part(0, 0, 0, 0.142, 0.125, 0.137, hide, int(visor), 0.11)
     skull.part(0, 0.106, 0.011, 0.133, 0.037, 0.056, DARK)
@@ -211,7 +221,7 @@ def build(root: Pose, b: Bot, tick: int, timer: int, far: bool) -> None:
                     0, 0, -0.323, 0.033, 0.028, 0.062, light, taper=0.55, glow=0.57
                 )
         else:
-            for step in ((-1, 1) if low else (1,)):
+            for step in (-1, 1) if low else (1,):
                 x = s * width * 0.62
                 y = step * 0.17 if low else 0.0
                 gait = step * s

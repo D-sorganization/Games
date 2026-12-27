@@ -66,6 +66,7 @@ def test_silent_boot_and_mission_flow(tmp_path):
     )
     assert result.returncode == 0, result.stderr.decode()
     assert b"Breach, Classic and Terrain Classic passed" in result.stdout
+    assert result.stdout.count(b"Midway preset and weapon wheel passed") == 3
 
 
 def test_pause_has_only_one_focused_action():
