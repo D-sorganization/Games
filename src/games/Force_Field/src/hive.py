@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING
 
 import pygame as pg
 
-from games.shared.utils import has_line_of_sight
-
 from . import constants as cfg
 from .projectile import Projectile
+from .solids import TOP, obstructed
+from .terrain import Terrain, has_line_of_sight
 
 if TYPE_CHECKING:
     from .game import Game
@@ -44,6 +44,10 @@ def launch(game: Game, lob: bool) -> None:
     else:
         shot = drone(p.x, p.y, p.angle)
         game.sound_manager.play_sound("buzz")
+    if p.upper is True:
+        shot.loft = True
+        shot.z += TOP - game.game_map.terrain.floor(p.x, p.y)
+    shot.shooter = game.hero
     game.entity_manager.add_projectile(shot)
 
 
@@ -59,7 +63,11 @@ def burst(game: Game, shot: Projectile) -> None:
     game.sound_manager.play_sound("swarm")
     for i in range(SWARM):
         bee = drone(shot.x, shot.y, math.tau * i / SWARM)
+        bee.shooter = shot.shooter
         bee.z = 0.22 + i * 0.065
+        if shot.loft:
+            bee.loft = True
+            bee.z = max(0.04, shot.z) + i * 0.009
         bee.speed += 0.008 * (i % 4)
         game.entity_manager.add_projectile(bee)
 
@@ -124,14 +132,12 @@ def advance(game: Game, shot: Projectile) -> None:
             default=None,
         )
         shot.attached = target
-    if shot.age > 5:
-        shot.z = 0.52 + 0.13 * math.sin(shot.age * 0.28 + shot.speed * 372)
     if target is not None:
         tx, ty = target.x, target.y
-        clear = has_line_of_sight(shot.x, shot.y, tx, ty, arena)
+        clear = has_line_of_sight(shot.x, shot.y, tx, ty, arena, source_height=shot.z)
         distance = math.hypot(tx - shot.x, ty - shot.y)
         if clear and shot.age > 4 and distance < 0.44:
-            game.combat_system.hazard_hit(target, shot.damage)
+            game.combat_system.hazard_hit(target, shot.damage, shot.shooter)
             shot.alive = False
             return
         if not clear:
@@ -146,7 +152,38 @@ def advance(game: Game, shot: Projectile) -> None:
     if arena.is_wall(x, y) or arena.is_wall(shot.x, y) or arena.is_wall(x, shot.y):
         shot.angle += math.pi / 2
         return
+    if not _glide(arena, shot, x, y):
+        shot.angle += math.pi / 2
+        return
     shot.x, shot.y = x, y
+
+
+def _glide(arena: Map, shot: Projectile, x: float, y: float) -> bool:
+    """Keep flight continuous over high steps and test the whole swept path."""
+    desired = shot.z
+    if shot.age > 5:
+        desired = 0.52 + 0.13 * math.sin(shot.age * 0.28 + shot.speed * 372)
+    land = getattr(arena, "terrain", None)
+    if not isinstance(land, Terrain):
+        shot.z = desired
+        return True
+    start = land.floor(shot.x, shot.y) + shot.z
+    floor = land.floor(x, y)
+    if floor >= start:
+        return False
+    # Ease onto the lower flight path after leaving the last stair or gallery.
+    desired = 0.52 if shot.loft else desired
+    end = start + max(-0.075, min(0.075, floor + desired - start))
+    origin = (shot.x, shot.y, start)
+    if obstructed(land, origin, (x, y, end)):
+        if start <= TOP or obstructed(land, origin, (x, y, start)):
+            return False
+        end = start
+    if end <= floor:
+        return False
+    shot.z = end - floor
+    shot.loft = shot.z > 0.68
+    return True
 
 
 @lru_cache(maxsize=1)

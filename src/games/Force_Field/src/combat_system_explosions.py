@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pygame
 
 from . import constants as C
+from .trace import exposed
 
 if TYPE_CHECKING:
     from .game import Game
@@ -34,7 +35,7 @@ class _CombatSystemExplosionsMixin:
         """Return the active player, raising ValueError if none exists."""
         ...
 
-    def _handle_kill(self, bot: object) -> None:  # type: ignore[empty-body]
+    def _handle_kill(self, bot: object, shooter: str = "") -> None:  # type: ignore[empty-body]
         """Record a kill -- implemented in CombatSystem."""
         ...
 
@@ -52,11 +53,16 @@ class _CombatSystemExplosionsMixin:
             dx = bot.x - projectile.x
             dy = bot.y - projectile.y
             dist = math.sqrt(dx * dx + dy * dy)
-            if dist < C.BOMB_RADIUS:
+            if dist < C.BOMB_RADIUS and exposed(
+                self.game,
+                (projectile.x, projectile.y),
+                bot,
+                getattr(projectile, "z", 0.5),
+            ):
                 damage_factor = 1.0 - (dist / C.BOMB_RADIUS)
                 damage = int(1000 * damage_factor)
                 if bot.take_damage(damage):
-                    self._handle_kill(bot)
+                    self._handle_kill(bot, projectile.shooter)
                 if dist < 5.0 and dist_to_player < 20:
                     self.game.particle_system.add_explosion(
                         C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT // 2, count=3
@@ -109,7 +115,9 @@ class _CombatSystemExplosionsMixin:
                 continue
             if bot.alive:
                 dist = math.sqrt((bot.x - impact_x) ** 2 + (bot.y - impact_y) ** 2)
-                if dist < C.LASER_AOE_RADIUS:
+                if dist < C.LASER_AOE_RADIUS and exposed(
+                    self.game, (impact_x, impact_y), bot
+                ):
                     killed = bot.take_damage(500)
                     hits += 1
                     if killed:
@@ -157,11 +165,16 @@ class _CombatSystemExplosionsMixin:
             dx = bot.x - projectile.x
             dy = bot.y - projectile.y
             dist = math.sqrt(dx * dx + dy * dy)
-            if dist < radius:
+            if dist < radius and exposed(
+                self.game,
+                (projectile.x, projectile.y),
+                bot,
+                getattr(projectile, "z", 0.5),
+            ):
                 damage_factor = 1.0 - (dist / radius)
                 damage = int(projectile.damage * damage_factor)
                 if bot.take_damage(damage):
-                    self._handle_kill(bot)
+                    self._handle_kill(bot, projectile.shooter)
                 elif weapon_type == "freezer":
                     bot.freeze(180)  # Freeze for 3 seconds
 

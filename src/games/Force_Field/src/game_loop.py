@@ -40,7 +40,17 @@ def run(game: Game) -> None:
         clock = Cadence()
         while game.running:
             active = game.state == GameState.PLAYING and not game.paused
+            entering = game.state != GameState.PLAYING
             run_frame(game)
+            if (
+                entering
+                and game.running
+                and game.state == GameState.PLAYING
+                and not game.paused
+            ):
+                from .deploy import prepare
+
+                prepare(game)
             elapsed = game.clock.tick(FPS)
             if not game.running:
                 break
@@ -73,7 +83,8 @@ def run_frame(game: Game) -> None:
             game.ui_renderer.render_level_complete(game)
     elif game.state == GameState.GAME_OVER:
         game.handle_game_over_events()
-        game.ui_renderer.render_game_over(game)
+        if game.state == GameState.GAME_OVER:
+            game.ui_renderer.render_game_over(game)
 
 
 def _run_intro_frame(game: Game) -> None:
@@ -94,7 +105,11 @@ def _run_playing_frame(game: Game) -> None:
     if game.state != GameState.PLAYING or not game.running:
         return
     for _ in range(getattr(game, "pending_ticks", 1)):
-        if game.paused or game.state != GameState.PLAYING:
+        if (
+            game.paused
+            or game.state != GameState.PLAYING
+            or getattr(getattr(game, "wheel", None), "open", False) is True
+        ):
             break
         game.update_game()
         if game.damage_flash_timer > 0:

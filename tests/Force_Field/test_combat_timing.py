@@ -1,5 +1,6 @@
 """Exercise feedback against tick-indexed combat and squad inputs."""
 
+import math
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -84,13 +85,18 @@ def replay():
         if i == 80:
             g.player.x = 16
         scouts.tick(g)
-        wing.advance(g.game_map, (g.player.x, 6.5), (g.player.x, 6.5))
+        before = wing.x, wing.y
+        wing.advance(g.game_map, (g.player.x, 6.5))
+        assert math.dist(before, (wing.x, wing.y)) <= 0.180001
+        assert not g.game_map.is_wall(wing.x, wing.y)
         assert [c.name for c in scouts.cats] == ["Pixel", "Jarvis", "Friday"]
         assert all(not g.game_map.is_wall(c.x, c.y) for c in scouts.cats)
         if i == 35:
-            assert wing.x == 6.5
+            assert math.dist((wing.x, wing.y), (6.5, 6.5)) < 0.18
         if i == 80:
-            assert wing.x == 16 and all(abs(c.x - 16) < 0.2 for c in scouts.cats)
+            assert wing.x < 7 and all(abs(c.x - 16) < 0.2 for c in scouts.cats)
+        if i == 199:
+            assert math.dist((wing.x, wing.y), (16, 6.5)) < 0.18
         result.append((wing.x, wing.y, [(c.x, c.y) for c in scouts.cats]))
     return result
 

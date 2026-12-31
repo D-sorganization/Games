@@ -110,14 +110,14 @@ class UIRenderer(UIRendererBase):
 
     def render_level_complete(self, game: Game) -> None:
         """Render the level complete screen."""
-        if game.enhanced is True:
+        if isinstance(game.loadout, list):
             mission.results(game, True)
             return
         ui_progress_views.render_level_complete(self, game)
 
     def render_game_over(self, game: Game) -> None:
         """Render the game over screen."""
-        if game.enhanced is True:
+        if isinstance(game.loadout, list):
             mission.results(game, False)
             return
         ui_progress_views.render_game_over(self, game)

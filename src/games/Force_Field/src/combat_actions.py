@@ -11,6 +11,7 @@ import pygame
 from games.shared.constants import COMBO_TIMER_FRAMES
 
 from . import constants as C  # noqa: N812
+from .trace import exposed
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -38,6 +39,8 @@ def execute_melee_attack(game: Game) -> None:
     hits = 0
     for bot in game.bots:
         if not bot.alive or not _bot_in_melee_arc(player, bot):
+            continue
+        if not exposed(game, (bot.x, bot.y), player):
             continue
         if bot.take_damage(MELEE_DAMAGE):
             _record_melee_kill(game, bot)
@@ -78,10 +81,20 @@ def _bot_in_melee_arc(player: Player, bot: Bot) -> bool:
     return abs(angle_diff) <= MELEE_ARC / 2
 
 
+def credit(game: Game, shooter: str = "") -> None:
+    """Credit the original shooter, even after control transfers."""
+    game.kills += 1
+    if getattr(game, "squad_mode", False) is True:
+        name = shooter or game.hero
+        game.tally[name] += 1
+        if game.hero == "William" and name != game.hero:
+            game.announced += 1
+
+
 def _record_melee_kill(game: Game, bot: Bot) -> None:
     """Synchronize kill/combo state and emit the kill event."""
     game.sound_manager.play_sound("scream")
-    game.kills += 1
+    credit(game)
     game.kill_combo_count += 1
     game.kill_combo_timer = COMBO_TIMER_FRAMES
     game.last_death_pos = (bot.x, bot.y)

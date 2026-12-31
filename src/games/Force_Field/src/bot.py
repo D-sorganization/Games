@@ -5,11 +5,12 @@ import random
 from typing import TYPE_CHECKING
 
 from games.shared.constants import DEATH_ANIMATION_FRAMES, DISINTEGRATE_FRAMES
-from games.shared.utils import has_line_of_sight
 
 from . import constants as C  # noqa: N812
 from .bot_behaviors import BotBehaviorMixin
 from .projectile import Projectile
+from .solids import walkable
+from .terrain import has_line_of_sight
 
 if TYPE_CHECKING:
     from .custom_types import EnemyData
@@ -20,6 +21,10 @@ if TYPE_CHECKING:
 class Bot(BotBehaviorMixin):
     """Enemy bot with AI"""
 
+    dance = 0
+    stuck = 0
+    detour = False
+    waypoint: tuple[float, float] | None = None
     x: float
     y: float
     z: float
@@ -29,6 +34,8 @@ class Bot(BotBehaviorMixin):
     health: int
     max_health: int
     variant: int = -1
+    scent = 0
+    orbit = 0
     speed: float
     alive: bool
     attack_timer: int
@@ -131,7 +138,8 @@ class Bot(BotBehaviorMixin):
         self.pain_timer = 0
         self.frozen = False
         self.frozen_timer = 0
-        self.gel = self.burning = 0
+        self.saturated = False
+        self.gel = self.burning = self.suds = 0
         self.gust = 0.0
         self.gust_angle = 0.0
 
@@ -140,15 +148,22 @@ class Bot(BotBehaviorMixin):
     ) -> Projectile | None:
         """Update bot AI"""
         if self.alive:
+            self.dance = max(0, self.dance - 1)
+            self.scent = max(0, self.scent - 1)
             self.burning = max(0, self.burning - 1)
+            if self.suds:
+                self.suds -= 1
+                return None
             if self.gel:
                 self.gel -= 1
+                if not self.gel:
+                    self.saturated = False
                 return None
             if self.gust > 0.04:
                 for _ in range(3):
                     x = self.x + math.cos(self.gust_angle) * self.gust / 3
                     y = self.y + math.sin(self.gust_angle) * self.gust / 3
-                    if game_map.is_wall(x, y):
+                    if not walkable(game_map, self.x, self.y, x, y):
                         self.gust = 0
                         break
                     self.x, self.y = x, y
@@ -175,6 +190,8 @@ class Bot(BotBehaviorMixin):
                 self._update_default_movement(game_map, player, other_bots)
             return None
 
+        if self.enemy_type in ("shardback", "manta"):
+            return self._hunt(game_map, player, dist_sq, other_bots)
         # Dispatch to type-specific behavior
         handler_name = self._BEHAVIOR_DISPATCH.get(self.enemy_type)
         if handler_name is not None:
@@ -183,6 +200,36 @@ class Bot(BotBehaviorMixin):
 
         # Default behavior for types without a dedicated handler
         return self._update_behavior_standard(game_map, player, dist_sq, other_bots)
+
+    def _hunt(
+        self, arena: Map, p: Player, d2: float, others: list[Bot]
+    ) -> Projectile | None:
+        flying = self.enemy_type == "manta"
+        self.orbit += 1
+        if d2 > (65 if flying else 8) or not self.has_line_of_sight(arena, p):
+            self._update_default_movement(arena, p, others)
+        else:
+            self.attack_timer = max(0, self.attack_timer - 1)
+            if flying:
+                side = 0.058 if self.orbit % 120 < 60 else -0.058
+                x = self.x - side * math.sin(self.angle)
+                y = self.y + side * math.cos(self.angle)
+                if walkable(arena, self.x, self.y, x, y):
+                    self.x, self.y = x, y
+        shot = self._try_attack(
+            arena,
+            p,
+            d2,
+            attack_range_sq=144,
+            damage=self.damage,
+            speed=0.32 if flying else 0.14,
+            cooldown=66 if flying else 105,
+            color=(166, 98, 255) if flying else (255, 120, 40),
+            size=0.19 if flying else 0.39,
+        )
+        if shot:
+            shot.z = 0.68 if flying else 0.21
+        return shot
 
     def _check_status_effects(self) -> bool:
         """Check pain, frozen, and death states.
@@ -233,7 +280,8 @@ class Bot(BotBehaviorMixin):
 
     def winding_up(self, timer: int) -> bool:
         return 0 < timer <= self.cue_length and not (
-            self.gel
+            self.suds
+            or self.gel
             or self.frozen
             or self.pain_timer
             or self.gust > 0.04
@@ -289,11 +337,11 @@ class Bot(BotBehaviorMixin):
         """Check collisions against other bots and optionally push them (beast)."""
         collision_radius = 0.5 + (0.5 if self.enemy_type == "beast" else 0)
         col_sq = collision_radius * collision_radius
-        can_move_x = not game_map.is_wall(new_x, self.y)
-        can_move_y = not game_map.is_wall(self.x, new_y)
+        can_move_x = walkable(game_map, self.x, self.y, new_x, self.y)
+        can_move_y = walkable(game_map, self.x, self.y, self.x, new_y)
 
         for other_bot in other_bots:
-            if other_bot is self or other_bot.dead:
+            if other_bot is self or other_bot.dead or other_bot.is_item is True:
                 continue
             if (
                 abs(self.x - other_bot.x) > C.MAX_COLLISION_DIST
@@ -333,14 +381,18 @@ class Bot(BotBehaviorMixin):
                 can_move_x = False
                 if self.enemy_type == "beast":
                     push_x = other_bot.x + move_dx * 2
-                    if not game_map.is_wall(push_x, other_bot.y):
+                    if walkable(
+                        game_map, other_bot.x, other_bot.y, push_x, other_bot.y
+                    ):
                         other_bot.x = push_x
         if can_move_y:
             if (self.x - other_bot.x) ** 2 + (new_y - other_bot.y) ** 2 < col_sq:
                 can_move_y = False
                 if self.enemy_type == "beast":
                     push_y = other_bot.y + move_dy * 2
-                    if not game_map.is_wall(other_bot.x, push_y):
+                    if walkable(
+                        game_map, other_bot.x, other_bot.y, other_bot.x, push_y
+                    ):
                         other_bot.y = push_y
         return can_move_x, can_move_y
 
@@ -356,9 +408,12 @@ class Bot(BotBehaviorMixin):
     def _update_default_movement(
         self, game_map: Map, player: Player, other_bots: list[Bot]
     ) -> None:
-        # Move toward player (angle already set)
-        move_dx = math.cos(self.angle) * self.speed
-        move_dy = math.sin(self.angle) * self.speed
+        from . import navigation
+
+        old = (self.x, self.y)
+        course = navigation.bearing(self, game_map, player)
+        move_dx = math.cos(course) * self.speed
+        move_dy = math.sin(course) * self.speed
         new_x = self.x + move_dx
         new_y = self.y + move_dy
 
@@ -368,9 +423,10 @@ class Bot(BotBehaviorMixin):
 
         if can_move_x:
             self.x = new_x
-        if can_move_y:
+        if can_move_y and walkable(game_map, self.x, self.y, self.x, new_y):
             self.y = new_y
 
+        navigation.progress(self, game_map, old)
         self._update_walk_animation()
 
         if self.attack_timer > 0:
@@ -378,7 +434,14 @@ class Bot(BotBehaviorMixin):
 
     def has_line_of_sight(self, game_map: Map, player: Player) -> bool:
         """Check if bot has line of sight to player"""
-        return has_line_of_sight(self.x, self.y, player.x, player.y, game_map)
+        return has_line_of_sight(
+            self.x,
+            self.y,
+            player.x,
+            player.y,
+            game_map,
+            getattr(player, "upper", False) is True,
+        )
 
     @property
     def is_item(self) -> bool:
@@ -403,8 +466,13 @@ class Bot(BotBehaviorMixin):
         if self.dead or self.is_item:
             return False
 
-        self.health -= damage * (3 if is_headshot else 1)
-        if self.gel and damage > 0:
+        amount = damage * (3 if is_headshot else 1)
+        if self.scent:
+            amount = (amount * 3 + 1) // 2
+        elif self.enemy_type == "shardback" and not (is_headshot or self.frozen):
+            amount = (amount * 2 + 2) // 3
+        self.health -= amount
+        if self.gel and not self.saturated and damage > 0:
             self.gel = 0
             self.burning = 35
             self.health -= 165

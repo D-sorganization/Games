@@ -88,6 +88,8 @@ def check_game_over(game: Game) -> bool:
     player = _require_player(game)
     if player.alive:
         return False
+    if getattr(game, "squad_mode", False) is True and game.sector.squad.relief(game):
+        return True
     if game.lives > 1:
         game.lives -= 1
         game.respawn_player()
@@ -118,10 +120,13 @@ def update_screen_shake(game: Game) -> None:
 def check_portal_completion(game: Game) -> bool:
     """Spawn the exit portal and detect when the player reaches it."""
     player = _require_player(game)
+    from . import exits
+
     if not game.entity_manager.get_active_enemies() and game.portal is None:
         if game.sector.challenge(game) is True:
             return False
         game.spawn_portal()
+        exits.settle(game)
         game.damage_texts.append(
             {
                 "x": C.SCREEN_WIDTH // 2,
@@ -136,13 +141,19 @@ def check_portal_completion(game: Game) -> bool:
         return False
     dx = game.portal["x"] - player.x
     dy = game.portal["y"] - player.y
-    if dx * dx + dy * dy >= PORTAL_RADIUS_SQ:
+    if getattr(player, "upper", False) is True or dx * dx + dy * dy >= PORTAL_RADIUS_SQ:
+        return False
+    if not exits.reachable(game):
         return False
     level_time = (
         pygame.time.get_ticks() - game.level_start_time - game.total_paused_time
     ) / 1000.0
     game.level_times.append(level_time)
-    game.exit_started = -1  # Start the clock after presenting the first frame.
+    from .motion import reduced
+
+    # Start the flight clock with the first presented frame or go straight
+    # to the report when the player has opted out of rapid camera moves.
+    game.exit_started = None if reduced(game) else -1
     game.sound_manager.play_sound("shoot_plasma")
     game.state = GameState.LEVEL_COMPLETE
     pygame.mouse.set_visible(True)
@@ -237,12 +248,18 @@ def update_fog_of_war(game: Game) -> None:
 def check_item_pickups(game: Game) -> None:
     """Resolve pickup collisions and apply their inventory effects."""
     player = _require_player(game)
+    if getattr(player, "upper", False) is True:
+        return
     for bot in game.bots:
         if not bot.alive or not bot.enemy_type.startswith(ITEM_PREFIXES):
             continue
         dx = bot.x - player.x
         dy = bot.y - player.y
         if dx * dx + dy * dy >= PICKUP_RADIUS_SQ:
+            continue
+        from .trace import exposed
+
+        if not exposed(game, (player.x, player.y), bot):
             continue
         pickup_message, color = _apply_pickup_effect(game, bot)
         if not pickup_message:
@@ -359,6 +376,11 @@ def update_game(game: Game) -> None:
     if not game.cheat_mode_active:
         handle_keyboard_movement(game, keys)
     player.update()
+    from .terrain import Terrain
+
+    land = getattr(game_map, "terrain", None)
+    if isinstance(land, Terrain):
+        land.tick(game)
     update_fog_of_war(game)
     game.entity_manager.update_bots(game_map, player, game)
     check_item_pickups(game)
@@ -467,6 +489,7 @@ def _apply_weapon_pickup(
 ) -> tuple[str, tuple[int, int, int]]:
     """Unlock a weapon or top up its ammo if already unlocked."""
     player = _require_player(game)
+    label = C.WEAPONS[weapon_name]["name"].upper()
     if weapon_name not in game.unlocked_weapons:
         game.unlocked_weapons.add(weapon_name)
         mode = game.input_manager.pickup_mode
@@ -475,12 +498,12 @@ def _apply_weapon_pickup(
             and C.WEAPONS[weapon_name]["damage"] > player.get_current_weapon_damage()
         ):
             player.switch_weapon(weapon_name)
-        return f"{weapon_name.upper()} ACQUIRED!", C.CYAN
+        return f"{label} ACQUIRED!", C.CYAN
     if weapon_name not in player.ammo:
         return "", C.YELLOW
     clip_size = int(C.WEAPONS[weapon_name]["clip_size"])
     player.ammo[weapon_name] += clip_size * 2
-    return f"{weapon_name.upper()} AMMO", C.YELLOW
+    return f"{label} AMMO", C.YELLOW
 
 
 def _require_player(game: Game) -> Player:

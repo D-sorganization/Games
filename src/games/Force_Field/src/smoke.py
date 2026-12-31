@@ -11,8 +11,11 @@ from games.shared.constants import GameState
 from games.shared.game_launcher import setup_game_path
 
 from .crew import NAMES
+from .edition import Edition
 from .game import Game
 from .game_loop import run_frame
+from .midway import MIDWAY
+from .wheel import HOLD
 
 
 def smoke() -> None:
@@ -29,29 +32,43 @@ def smoke() -> None:
     with TemporaryDirectory() as folder:
         try:
             os.chdir(folder)
-            for enhanced in (True, False):
-                exercise(Game(), enhanced)
+            for edition in Edition:
+                exercise(Game(), edition)
                 pg.display.quit()
                 pg.display.init()
         finally:
             os.chdir(previous)
             pg.quit()
-    print("Breach and Classic passed")
+    print("Breach, Classic and Terrain Classic passed")
 
 
-def exercise(game: Game, enhanced: bool) -> None:
+def exercise(game: Game, edition: Edition) -> None:
     def key(code: int) -> None:
         pg.event.post(pg.event.Event(pg.KEYDOWN, key=code, unicode=""))
         run_frame(game)
 
     run_frame(game)
     key(pg.K_SPACE)
-    game.enhanced = enhanced
+    game.edition = edition
     key(pg.K_RETURN)
     assert game.state == GameState.MAP_SELECT
+    key(pg.K_F2)
+    assert game.state == GameState.KEY_CONFIG
     run_frame(game)
+    key(pg.K_ESCAPE)
+    key(pg.K_p)
+    assert tuple(game.loadout) == MIDWAY
     game.selected_lives = 2
     key(pg.K_RETURN)
+    assert game.player.current_weapon == MIDWAY[0]
+    key(pg.K_TAB)
+    game.wheel.held_since -= HOLD + 1
+    run_frame(game)
+    assert game.wheel.shown and set(MIDWAY).issubset(game.wheel.slots)
+    pg.event.post(pg.event.Event(pg.KEYUP, key=pg.K_TAB))
+    run_frame(game)
+    assert not game.wheel.open
+    print("Midway preset and weapon wheel passed")
     game.third_person = True
     run_frame(game)
     key(pg.K_ESCAPE)

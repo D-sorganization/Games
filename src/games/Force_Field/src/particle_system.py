@@ -4,6 +4,7 @@ import math
 import random
 
 from . import constants as C  # noqa: N812
+from . import scars
 from .wildfire import Blast
 
 
@@ -86,6 +87,7 @@ class ParticleSystem:
         """Initialize the particle system."""
         self.particles: list[Particle] = []
         self.blasts: list[Blast] = []
+        self.scars: list[scars.Mark] = []
 
     def blast(self, x: float, y: float, kind: str) -> None:
         self.blasts.append(Blast(x, y, kind))
@@ -258,6 +260,10 @@ class ParticleSystem:
     def update(self) -> None:
         """Update all particles."""
         self.particles = [p for p in self.particles if p.update()]
+        if self.scars:
+            for mark in self.scars:
+                mark.age += 1
+            self.scars = [m for m in self.scars if m.age < scars.LIFE]
         for burst in self.blasts:
             burst.age += 1
         self.blasts = [b for b in self.blasts if b.age < 40]

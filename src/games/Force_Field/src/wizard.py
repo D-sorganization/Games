@@ -9,7 +9,7 @@ import pygame as pg
 from games.shared.constants import GameState
 
 from . import devices
-from .breach_ui import AMBER, DARK, ICE, WHITE, label
+from .design import AMBER, FAINT, ICE, INK, MILK, glass, shape, text
 
 TABS = ("Keyboard", "Keypad", "Controller")
 GUIDE = (
@@ -26,9 +26,12 @@ GUIDE = (
     "pause",
 )
 MOVE = ("move_forward", "move_backward", "strafe_left", "strafe_right")
-ROWS = 14
-PICKUP = pg.Rect(757, 591, 444, 46)
-SETUP = pg.Rect(160, 600, 210, 70)
+ROWS = 18
+FOV = pg.Rect(78, 577, 363, 59)
+TRACK = pg.Rect(128, 618, 263, 4)
+MOTION = pg.Rect(458, 577, 363, 59)
+PICKUP = pg.Rect(838, 577, 363, 59)
+SETUP = pg.Rect(20, 600, 360, 70)
 TOOLS = ("Space / X    Quick setup", "R    Reset", "Esc / B    Back")
 
 
@@ -41,7 +44,7 @@ def tool(i: int) -> pg.Rect:
 
 
 def row(i: int) -> pg.Rect:
-    return pg.Rect(78 + i // ROWS * 380, 81 + i % ROWS * 36, 363, 33)
+    return pg.Rect(78 + i // ROWS * 380, 78 + i % ROWS * 26, 363, 25)
 
 
 def launch(game: Any) -> None:
@@ -65,27 +68,133 @@ def profile(game: Any) -> Any:
     )
 
 
+def _action(name: str) -> str:
+    """Translate binding IDs into the labels on the weapon wheel."""
+    from .constants import WEAPONS
+
+    if name.startswith("weapon_"):
+        slot = name[7:]
+        name = (
+            ("pistol", "rifle", "shotgun", "laser", "plasma", "rocket")[int(slot) - 1]
+            if slot in "123456" and slot
+            else slot
+        )
+    if name in WEAPONS:
+        return str(WEAPONS[name]["name"])
+    return {
+        "swap": "Switch runner",
+        "shoot_alt": "Alternate fire",
+        "warp": "Escape portal",
+    }.get(name, name.replace("_", " ").capitalize())
+
+
+def _ordered(game: Any) -> list[str]:
+    """Use the visible labels for mouse, keyboard and guided setup alike."""
+    return sorted(
+        game.input_manager.bindings, key=lambda name: _action(name).casefold()
+    )
+
+
+def _settings(game: Any, screen: pg.Surface, mouse: tuple[int, int]) -> None:
+    """Keep view and equipment preferences available on every device tab."""
+    manager = game.input_manager
+    for box, shortcut, title, unsaved in (
+        (FOV, "[  ]   /   LB", f"First-person FOV   {manager.fov}°", "fov_unsaved"),
+        (
+            MOTION,
+            "M   /   LS",
+            "Reduced motion    " + ("On" if manager.reduced_motion else "Off"),
+            "motion_unsaved",
+        ),
+        (
+            PICKUP,
+            "P   /   RB",
+            "Pickup    " + manager.PICKUPS[manager.pickup_mode],
+            "pickup_unsaved",
+        ),
+    ):
+        pg.draw.polygon(
+            screen, "#173949" if box.collidepoint(mouse) else "#102537", shape(box, 6)
+        )
+        text(screen, title, box.x + 14, box.y + 18, 20, ICE, width=220)
+        saved = not getattr(game, unsaved, False)
+        text(
+            screen,
+            shortcut if saved else "Session only",
+            box.right - 14,
+            box.y + 18,
+            16,
+            FAINT if saved else AMBER,
+            align="right",
+            bold=True,
+        )
+    text(
+        screen,
+        "Steady camera and softer flashes",
+        MOTION.left + 14,
+        MOTION.y + 43,
+        16,
+        FAINT,
+    )
+    text(
+        screen,
+        "Better compares base damage per hit",
+        PICKUP.left + 14,
+        PICKUP.y + 43,
+        16,
+        FAINT,
+    )
+    text(screen, "45°", FOV.x + 14, TRACK.center[1], 15, FAINT, bold=True)
+    text(
+        screen,
+        "105°",
+        FOV.right - 14,
+        TRACK.center[1],
+        15,
+        FAINT,
+        bold=True,
+        align="right",
+    )
+    x = TRACK.x + round((manager.fov - 45) * TRACK.width / 60)
+    pg.draw.rect(screen, "#456679", TRACK)
+    pg.draw.line(screen, ICE, (TRACK.left, TRACK.center[1]), (x, TRACK.center[1]), 4)
+    pg.draw.circle(screen, MILK, (x, TRACK.center[1]), 7)
+
+
 def draw(game: Any, screen: pg.Surface) -> None:
-    screen.fill(DARK)
+    """Display all bindings, showing long key names inside the selected row."""
+    screen.fill(INK)
     index = device(game)
-    label(screen, "Controls", (76, 21), (47, WHITE))
-    label(screen, "Tab / Y    Device", (314, 33), (24, ICE))
+    text(screen, "Controls", 76, 40, 43, bold=True)
+    text(screen, "Tab / Y    Device", 476, 41, 18, ICE, align="right")
     mouse = pg.mouse.get_pos()
     for i, title in enumerate(TABS):
         box = tab(i)
-        pg.draw.rect(screen, ICE if i == index else "#164156", box, border_radius=6)
-        label(
-            screen, title, (box.x + 38, box.y + 11), (28, DARK if i == index else WHITE)
+        pg.draw.polygon(screen, ICE if i == index else "#164156", shape(box, 6))
+        text(
+            screen,
+            title,
+            *box.center,
+            23,
+            INK if i == index else MILK,
+            align="center",
+            bold=True,
         )
-    for i, name in enumerate(sorted(game.input_manager.bindings)):
+    for i, name in enumerate(_ordered(game)):
         box = row(i)
         focused = i == getattr(game, "binding_index", 0)
         hot = box.collidepoint(mouse)
+        waiting = game.binding_action == name
+        ink = AMBER if waiting else ICE
         pg.draw.rect(
-            screen, "#204a60" if hot or focused else "#102436", box, border_radius=4
+            screen,
+            "#204a60" if hot or focused else ("#102436" if i % 2 == 0 else "#0c1c2b"),
+            box,
+            border_radius=3,
         )
         if focused:
-            pg.draw.rect(screen, ICE, box, 2, border_radius=4)
+            pg.draw.rect(screen, ink, box, 1, 3)
+            pg.draw.rect(screen, ink, (box.x, box.y, 3, box.h))
         code = profile(game).bindings.get(name)
         caption = "–"
         if index == 0:
@@ -99,48 +208,47 @@ def draw(game: Any, screen: pg.Surface) -> None:
                     if code < len(devices.BUTTONS)
                     else f"Button {code}"
                 )
-        label(
-            screen, name.replace("_", " ").title(), (box.x + 12, box.y + 9), (22, WHITE)
+        text(
+            screen,
+            _action(name),
+            box.left + 12,
+            box.center[1],
+            18,
+            MILK if code is not None else FAINT,
+            width=205,
         )
-        waiting = game.binding_action == name
-        label(
+        text(
             screen,
             "Press now" if waiting else str(caption),
-            (box.x + 218, box.y + 9),
-            (22, AMBER if waiting else ICE),
+            box.right - 13,
+            box.center[1],
+            18,
+            ink,
+            width=122,
+            bold=True,
+            align="right",
         )
     for i, title in enumerate(TOOLS):
         box = tool(i)
-        pg.draw.rect(
-            screen,
-            "#225568" if box.collidepoint(mouse) else "#183750",
-            box,
-            border_radius=6,
+        pg.draw.polygon(
+            screen, "#225568" if box.collidepoint(mouse) else "#173045", shape(box, 6)
         )
-        label(screen, title, (box.x + 32, box.y + 16), (27, WHITE))
+        text(screen, title, *box.center, 23, MILK, align="center", bold=True)
     hint = "Arrows / D-pad    Move      Enter / A    Rebind      Duplicate keys swap."
     if index == 2:
         hint = "Left stick moves. Right stick aims. D-pad cycles weapons. A rebinds."
         if not getattr(game, "joystick", None):
             hint = "Connect a controller to assign buttons. Sticks move and aim."
     if game.binding_action:
-        action = game.binding_action.replace("_", " ").upper()
-        hint = f"{TABS[index]}    Press {action}    Esc / D-pad down to stop"
-    label(screen, hint, (82, 606), (22, AMBER))
-    if not game.binding_action:
-        manager = game.input_manager
-        mode = manager.PICKUPS[manager.pickup_mode]
-        pg.draw.rect(
-            screen,
-            "#204a60" if PICKUP.collidepoint(mouse) else "#183750",
-            PICKUP,
-            border_radius=6,
+        action = _action(game.binding_action)
+        hint = (
+            f"{TABS[index]}    Press a control for {action}    Esc / D-pad down to stop"
         )
-        label(screen, f"P / RB    On pickup     <  {mode}  >", (772, 596), (23, ICE))
-        note = "Better means higher base damage per hit"
-        if getattr(game, "pickup_unsaved", False):
-            note = "Session only. Could not save this setting."
-        label(screen, note, (772, 619), (18, WHITE))
+        glass(screen, pg.Rect(78, 577, 1123, 59), AMBER)
+        text(screen, hint, 640, 606, 23, AMBER, align="center")
+    else:
+        text(screen, hint, 80, 559, 16, FAINT)
+        _settings(game, screen, mouse)
     pg.display.flip()
 
 
@@ -174,17 +282,46 @@ def capture(game: Any, event: pg.event.Event) -> None:
 def choose(game: Any, name: str | None) -> None:
     game.binding_action = name
     if name:
-        game.binding_index = sorted(game.input_manager.bindings).index(name)
+        game.binding_index = _ordered(game).index(name)
 
 
 def handle(game: Any) -> None:
-    actions = sorted(game.input_manager.bindings)
+    actions = _ordered(game)
     for event in devices.events(game):
         if event.type == pg.QUIT:
             game.running = False
             return
         if game.binding_action:
             capture(game, event)
+            continue
+        manager = game.input_manager
+        if (
+            (event.type == pg.KEYDOWN and event.key == ord("m"))
+            or (event.type == pg.JOYBUTTONDOWN and event.button == 8)
+            or (
+                event.type == pg.MOUSEBUTTONDOWN
+                and getattr(event, "button", 1) == 1
+                and MOTION.collidepoint(event.pos)
+            )
+        ):
+            game.motion_unsaved = not manager.set_motion(not manager.reduced_motion)
+            continue
+        if event.type == pg.KEYDOWN and event.key in (ord("["), ord("]")):
+            step = 5 if event.key == ord("]") else -5
+            angle = max(45, min(105, manager.fov + step))
+        elif event.type == pg.JOYBUTTONDOWN and event.button == 4:
+            angle = manager.fov + 5 if manager.fov < 105 else 45
+        elif (
+            (event.type == pg.MOUSEBUTTONDOWN and getattr(event, "button", 1) == 1)
+            or (event.type == pg.MOUSEMOTION and getattr(event, "buttons", (0,))[0])
+        ) and FOV.collidepoint(event.pos):
+            fraction = (event.pos[0] - TRACK.center[0]) / TRACK.width
+            angle = max(45, min(105, 75 + 5 * round(fraction * 12)))
+        else:
+            angle = None
+        if angle is not None:
+            if manager.fov != angle:
+                game.fov_unsaved = not manager.set_fov(angle)
             continue
         if (
             (event.type == pg.KEYDOWN and event.key == ord("p"))

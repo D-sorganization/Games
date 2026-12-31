@@ -24,17 +24,29 @@ WHITE = (255, 251, 222)
 def project(
     cast: Breach, p: Player, x: float, y: float, z: float
 ) -> tuple[int, int, float] | None:
-    point = visibility.project(p, x, y, cast.half)
+    gpu = bool(getattr(cast, "world", None))
+    point = visibility.project(p, x, y, cast.half, gpu)
     if point is None or not 0 <= point.x < cfg.SCREEN_WIDTH or point.depth < 0.18:
         return None
+    y_screen = round(
+        cast.horizon
+        + ((cast.above(x, y) if getattr(cast, "land", None) else 0.5) - z) * point.unit
+    )
+    if gpu or getattr(cast, "land", None):
+        if (
+            0 <= y_screen < cfg.SCREEN_HEIGHT
+            and cast.cover.depth[point.x, y_screen] + 0.025 < point.depth
+        ):
+            return None
+        return point.x, y_screen, point.unit
     ray = point.x * len(cast.z_buffer) // cfg.SCREEN_WIDTH
     wall = cast.z_buffer[ray]
-    y_screen = round(cast.horizon + (0.5 - z) * point.unit)
     if math.hypot(x - p.x, y - p.y) > wall + 0.02:
         angle = (2 * ray / max(1, len(cast.z_buffer) - 1) - 1) * cast.half
-        if y_screen >= cast.horizon - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(
+        roof = cast.horizon - cfg.SCREEN_HEIGHT * cast.zoom * 0.5 / max(
             0.01, wall * math.cos(angle)
-        ):
+        )
+        if y_screen >= roof:
             return None
     return point.x, y_screen, point.unit
 
@@ -103,12 +115,24 @@ def draw(cast: Breach, game: Game) -> None:
                     max(3, min(48, int(0.12 * unit * b.shoot_animation))),
                     HOT,
                 )
+    from . import midway_art, ribbons
+    from .midway import Trick
+
+    midway_art.traps(game)
     for shot in game.projectiles:
-        point = visibility.project(p, shot.x, shot.y, cast.half)
+        if isinstance(shot, Trick) and shot.alive:
+            if shot.weapon_type == "disco" and shot.planted:
+                ribbons.dance_floor(game, shot)
+            elif shot.weapon_type == "plunger":
+                ribbons.tether(game, shot)
+        point = visibility.project(p, shot.x, shot.y, cast.half, bool(cast.world))
         if point is None or point.depth < 0.18 or not shot.alive:
             continue
         depth, x, unit = point
-        y = round(cast.horizon + (0.5 - shot.z) * unit)
+        y = round(cast.horizon + (cast.above(shot.x, shot.y) - shot.z) * unit)
+        if isinstance(shot, Trick):
+            midway_art.projectile(game, shot, point, y)
+            continue
         bounds = pg.Rect(x - 120, y - 120, 241, 241)
         if not cast.cover.visible(bounds, depth - 0.001):
             continue
@@ -132,6 +156,14 @@ def draw(cast: Breach, game: Game) -> None:
 
                 hive.draw(screen, shot, (x, y), radius, p.angle)
                 continue
+            if shot.weapon_type == "bands":
+                loop = pg.Rect(0, 0, radius * 4, radius * 2)
+                loop.center = x, y
+                pg.draw.ellipse(screen, "#501d23", loop, max(2, radius // 2))
+                pg.draw.ellipse(screen, color, loop, max(1, radius // 3))
+                if end:
+                    pg.draw.aaline(screen, color, end[:2], (x, y))
+                continue
             if shot.weapon_type == "c4":
                 from .armory import receiver
 
@@ -145,7 +177,17 @@ def draw(cast: Breach, game: Game) -> None:
             flare(screen, x, y, radius, color)
             if not shot.is_player:
                 pg.draw.circle(screen, color, (x, y), round(radius * 1.65), 2)
-            elif shot.weapon_type == "slimer":
+            elif shot.weapon_type == "diaper":
+                roll = pg.Rect(0, 0, 3 * radius, 2 * radius)
+                roll.center = x, y
+                pg.draw.rect(screen, "#fff8dc", roll, border_radius=radius)
+                pg.draw.ellipse(
+                    screen, "#89cbea", roll.inflate(-radius, 0), max(1, radius // 4)
+                )
+                pg.draw.ellipse(
+                    screen, "#79598e", roll.inflate(-2 * radius, -radius), 2
+                )
+            elif shot.weapon_type in ("slimer", "snot"):
                 for i in range(3):
                     offset = (
                         x + int(math.sin(i * 4 + shot.x) * radius),
@@ -155,6 +197,17 @@ def draw(cast: Breach, game: Game) -> None:
 
 
 PAINT = {
+    **{
+        name: data["projectile_color"]
+        for name, data in cfg.WEAPONS.items()
+        if "projectile_color" in data
+    },
+    "lightning": (85, 183, 255),
+    "prism": (87, 232, 255),
+    "magnet": (255, 150, 39),
+    "bands": (255, 184, 43),
+    "snot": (139, 255, 44),
+    "diaper": (205, 86, 255),
     "freezer": (80, 220, 255),
     "bfg": (137, 255, 55),
     "pulse": (177, 92, 255),

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import random
 from typing import TYPE_CHECKING
 
 import pygame
@@ -82,5 +81,5 @@ class MinigunnerStyleRenderer(BaseBotStyleRenderer):
                 screen,
                 (255, 255, 0),
                 (int(wx), int(wy + weapon_h / 2)),
-                5 + random.randint(0, 5),
+                5 + int(getattr(bot, "shoot_animation", 0) * 37) % 6,
             )

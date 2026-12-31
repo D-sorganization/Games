@@ -11,7 +11,20 @@ from .src import breach_ui, camera, crew, rig
 from .src.constants import WEAPONS
 from .src.game import Game
 
-KIT = ("rifle", "laser", "polesaw", "slimer", "boozer", "hive")
+KIT = (
+    "rifle",
+    "laser",
+    "polesaw",
+    "slimer",
+    "boozer",
+    "hive",
+    "snot",
+    "diaper",
+    "lightning",
+    "bands",
+    "magnet",
+    "prism",
+)
 ACTIONS = (
     "crouch",
     "dash",

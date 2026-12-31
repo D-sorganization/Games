@@ -64,3 +64,26 @@ def test_empty_detonator_uses_no_field_energy(mission):
     mission.player.switch_weapon("c4")
     mission.combat_system.fire_weapon(True)
     assert not mission.player.shield_active
+
+
+def test_boozer_has_a_compact_silhouette_throughout_his_idle_cycle() -> None:
+    """Check the full rig in metres, including the moving head and paws."""
+    import math
+
+    from games.Force_Field.src import midway_models, models
+
+    for step in range(30):
+        pose = models.Pose([], (0, 0, 0))
+        midway_models.dog(pose, step / 30 * math.tau)
+        lengths: list[float] = []
+        for axis in range(3):
+            spans = [
+                (part[axis], math.hypot(*part[axis + 3 : 12 : 3]))
+                for part in pose.parts
+            ]
+            lengths.append(max(c + r for c, r in spans) - min(c - r for c, r in spans))
+        width, length, height = lengths
+        assert width >= 0.27
+        assert length <= 0.45
+        assert height <= 0.33
+        assert min(p[2] - math.hypot(*p[5:12:3]) for p in pose.parts) >= -0.146

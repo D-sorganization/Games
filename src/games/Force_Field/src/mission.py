@@ -141,17 +141,7 @@ def hints(game: Game) -> None:
 
 
 def results(game: Game, cleared: bool) -> None:
-    screen = game.screen
-    backdrop(screen)
-    label(screen, f"SECTOR   {game.level:02}", (60, 102), (30, ICE))
-    label(screen, "CLEARED" if cleared else "SYSTEM DOWN", (57, 155), (72, WHITE))
-    label(
-        screen,
-        f"{game.kills} kills    /    {sum(game.level_times):.1f} s",
-        (60, 250),
-        (34, AMBER),
-    )
-    next_step = "Next sector" if cleared else "Retry"
-    label(screen, f"ENTER    {next_step}", (60, 397), (33, ICE))
-    label(screen, "ESC    Main menu", (60, 451), (24, WHITE))
-    pg.display.flip()
+    """Use the same mission report for every renderer."""
+    from .debrief import draw
+
+    draw(game, cleared)

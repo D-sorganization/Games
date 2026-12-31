@@ -24,10 +24,12 @@ class TestShieldFunctionality(unittest.TestCase):
                 self.game_map.grid[y][x] = 0
 
     def test_shield_key_binding(self) -> None:
-        """Test that shield is bound to SPACE key."""
+        """X raises the field while Space remains available to jump."""
         import pygame
 
-        self.assertEqual(self.input_manager.bindings["shield"], pygame.K_SPACE)
+        self.assertEqual(self.input_manager.bindings["shield"], pygame.K_x)
+
+        self.assertEqual(self.input_manager.bindings["jump"], pygame.K_SPACE)
 
     def test_shield_activation(self) -> None:
         """Test shield activation and deactivation."""
@@ -43,8 +45,8 @@ class TestShieldFunctionality(unittest.TestCase):
         self.player.set_shield(False)
         self.assertFalse(self.player.shield_active)
 
-    def test_shield_prevents_movement(self) -> None:
-        """Test that shield prevents all movement."""
+    def test_shield_slows_movement(self) -> None:
+        """Walking and strafing use the same reduced speed while shielding."""
         initial_x = self.player.x
         initial_y = self.player.y
 
@@ -54,13 +56,13 @@ class TestShieldFunctionality(unittest.TestCase):
 
         # Try to move forward
         self.player.move(self.game_map, [])
-        self.assertEqual(self.player.x, initial_x)
+        self.assertAlmostEqual(self.player.x, initial_x + C.PLAYER_SPEED * 0.55)
         self.assertEqual(self.player.y, initial_y)
 
         # Try to strafe
         self.player.strafe(self.game_map, [])
-        self.assertEqual(self.player.x, initial_x)
-        self.assertEqual(self.player.y, initial_y)
+        self.assertAlmostEqual(self.player.x, initial_x + C.PLAYER_SPEED * 0.55)
+        self.assertAlmostEqual(self.player.y, initial_y + C.PLAYER_SPEED * 0.55)
 
     def test_shield_blocks_damage(self) -> None:
         """Test that shield blocks all damage."""

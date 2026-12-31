@@ -21,9 +21,11 @@ from . import (
     game_session,
     gameplay_runtime,
     screen_flow,
+    squad,
 )
 from . import constants as C  # noqa: N812
 from .combat_system import CombatSystem
+from .edition import Edition
 from .entity_manager import EntityManager
 from .game_input import GameInputHandler
 from .input_manager import InputManager
@@ -49,6 +51,21 @@ def sound_or_silence() -> SoundManagerBase:
 class Game(FPSGameBase):
     """Main game class"""
 
+    @property
+    def enhanced(self) -> bool:
+        return self.edition is not Edition.CLASSIC
+
+    @enhanced.setter
+    def enhanced(self, enabled: bool) -> None:
+        """Retain the original two-edition API used by replays."""
+        self.edition = Edition.BREACH if enabled else Edition.CLASSIC
+
+    @property
+    def gpu_scenery(self) -> bool:
+        return self.edition is Edition.BREACH or (
+            self.edition is Edition.TERRAIN and self.rich_terrain
+        )
+
     def __init__(
         self,
         sound_manager: SoundManagerBase | None = None,
@@ -60,6 +77,9 @@ class Game(FPSGameBase):
                 provided, a default SoundManager is created.  Pass a
                 NullSoundManager for testing or headless environments.
         """
+        # SDL must not bind a GLX context over the offscreen EGL renderer.
+        os.environ.setdefault("SDL_FRAMEBUFFER_ACCELERATION", "0")
+        os.environ.setdefault("SDL_RENDER_DRIVER", "software")
         super().init_fps_game(
             C,
             caption="Force Field - Arena Combat",
@@ -76,12 +96,17 @@ class Game(FPSGameBase):
         # Movement speed multiplier (1.0 = default, 0.5 = half, 2.0 = double speed)
         self.movement_speed_multiplier = 1.0
         devices.connect(self)
-        self.enhanced = True
+        self.edition = Edition.BREACH
+        self.rich_terrain = False
+        self.cpu_foundry = False
+        self.animated_sprites = True
         self.third_person = False
         self.aim_assist = True
         self.lock_target: object | None = None
         self.hero = "Dayna"
         self.squad_mode = False
+        self.orders = squad.ORDERS[0]
+        self.tally: dict[str, int] = {}
         self.announced = 0
         self.voice_ticks = 0
         self._set_icon()
@@ -92,9 +117,33 @@ class Game(FPSGameBase):
         self.dragging_speed_slider = False
         self.setup_row = 0
         self.arsenal_index: int | None = None
+        from .wheel import Selector
+
+        self.wheel = Selector()
+        self.preset = 0
+        self.custom_kit: list[str] = []
+        self.william_kit = list(game_session.SIGNATURE)
         self.loadout: list[str] = [
             name
-            for name in ("rifle", "slimer", "c4", "blower", "polesaw", "boozer", "hive")
+            for name in (
+                "rifle",
+                "slimer",
+                "c4",
+                "blower",
+                "polesaw",
+                "boozer",
+                "hive",
+                "lightning",
+                "bands",
+                "magnet",
+                "prism",
+                "duck",
+                "pizza",
+                "popcorn",
+                "bubble",
+                "disco",
+                "plunger",
+            )
             if name in C.WEAPONS
         ]
         self.pause_row = 0
@@ -289,6 +338,11 @@ class Game(FPSGameBase):
     def handle_intro_events(self) -> None:
         """Delegate intro events to the screen-flow subsystem."""
         screen_flow.handle_intro_events(self)
+
+    def cycle_scenery(self, direction: int) -> None:
+        """Cycle from stepped scenery to GPU and CPU Foundry without opening GL."""
+        index = (int(self.rich_terrain) + 2 * int(self.cpu_foundry) + direction) % 3
+        self.rich_terrain, self.cpu_foundry = index == 1, index == 2
 
     def handle_menu_events(self) -> None:
         """Delegate main-menu events to the screen-flow subsystem."""

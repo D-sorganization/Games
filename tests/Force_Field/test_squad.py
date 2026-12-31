@@ -46,7 +46,7 @@ spot=(j.x,j.y)
 g.sector.guard=None
 press(pg.K_t)
 assert g.hero=="Jasper" and "Dayna" in team.members
-assert p.health==64 and (p.x,p.y)==spot
+assert p.health==64 and g.player.health==100 and (g.player.x,g.player.y)==spot
 initial_scale=g.render_scale
 for key,name in [(pg.K_F6,"Claire"),(pg.K_F7,"Opa"),(pg.K_F8,"Oma"),(pg.K_F9,"Ezri"),
     (pg.K_F10,"Zac")]:
@@ -86,7 +86,7 @@ def test_cover_stops_assists():
     game.combat_system.hazard_hit.assert_not_called()
     game.game_map.grid[2][4] = 0
     wing.assist(game)
-    game.combat_system.hazard_hit.assert_called_once_with(enemy, 9)
+    game.combat_system.hazard_hit.assert_called_once_with(enemy, 9, "Claire")
 
 
 def test_regrouping_does_not_stack_bodies_on_the_leader():
@@ -99,7 +99,11 @@ def test_regrouping_does_not_stack_bodies_on_the_leader():
     game = SimpleNamespace(
         player=SimpleNamespace(x=4.0, y=6.0, alive=True, angle=0.0),
         squad_mode=True,
-        game_map=None,
+        lives=2,
+        unlocked_weapons={"rifle", "pistol"},
+        loadout=["rifle"],
+        game_map=SimpleNamespace(is_wall=lambda *args: True),
+        orders="Regroup",
         hero="Dayna",
     )
     with patch.object(Wing, "advance"):

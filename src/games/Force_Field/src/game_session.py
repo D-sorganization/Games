@@ -9,6 +9,7 @@ import pygame
 
 from . import constants as cfg
 from .breach import Breach
+from .crew import NAMES
 from .gas import Gas
 from .map import Map
 from .player import Player
@@ -43,11 +44,19 @@ LEVEL_MUSIC_TRACKS = (
 )
 
 
-def kit(game: Game) -> list[str]:
+SIGNATURE = ("snot", "diaper")
+
+
+def kit(game: Game, hero: str | None = None) -> list[str]:
     """Deduplicate known selections without losing preferred starting order."""
     chosen = getattr(game, "loadout", None)
     if not isinstance(chosen, list):
         return [random.choice(STARTER_WEAPONS), "pistol"]
+    if (hero or getattr(game, "hero", None)) == "William":
+        chosen = [
+            *(n for n in SIGNATURE if n in getattr(game, "william_kit", SIGNATURE)),
+            *(n for n in chosen if n not in SIGNATURE),
+        ]
     return list(
         dict.fromkeys(name for name in [*chosen, "pistol"] if name in cfg.WEAPONS)
     )
@@ -59,6 +68,7 @@ def start_game(game: Game) -> None:
     game.level = game.selected_start_level
     game.lives = game.selected_lives
     game.kills = 0
+    game.tally = dict.fromkeys(NAMES, 0)
     game.announced = 0
     game.voice_ticks = 0
     game.level_times = []
@@ -81,19 +91,48 @@ def start_level(game: Game) -> None:
     if game.level < 1:
         raise ValueError("Invalid sector")
     game.game_map = Map(game.selected_map_size)
+    from .terrain import Terrain
+
+    if game.enhanced is True and game.game_map.size >= 16:
+        game.game_map.terrain = Terrain(game.game_map, game.level)
+        from . import foundry, world
+        from .edition import Edition
+
+        if (
+            game.edition is Edition.BREACH
+            or game.cpu_foundry is True
+            or game.gpu_scenery
+            and world.device()
+        ):
+            foundry.build(game.game_map)
     game.raycaster = Breach(game.game_map, game.raycaster_config)
     game.raycaster.set_render_scale(game.render_scale)
+    previous = game.player if getattr(game, "squad_mode", False) is True else None
+    reserves = game.sector.squad.members or game.sector.squad.bench if previous else {}
     _reset_level_state(game)
+    game.sector.squad.bench = reserves
     player_pos = game._get_best_spawn_point()
+    land = game.game_map.terrain
+    if isinstance(land, Terrain) and land.site:
+        c = game.game_map.size // 2
+        player_pos = (c + 0.5, c - min(7, c - 2) + 0.5, 1.5707963267948966)
+    elif isinstance(land, Terrain) and land.unsafe(*player_pos[:2]):
+        player_pos = (game.game_map.size // 2 + 0.5, player_pos[1], player_pos[2])
     previous_ammo, previous_weapon = _previous_loadout(game)
-    game.player = Player(player_pos[0], player_pos[1], player_pos[2])
+    game.player = previous or Player(*player_pos)
+    if previous:
+        previous.x, previous.y, previous.angle = player_pos
+        previous.reset_respawn()
     player = _require_player(game)
     _restore_player_loadout(game, previous_ammo, previous_weapon)
     if previous_ammo is None:
         _equip_starter_weapon(game)
+    player.foothold = player.x, player.y
+    player.falling = 0
     player.god_mode = game.god_mode
     if hasattr(game, "sound_manager"):
         player.impact_sound = game.sound_manager.play_sound
+    game._update_fog_of_war()
     game.entity_manager.reset()
     game.spawn_manager.spawn_all(
         player_pos,
@@ -101,6 +140,10 @@ def start_level(game: Game) -> None:
         game.level,
         game.selected_difficulty,
     )
+    if isinstance(land, Terrain):
+        for item in game.bots:
+            if land.unsafe(item.x, item.y):
+                item.x = game.game_map.size // 2 + 0.5
     if hasattr(game, "sound_manager"):
         game.sound_manager.start_music(random.choice(LEVEL_MUSIC_TRACKS))
 
@@ -124,10 +167,13 @@ def _reset_level_state(game: Game) -> None:
     game.pause_start_time = 0
     game.particle_system.particles = []
     game.particle_system.blasts = []
+    game.particle_system.scars = []
     game.damage_texts = []
     game.damage_flash_timer = 0
     game.screen_shake = 0.0
     game.visited_cells = set()
+    if hasattr(game, "wheel"):
+        game.wheel.reset()
     game.sector = Sector()
     game.portal = None
     game.last_death_pos = None

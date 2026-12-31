@@ -33,7 +33,7 @@ LINES = (("bay_bee", "bay bee"), ("wee_oh", "wee oh wee oh wee oh"))
 def card(index: int) -> pg.Rect:
     if not 0 <= index < len(NAMES):
         raise ValueError("Unknown crew member")
-    width = 960 // len(NAMES)
+    width = 1240 // len(NAMES)
     return pg.Rect(
         WIDTH // 2 - width * len(NAMES) // 2 + index * width + 2, 512, width - 4, 78
     )

@@ -14,13 +14,14 @@ from typing import TYPE_CHECKING
 import pygame
 
 from games.shared.constants import COMBO_TIMER_FRAMES
-from games.shared.utils import has_line_of_sight
 
 from . import constants as C
-from . import hive
+from . import hive, midway
+from .combat_actions import credit
 from .combat_system_explosions import _CombatSystemExplosionsMixin
 from .gas import Gas
 from .projectile import Projectile
+from .terrain import has_line_of_sight
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -58,18 +59,22 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         "rocket": 5.0,
     }
 
-    UNSHIELDED = ("slimer", "blower", "polesaw")
+    UNSHIELDED = ("bands", "snot", "slimer", "blower", "polesaw")
 
     def secondary_blocker(self) -> str:
         """Shared read-only detonation prerequisites for the trigger and visor."""
         name = self.player.current_weapon
+        if name == "bubble" and not midway.trapped(self.game):
+            return "Trap a target first"
         if name == "c4" and not any(
             c.alive and c.weapon_type == "c4"
             for c in self.game.entity_manager.projectiles
         ):
             return "Plant a charge first"
-        if name == "boozer" and not self.gas.clouds:
-            return "Release a cloud first"
+        if name in ("boozer", "diaper") and not self.gas.primed(self.game):
+            return (
+                "Land a diaper first" if name == "diaper" else "Release a cloud first"
+            )
         if name not in self.UNSHIELDED and not self.player.can_arm_field():
             return "Field recharging"
         return ""
@@ -82,7 +87,11 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         if not is_secondary and weapon_name not in ("boozer", "blower", "polesaw"):
             from .targeting import align
 
-            align(self.game)
+            if (
+                weapon_name not in ("slimer", "diaper", "snot")
+                or abs(self.player.pitch) < 25
+            ):
+                align(self.game)
         if is_secondary and weapon_name not in self.UNSHIELDED:
             reason = self.secondary_blocker()
             if reason or not self.player.arm_field():
@@ -112,7 +121,44 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         handler(weapon_data, weapon_name)
 
     def _use_tool(self, name: str, secondary: bool) -> bool:
-        if name == "hive":
+        if name in midway.MIDWAY:
+            midway.fire(self.game, name, secondary)
+        elif name in ("magnet", "prism"):
+            from .poles import discharge
+
+            target, _, _ = self._find_closest_bot(
+                self.player.angle, C.WEAPONS[name]["range"]
+            )
+            discharge(self.game, name, target, secondary)
+        elif name == "lightning":
+            from .storm import strike
+
+            target, _, _ = self._find_closest_bot(
+                self.player.angle, C.WEAPONS[name]["range"]
+            )
+            strike(self.game, target, secondary)
+        elif name == "bands":
+            self.game.sound_manager.play_sound("shoot_bands")
+            data = C.WEAPONS[name]
+            for i in range(-4, 5) if secondary else range(1):
+                self._launch(
+                    Projectile(
+                        self.player.x,
+                        self.player.y,
+                        self.player.angle + i * 0.056,
+                        data["damage"],
+                        data["projectile_speed"],
+                        True,
+                        ((255, 82, 55), (85, 255, 149), (255, 206, 47))[i % 3],
+                        0.21,
+                        "bands",
+                    )
+                )
+        elif name == "diaper" and secondary:
+            self.gas.ignite(self.game)
+        elif name in ("snot", "diaper"):
+            self.launch_payload(self.player, self.game.hero, secondary)
+        elif name == "hive":
             hive.launch(self.game, secondary)
         elif name == "boozer":
             if secondary:
@@ -131,14 +177,43 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             return False
         return True
 
-    def hazard_hit(self, bot: Bot, damage: int) -> None:
+    def launch_payload(self, actor: Player, shooter: str, spread: bool) -> None:
+        name = actor.current_weapon
+        if name not in ("snot", "diaper") or (spread and name != "snot"):
+            raise ValueError("Unknown payload")
+        data = C.WEAPONS[name]
+        self.game.sound_manager.play_sound(f"shoot_{name}")
+        for offset in (-0.18, 0, 0.18) if spread else (0,):
+            shot = Projectile(
+                actor.x,
+                actor.y,
+                actor.angle + offset,
+                data["damage"],
+                float(data["projectile_speed"]),
+                True,
+                data["projectile_color"],
+                0.28,
+                name,
+            )
+            shot.shooter = shooter
+            shot.lob(actor)
+            self.game.entity_manager.add_projectile(shot)
+
+    def hazard_hit(self, bot: Bot, damage: int, shooter: str = "") -> None:
         if bot.take_damage(damage):
-            self._handle_kill(bot)
+            self._handle_kill(bot, shooter)
 
     def _detonate(self) -> None:
         for charge in self.game.entity_manager.projectiles:
             if charge.weapon_type != "c4" or not charge.alive:
                 continue
+            from .foundry import impact
+
+            for x, y in list(
+                getattr(getattr(self.game.game_map, "terrain", None), "crates", {})
+            ):
+                if math.hypot(x + 0.5 - charge.x, y + 0.5 - charge.y) < 2.5:
+                    impact(self.game, x, y, 100)
             charge.alive = False
             self.game.particle_system.blast(charge.x, charge.y, "c4")
             self.game.sound_manager.play_sound("boom_real")
@@ -146,9 +221,16 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             for bot in self.game.entity_manager.get_active_enemies():
                 distance = math.hypot(bot.x - charge.x, bot.y - charge.y)
                 if distance < 5 and has_line_of_sight(
-                    charge.x, charge.y, bot.x, bot.y, self.game.game_map
+                    charge.x,
+                    charge.y,
+                    bot.x,
+                    bot.y,
+                    self.game.game_map,
+                    source_height=charge.z,
                 ):
-                    self.hazard_hit(bot, int(charge.damage * (1 - distance / 5)))
+                    self.hazard_hit(
+                        bot, int(charge.damage * (1 - distance / 5)), charge.shooter
+                    )
 
     def _sweep(self, name: str, secondary: bool) -> None:
         player = self.player
@@ -207,7 +289,9 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.3,
             weapon_type=weapon_name,
         )
-        self.game.entity_manager.add_projectile(p)
+        if weapon_name == "slimer":
+            p.lob(self.player)
+        self._launch(p)
 
     def _fire_spread(self, weapon_data: dict, weapon_name: str) -> None:
         """Fire multiple pellets with spread."""
@@ -225,6 +309,17 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         """Fire a burst of fast projectiles via minigun handler."""
         self._fire_minigun()
 
+    def _launch(self, p: Projectile) -> None:
+        p.shooter = self.game.hero
+        if getattr(self.player, "upper", False) is True:
+            from .foundry import TOP
+
+            p.loft = True
+            p.z += TOP - self.game.game_map.terrain.floor(p.x, p.y)
+            if not p.gravity:
+                p.vz = p.speed * min(-0.1, self.player.pitch / 720)
+        self.game.entity_manager.add_projectile(p)
+
     def _fire_plasma(self) -> None:
         p = Projectile(
             self.player.x,
@@ -237,7 +332,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.225,
             weapon_type="plasma",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_pulse(self) -> None:
         p = Projectile(
@@ -251,7 +346,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.3,
             weapon_type="pulse",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_rocket(self) -> None:
         p = Projectile(
@@ -265,7 +360,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.6,
             weapon_type="rocket",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_flamethrower(self) -> None:
         damage = self.player.get_current_weapon_damage()
@@ -289,7 +384,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 size=0.4,
                 weapon_type="flamethrower",
             )
-            self.game.entity_manager.add_projectile(p)
+            self._launch(p)
 
     def _fire_freezer(self) -> None:
         damage = self.player.get_current_weapon_damage()
@@ -308,7 +403,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             size=0.25,
             weapon_type="freezer",
         )
-        self.game.entity_manager.add_projectile(p)
+        self._launch(p)
 
     def _fire_minigun(self) -> None:
         damage = self.player.get_current_weapon_damage()
@@ -328,7 +423,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 size=0.1,
                 weapon_type="minigun",
             )
-            self.game.entity_manager.add_projectile(p)
+            self._launch(p)
 
         self.game.particle_system.add_explosion(
             C.SCREEN_WIDTH // 2, C.SCREEN_HEIGHT // 2, count=8, color=(255, 255, 0)
@@ -396,6 +491,20 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             aim_angle, wall_dist
         )
 
+        if closest_bot is None and wall_dist < weapon_range:
+            from . import scars
+            from .foundry import impact
+
+            reach = wall_dist + 0.001
+            p = self.player
+            end = (p.x + reach * math.cos(aim_angle), p.y + reach * math.sin(aim_angle))
+            height = 0.5 + p.eye_offset + wall_dist * p.pitch / 720
+            if p.upper is True:
+                from .solids import TOP
+
+                height += TOP - self.game.game_map.terrain.floor(p.x, p.y)
+            scars.stamp(self.game, (p.x, p.y), end, height, p.current_weapon)
+            impact(self.game, *end, weapon_damage)
         if is_secondary:
             self._handle_secondary_hit(closest_bot, closest_dist, wall_dist)
             return
@@ -490,6 +599,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
             bot, distance, weapon_range, base_damage
         )
         self.player.impact_ticks = 9
+        previous = bot.health
         bot.take_damage(final_damage, is_headshot=is_headshot)
 
         if self.game.show_damage:
@@ -497,7 +607,7 @@ class CombatSystem(_CombatSystemExplosionsMixin):
                 {
                     "x": C.SCREEN_WIDTH // 2 + random.randint(-20, 20),
                     "y": C.SCREEN_HEIGHT // 2 - 50,
-                    "text": str(final_damage) + ("!" if is_headshot else ""),
+                    "text": str(previous - bot.health) + ("!" if is_headshot else ""),
                     "color": C.RED if is_headshot else C.DAMAGE_TEXT_COLOR,
                     "timer": 60,
                     "vy": -1.0,
@@ -531,8 +641,8 @@ class CombatSystem(_CombatSystemExplosionsMixin):
         accuracy_factor = max(0.5, 1.0 - (angle_diff / 0.15))
         return int(base_damage * range_factor * accuracy_factor)
 
-    def _handle_kill(self, bot: Bot) -> None:  # type: ignore
-        self.game.kills += 1
+    def _handle_kill(self, bot: Bot, shooter: str = "") -> None:  # type: ignore
+        credit(self.game, shooter)
         self.game.kill_combo_count += 1
         self.game.kill_combo_timer = COMBO_TIMER_FRAMES
         self.game.last_death_pos = (bot.x, bot.y)

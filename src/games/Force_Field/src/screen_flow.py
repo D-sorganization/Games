@@ -10,6 +10,7 @@ import pygame
 from games.shared.constants import DIFFICULTIES, MAP_SIZES, GameState
 
 from . import breach_ui, devices, outfitter
+from .edition import Edition
 
 if TYPE_CHECKING:
     from .game import Game
@@ -24,7 +25,7 @@ INTRO_SLIDE_DURATIONS_MS = (8000, 10000, 4000, 4000)
 
 def menu_events(game: Game | None = None) -> Iterator[pygame.event.Event]:
     """Translate the pad hat and face buttons into normal menu actions."""
-    for event in (devices.events(game) if game is not None else pygame.event.get()):
+    for event in devices.events(game) if game is not None else pygame.event.get():
         # SDL duplicates wheel turns as mouse button 4/5 plus a wheel event.
         if event.type == pygame.MOUSEBUTTONDOWN and getattr(event, "button", 1) in (
             4,
@@ -42,6 +43,7 @@ def menu_events(game: Game | None = None) -> Iterator[pygame.event.Event]:
                 4: pygame.K_s,
                 5: pygame.K_c,
                 8: pygame.K_a,
+                9: pygame.K_o,
                 7: pygame.K_ESCAPE,
             }.get(event.button)
         elif event.type == getattr(pygame, "JOYHATMOTION", None):
@@ -83,15 +85,37 @@ def handle_menu_events(game: Game) -> None:
         elif event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 game.state = GameState.MAP_SELECT
+            elif event.key == pygame.K_m and game.edition is not Edition.BREACH:
+                game.animated_sprites = not game.animated_sprites
             elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
-                game.enhanced = not game.enhanced
+                game.edition = game.edition.step(-1 if event.key == pygame.K_UP else 1)
+            elif game.edition is Edition.TERRAIN and event.key in (
+                pygame.K_LEFT,
+                pygame.K_RIGHT,
+            ):
+                game.cycle_scenery(-1 if event.key == pygame.K_LEFT else 1)
             elif event.key == pygame.K_ESCAPE:
                 game.running = False
         elif event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
-            for index in range(len(breach_ui.CHOICES)):
+            click = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            if (
+                click
+                and game.edition is Edition.TERRAIN
+                and breach_ui.scenery_button().collidepoint(event.pos)
+            ):
+                game.cycle_scenery(1)
+                continue
+            if (
+                click
+                and game.edition is not Edition.BREACH
+                and breach_ui.actors_button().collidepoint(event.pos)
+            ):
+                game.animated_sprites = not game.animated_sprites
+                continue
+            for index, edition in enumerate(Edition):
                 if breach_ui.button(index).collidepoint(event.pos):
-                    game.enhanced = index == 0
-                    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    game.edition = edition
+                    if click:
                         game.state = GameState.MAP_SELECT
                         return
 
@@ -145,19 +169,24 @@ def handle_map_select_events(game: Game) -> None:
 
 def handle_level_complete_events(game: Game) -> None:
     """Handle input on the level-complete screen."""
+    from .debrief import event_key
+
     for event in menu_events(game):
+        key = event_key(event)
         if event.type == pygame.QUIT:
             game.running = False
-        elif event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_SPACE, pygame.K_RETURN):
+        elif key is not None:
+            if key in (pygame.K_SPACE, pygame.K_RETURN):
                 if game.exit_started is not None:
                     game.exit_started = None
                     return
                 game.level += 1
                 game.start_level()
+                pygame.mouse.set_visible(False)
+                pygame.event.set_grab(True)
                 game.state = GameState.PLAYING
                 return
-            elif event.key == pygame.K_ESCAPE:
+            elif key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
 
 
@@ -166,15 +195,18 @@ def handle_game_over_events(game: Game) -> None:
     game.game_over_timer += 1
     if game.game_over_timer == 120:
         game.sound_manager.play_sound("game_over2")
+    from .debrief import event_key
+
     for event in menu_events(game):
+        key = event_key(event)
         if event.type == pygame.QUIT:
             game.running = False
-        elif event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_SPACE, pygame.K_RETURN):
+        elif key is not None:
+            if key in (pygame.K_SPACE, pygame.K_RETURN):
                 game.start_game()
                 game.state = GameState.PLAYING
                 return
-            elif event.key == pygame.K_ESCAPE:
+            elif key == pygame.K_ESCAPE:
                 game.state = GameState.MENU
 
 
